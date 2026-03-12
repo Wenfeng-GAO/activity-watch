@@ -15,6 +15,7 @@ Started: 2026-03-12
 - Electron-side config files should stay ESM-safe: resolve absolute entry paths from `import.meta.url` instead of relying on `__dirname`, then point `rollupOptions.input` at future `src/main`, `src/preload`, and `src/renderer` entry files even before those files land.
 - Vitest is now the default test runner; keep Node-oriented bootstrap checks under `tests/**/*.test.ts` with `environment: 'node'`, using direct TS imports for smoke coverage and file-content assertions for scaffold contracts.
 - Filesystem path helpers should stay pure and side-effect free: return normalized directory strings from a caller-provided app-data root, and leave directory creation to later modules that own I/O.
+- Screenshot path helpers should derive per-day directories from the capture timestamp's ISO date and use a colon-safe ISO timestamp filename (for example `2026-03-12T09-15-30.456Z.png`) so later capture and cleanup stories share deterministic disk layout rules.
 - Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
 - Store persisted app settings as per-key strings, using JSON only for structured fields like arrays, so future SQLite key/value storage and preload transport can share one serialization contract.
 - Repository layers over SQLite key/value tables should reuse domain serialization helpers and UPSERT one row per key, keeping typed objects at the API boundary instead of exposing raw row maps.
@@ -271,4 +272,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep capture gating in a separate pure helper before any screenshot side effects so later scheduler, manual capture, and persistence stories can share one decision contract.
   - Gotchas encountered: Treat `pauseUntil` as an exclusive upper bound (`now < pauseUntil`) so capture resumes exactly at the expiration timestamp instead of skipping one extra interval.
   - Useful context: Excluded-app matching is currently exact string matching against the frontmost app name; if later UX wants case-insensitive or alias matching, that should be an explicit follow-up change rather than hidden inside the first guard helper.
+---
+## [2026-03-12 16:49:16 CST] - US-024
+- What was implemented: Extended `src/lib/utils/paths.ts` with pure helpers to build screenshot day directories, filename-safe screenshot names, and full screenshot file paths from a capture timestamp. Added a focused Vitest suite that locks the day-based layout, deterministic filename format, and base-path normalization behavior.
+- Files changed: `docs/plans/2026-03-12-us-024-screenshot-path-builder.md`, `src/lib/utils/paths.ts`, `tests/unit/utils/screenshot-paths.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/utils/screenshot-paths.test.ts` (red: missing screenshot path helpers), `npm test -- --run tests/unit/utils/screenshot-paths.test.ts` (red: missing standalone filename helper), `npm test -- --run tests/unit/utils/screenshot-paths.test.ts` (pass), `npm test` (pass, 39 tests), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add screenshot path builder`
+- Learnings for future iterations:
+  - Patterns discovered: Screenshot storage should use UTC ISO day directories plus a colon-safe ISO timestamp filename so later capture, persistence, and cleanup steps can agree on one deterministic file contract.
+  - Gotchas encountered: Reuse the existing path-normalization helper for screenshot roots too; otherwise a trailing slash on the configured screenshots directory leaks into inconsistent generated paths.
+  - Useful context: `find .. -name AGENTS.md -print` still only returns `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
