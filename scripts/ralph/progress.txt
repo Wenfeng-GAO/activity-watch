@@ -37,6 +37,7 @@ Started: 2026-03-12
 - macOS context collectors should normalize blank `osascript` stdout to `null` and return typed objects, so later window-title and capture-persistence code can share one stable optional-text contract.
 - Optional macOS context helpers should treat command failures as best-effort `null` results when the field is non-blocking (for example window titles that may require Accessibility), keeping capture orchestration resilient without hiding failures for required fields like the frontmost app.
 - Model-facing analysis contracts should live under `src/lib/analysis/` and keep the raw schema in snake_case to match provider JSON exactly; later normalization layers can translate into repository-friendly camelCase after validation passes.
+- Analysis normalization helpers should stay pure: map validated snake_case fields into camelCase storage objects, collapse repeated whitespace in user-facing text, and convert empty or redundant optional fields into `null` before queue/repository code persists them.
 - Analysis prompt helpers should stay provider-agnostic by returning plain `system`, `user`, and `imagePath` fields; later provider clients can map that contract into vendor-specific message payloads without coupling prompt wording to one SDK.
 - OpenAI-compatible vision clients should inject both `fetch` and `readFile`, convert local screenshot paths into image data URLs inside the provider layer, and return raw assistant text so later queue code owns JSON parsing, validation, and retries.
 
@@ -359,4 +360,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep analysis prompt builders vendor-neutral and reuse the canonical category enum from `schema.ts`, so later provider implementations can stay thin and avoid duplicating prompt policy strings.
   - Gotchas encountered: Prompt tests should assert durable guidance like JSON-only output, category coverage, and null-context fallbacks instead of brittle full-string snapshots that would make prompt wording hard to evolve.
   - Useful context: `find . -name AGENTS.md -print` returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:20:03 CST] - US-032
+- What was implemented: Added `src/lib/analysis/normalize.ts` with a pure `normalizeAnalysisResult()` helper that converts validated provider responses from snake_case into the camelCase shape expected by later storage and queue code. The helper preserves canonical category and confidence values, collapses repeated whitespace in user-facing text, de-duplicates evidence lines, and turns empty or redundant optional fields into `null`.
+- Files changed: `docs/plans/2026-03-12-us-032-normalize-analysis-output.md`, `src/lib/analysis/normalize.ts`, `tests/unit/analysis/normalize.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/analysis/normalize.test.ts` (red: missing `src/lib/analysis/normalize` module), `npm test -- --run tests/unit/analysis/normalize.test.ts` (pass), `npm test -- --run tests/unit/analysis/schema.test.ts tests/unit/analysis/normalize.test.ts tests/unit/analysis/prompt.test.ts tests/unit/analysis/provider.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: normalize analysis output`
+- Learnings for future iterations:
+  - Patterns discovered: Keep the normalization layer separate from both provider parsing and repository writes so queue stories can compose `schema -> normalize -> persist` without mixing responsibility boundaries.
+  - Gotchas encountered: `analysisResultSchema` already trims outer whitespace, so normalization should focus on internal whitespace collapse and optional-field cleanup instead of revalidating provider payloads.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
