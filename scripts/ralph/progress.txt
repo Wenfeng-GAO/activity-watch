@@ -7,5 +7,16 @@ Started: 2026-03-12
 - Local durable state should use SQLite for metadata and the filesystem under the app data directory for screenshots, summaries, and logs.
 - Secrets such as model API keys should go to macOS Keychain rather than SQLite or checked-in config files.
 - The approved design lives in `docs/plans/2026-03-12-activity-watch-design.md` and the original larger implementation breakdown lives in `docs/plans/2026-03-12-activity-watch.md`.
+- When only validating manifest-level stories, `npm install --ignore-scripts` avoids Electron's binary download while still installing local CLIs like `tsc`; use a full scripted install later when runtime verification is needed.
 
+---
+## [2026-03-12 15:10:43 CST] - US-001
+- What was implemented: Added the initial `package.json` scaffold with Electron/React/TypeScript/Vitest dependencies, runtime scripts, a minimal `.gitignore`, a Node-based manifest test, and a standalone TypeScript smoke file for `typecheck`.
+- Files changed: `.gitignore`, `package.json`, `package-lock.json`, `tests/package-manifest.test.mjs`, `tests/typescript/package-manifest-smoke.ts`
+- Quality checks run: `node --test tests/package-manifest.test.mjs` (red), `npm test` (pass, multiple fresh runs), `npm run typecheck` (pass, multiple fresh runs), `git merge main` on working branch (already up to date), `git merge --ff-only ralph/activity-watch-v1` into `main` (pass). `git push origin main` failed because no `origin` remote is configured.
+- Commit created: `dc5f8de` (`chore: add package manifest scaffold`)
+- Learnings for future iterations:
+  - Patterns discovered: For early bootstrap stories, keep validation independent from later Vitest and tsconfig stories by using Node's built-in test runner plus a single-file TypeScript smoke check.
+  - Gotchas encountered: A plain `npm install` can hang in Electron postinstall; if the story does not need the Electron binary, use `npm install --ignore-scripts` after generating `package-lock.json`.
+  - Useful context: The change is already fast-forwarded into local `main`, but US-001 must remain `passes: false` in `prd.json` until an `origin` remote exists and `main` is pushed successfully.
 ---
