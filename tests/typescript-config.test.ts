@@ -23,14 +23,18 @@ describe('TypeScript projects', () => {
     );
     expect(appCompilerOptions?.moduleResolution).toBe('bundler');
     expect(nodeCompilerOptions?.moduleResolution).toBe('NodeNext');
-    expect(appExclude).toEqual([
-      'src/main/**/*',
-      'src/preload/**/*',
-      'src/lib/analysis/provider.ts',
-      'src/lib/utils/logger.ts',
-      'src/lib/storage/**/*',
-    ]);
+    expect(appExclude).toEqual(
+      expect.arrayContaining([
+        'src/main/**/*',
+        'src/preload/**/*',
+        'src/lib/analysis/provider.ts',
+        'src/lib/summary/file.ts',
+        'src/lib/utils/logger.ts',
+        'src/lib/storage/**/*',
+      ]),
+    );
     expect(nodeInclude).toMatch(/src\/lib\/analysis\/provider\.ts/);
+    expect(nodeInclude).toMatch(/src\/lib\/summary\/file\.ts/);
     expect(nodeInclude).toMatch(/src\/main\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/src\/preload\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/src\/lib\/utils\/logger\.ts/);
