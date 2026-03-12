@@ -1,0 +1,30 @@
+{
+  "name": "activity-watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Activity Watch desktop app scaffold",
+  "type": "module",
+  "packageManager": "npm@10.5.0",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit --pretty false --target ES2022 --module NodeNext --moduleResolution NodeNext tests/typescript/package-manifest-smoke.ts",
+    "test": "node --test tests/package-manifest.test.mjs"
+  },
+  "dependencies": {
+    "electron": "^41.0.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^25.4.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "electron-vite": "^3.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.1",
+    "vitest": "^4.0.18"
+  }
+}
