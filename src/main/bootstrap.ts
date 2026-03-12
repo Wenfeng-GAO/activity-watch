@@ -5,6 +5,11 @@ export type ActivityWatchBootstrapParticipant = {
   stop?: ActivityWatchLifecycleHook;
 };
 
+export type ActivityWatchSingleInstanceLock = {
+  acquire: () => boolean | Promise<boolean>;
+  abort?: ActivityWatchLifecycleHook;
+};
+
 export type ActivityWatchAppBootstrapDependencies = {
   windows: ActivityWatchBootstrapParticipant;
   tray: ActivityWatchBootstrapParticipant;
@@ -14,14 +19,22 @@ export type ActivityWatchAppBootstrapDependencies = {
 export type ActivityWatchAppDependencyContainer = {
   appName: string;
   services: ActivityWatchAppBootstrapDependencies;
+  singleInstance?: ActivityWatchSingleInstanceLock;
 };
 
 export type ActivityWatchAppRuntime = {
   appName: string;
+  started: true;
+};
+
+export type ActivityWatchAppStartupAborted = {
+  appName: string;
+  started: false;
+  reason: 'single-instance-lock';
 };
 
 export type ActivityWatchAppBootstrap = {
-  ready(): Promise<ActivityWatchAppRuntime>;
+  ready(): Promise<ActivityWatchAppRuntime | ActivityWatchAppStartupAborted>;
   beforeQuit(): Promise<void>;
 };
 
@@ -36,11 +49,23 @@ export function createActivityWatchAppBootstrap(
         return runtime;
       }
 
+      const lockGranted = (await container.singleInstance?.acquire()) ?? true;
+
+      if (!lockGranted) {
+        await container.singleInstance?.abort?.();
+
+        return {
+          appName: container.appName,
+          started: false,
+          reason: 'single-instance-lock',
+        };
+      }
+
       await container.services.windows.start();
       await container.services.tray.start();
       await container.services.backgroundServices.start();
 
-      runtime = { appName: container.appName };
+      runtime = { appName: container.appName, started: true };
       return runtime;
     },
     async beforeQuit() {
