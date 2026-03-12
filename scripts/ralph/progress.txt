@@ -16,6 +16,7 @@ Started: 2026-03-12
 - Vitest is now the default test runner; keep Node-oriented bootstrap checks under `tests/**/*.test.ts` with `environment: 'node'`, using direct TS imports for smoke coverage and file-content assertions for scaffold contracts.
 - Renderer page stories can stay in the existing Node-only Vitest setup by keeping pages props-driven and asserting `react-dom/server` output, avoiding a `jsdom` dependency until user interaction really requires DOM events.
 - Renderer settings flows should keep preload-facing load/save adapters as pure helpers that translate between typed domain settings and string form state, so API wiring stays unit-testable without jsdom while React components remain presentation-focused.
+- Renderer timeline views should derive deterministic UTC `HH:MM-HH:MM` labels from ISO timestamps inside pure components, keeping server-rendered tests stable without locale-sensitive browser APIs.
 - Filesystem path helpers should stay pure and side-effect free: return normalized directory strings from a caller-provided app-data root, and leave directory creation to later modules that own I/O.
 - Screenshot path helpers should derive per-day directories from the capture timestamp's ISO date and use a colon-safe ISO timestamp filename (for example `2026-03-12T09-15-30.456Z.png`) so later capture and cleanup stories share deterministic disk layout rules.
 - Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
@@ -490,4 +491,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep renderer settings forms split between a presentational page component and pure load/save conversion helpers so preload API contracts can be tested without DOM event infrastructure.
   - Gotchas encountered: Renderer code cannot rely on the preload file's global declaration during typecheck because `src/preload/**` is excluded from `tsconfig.json`; use a narrow local global type or helper when reading `globalThis.activityWatch`.
   - Useful context: `rg --files -g 'AGENTS.md'` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 18:08:35 CST] - US-044
+- What was implemented: Extended the renderer `StatusPage` with an optional recent timeline section that renders recent activity segments as a stable list of UTC time ranges plus summary text. Added focused renderer coverage that locks timeline heading, time-range formatting, and item summaries using the existing server-rendered Vitest setup.
+- Files changed: `docs/plans/2026-03-12-us-044-recent-timeline-list.md`, `src/renderer/pages/StatusPage.tsx`, `tests/unit/renderer/status-page.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/renderer/status-page.test.ts` (red: timeline section missing from `StatusPage`), `npm test -- --run tests/unit/renderer/status-page.test.ts` (pass), `npm test` (pass, 35 files / 76 tests), `npm run typecheck` (pass). Browser verification was not run because the requested `dev-browser` skill / browser tooling is unavailable in this Codex environment; manual browser verification is still required.
+- Commit created: planned local commit message `feat: add recent timeline list`
+- Learnings for future iterations:
+  - Patterns discovered: Timeline presentation can stay renderer-only and props-driven if the component accepts already-segmented items, which keeps UI stories decoupled from preload wiring until data-fetch stories arrive.
+  - Gotchas encountered: Even for simple renderer time labels, using `Date#toLocaleTimeString()` would make server-rendered tests locale-dependent; format from ISO strings explicitly for stable assertions.
+  - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
