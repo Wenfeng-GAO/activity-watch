@@ -70,9 +70,12 @@ export {
   type ActivityWatchRuntimeStateSubscriber,
 } from './runtime-state-controller.js';
 export {
+  createReusableSettingsWindowController,
   createSettingsWindowFactory,
   type ActivityWatchSettingsWindow,
   type ActivityWatchSettingsWindowFactory,
+  type ActivityWatchSettingsWindowReuseController,
   type ActivityWatchWindowRouteTarget,
   type SettingsWindowFactoryDependencies,
+  type SettingsWindowReuseControllerDependencies,
 } from './settings-window.js';
