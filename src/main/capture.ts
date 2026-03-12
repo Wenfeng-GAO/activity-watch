@@ -1,3 +1,9 @@
+import type {
+  CreateCapturedSampleInput,
+  CreateSkippedSampleInput,
+  SamplesRepository,
+} from '../lib/storage/samples-repository.js';
+
 export type CaptureSkipReason = 'paused' | 'excluded-app';
 
 export type CaptureDecision =
@@ -16,6 +22,18 @@ export type ShouldSkipCaptureInput = {
   excludedApps: string[];
 };
 
+export type PersistedCapturedResult = CreateCapturedSampleInput & {
+  status: 'captured';
+};
+
+export type PersistedSkippedResult = CreateSkippedSampleInput & {
+  status: 'skipped';
+};
+
+export type PersistedCaptureResult =
+  | PersistedCapturedResult
+  | PersistedSkippedResult;
+
 export function shouldSkipCapture(
   input: ShouldSkipCaptureInput,
 ): CaptureDecision {
@@ -31,4 +49,16 @@ export function shouldSkipCapture(
   }
 
   return { skip: false };
+}
+
+export function persistCaptureResult(
+  repository: SamplesRepository,
+  result: PersistedCaptureResult,
+): void {
+  if (result.status === 'captured') {
+    repository.insertCapturedSample(result);
+    return;
+  }
+
+  repository.insertSkippedSample(result);
 }
