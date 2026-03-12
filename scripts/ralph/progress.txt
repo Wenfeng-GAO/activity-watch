@@ -10,3 +10,5 @@ Started: 2026-03-12 Productization
 - Keep secrets out of the repo; model API keys must stay in macOS Keychain.
 - Prefer tests for pure logic and service boundaries; use browser verification for renderer stories; document manual smoke checks for Electron shell stories that cannot be automated yet.
 - Every story in this phase should be completable in one Ralph iteration and must leave the repository in a typecheckable state.
+- Story granularity is intentionally smaller than the previous productization draft: one story should normally touch one boundary such as one service, one IPC group, one window behavior, or one end-to-end path.
+- The final stories in this phase are reserved for end-to-end product validation, including fixture mode, onboarding E2E, tray and settings E2E, full workflow E2E, and one release-candidate verification command.

@@ -232,6 +232,7 @@
 - 不允许把“主进程壳 + IPC + 页面 + 存储”捆成一条 story
 - UI story 必须附带可见验证
 - 后台逻辑 story 必须附带测试或命令级验证
+- 最后一组 story 必须是完整产品端到端自助验收，而不是只停留在单元测试和集成测试
 
 以下旧类故事需要拆细：
 
@@ -248,3 +249,4 @@
 4. Analysis closure
 5. Daily summary closure
 6. Packaging and usability hardening
+7. Full product self-validation with end-to-end tests

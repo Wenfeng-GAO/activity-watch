@@ -114,7 +114,7 @@ Document install, first run, permissions, model config, menubar actions, data di
 
 **Step 2: Add product-level verification**
 
-Cover renderer UI with browser automation and document manual Electron smoke checks for tray, permissions, capture, and summary generation.
+Cover renderer UI with browser automation, add Electron-level end-to-end smoke coverage, and document manual Electron checks for tray, permissions, capture, and summary generation.
 
 **Step 3: Run the release candidate checks**
 
@@ -131,4 +131,41 @@ Expected: all commands pass.
 ```bash
 git add README.md docs/user-guide.md tests/e2e
 git commit -m "docs: add product user guide and acceptance checks"
+```
+
+### Task 5: End-to-End Product Validation
+
+**Files:**
+- Create: `tests/e2e/onboarding.spec.ts`
+- Create: `tests/e2e/settings.spec.ts`
+- Create: `tests/e2e/full-workflow.spec.ts`
+- Modify: `package.json`
+
+**Step 1: Add test harness support**
+
+Expose deterministic mock services or fixture mode so end-to-end tests can drive onboarding, tray actions, capture, analysis, and summary generation without relying on real external APIs.
+
+**Step 2: Add onboarding and settings E2E**
+
+Run browser or Electron automation that covers first-run completion and settings save/update flows.
+
+**Step 3: Add full workflow E2E**
+
+Run one end-to-end path that verifies launch, onboarding completion, scheduled or manual capture, mocked analysis, and summary output generation.
+
+**Step 4: Verify the full suite**
+
+```bash
+npm test
+npm run typecheck
+npm run build
+```
+
+Expected: all commands pass, and the product can self-validate its primary workflow.
+
+**Step 5: Commit**
+
+```bash
+git add tests/e2e package.json
+git commit -m "test: add full product end-to-end validation"
 ```

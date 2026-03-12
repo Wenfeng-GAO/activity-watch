@@ -1,15 +1,15 @@
 {
   "project": "ActivityWatch",
   "branchName": "ralph/activity-watch-productization",
-  "description": "将 Activity Watch 从原型推进成可安装、可配置、可后台运行的 macOS menubar 产品，并用更细粒度、更严格验收的 Ralph stories 驱动实现。",
+  "description": "将 Activity Watch 从原型推进成可安装、可配置、可后台运行的 macOS menubar 产品，并把任务拆成模型易理解、单次可完成、严格可验证的更细粒度 stories，最后以完整端到端测试自助验收产品可用性。",
   "userStories": [
     {
       "id": "US-001",
-      "title": "Bootstrap real Electron app entry",
-      "description": "作为开发者，我需要让主进程真正启动 Electron 应用壳，而不是只暴露静态配置，这样产品才能进入可运行状态。",
+      "title": "Create app bootstrap contract",
+      "description": "作为开发者，我需要把主进程入口改成真正的应用启动合同，明确 bootstrap 的输入输出和依赖边界，这样后续 tray、窗口和服务才能逐步接入。",
       "acceptanceCriteria": [
-        "Replace the placeholder main entry with a real bootstrap function for the Electron app lifecycle",
-        "Main entry wires explicit startup boundaries for tray, windows, and services",
+        "Replace the placeholder main entry with a named bootstrap contract for the Electron app lifecycle",
+        "Bootstrap contract exposes explicit dependencies or hooks for tray, windows, and background services",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -19,11 +19,11 @@
     },
     {
       "id": "US-002",
-      "title": "Add single instance guard",
-      "description": "作为用户，我需要应用只保留一个后台实例，避免重复截图和重复任务调度。",
+      "title": "Create app dependency container",
+      "description": "作为开发者，我需要一个集中组装依赖的容器或工厂，用来创建数据库、设置服务、调度器和运行时状态，避免主进程入口堆积细节。",
       "acceptanceCriteria": [
-        "Main process requests a single instance lock before starting background services",
-        "Second-instance handling focuses the existing app surface instead of starting duplicate services",
+        "Add one dependency assembly module for the main-process services",
+        "Bootstrap consumes the dependency assembly module instead of constructing services inline",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -33,11 +33,11 @@
     },
     {
       "id": "US-003",
-      "title": "Create app runtime state store",
-      "description": "作为开发者，我需要一个统一的运行时状态存储来表达 onboarding、权限缺失、运行中和暂停中等状态。",
+      "title": "Add single instance lock",
+      "description": "作为用户，我需要应用只保留一个后台实例，避免 menubar、截图和调度重复运行。",
       "acceptanceCriteria": [
-        "Add a typed runtime state model with at least onboarding, needs_permission, needs_model_config, running, paused, and degraded",
-        "State updates are exposed through one store or controller instead of ad-hoc booleans",
+        "Main process requests a single instance lock before starting runtime services",
+        "Losing the lock exits or aborts startup cleanly",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -47,11 +47,11 @@
     },
     {
       "id": "US-004",
-      "title": "Create native tray adapter",
-      "description": "作为用户，我需要真正的 menubar 图标和原生菜单，而不是只有内存里的菜单模型。",
+      "title": "Handle second instance focus",
+      "description": "作为用户，我再次打开 app 时，需要聚焦已有实例，而不是无声失败或起第二个后台进程。",
       "acceptanceCriteria": [
-        "Create a tray adapter that turns the tray menu model into Electron Menu items",
-        "Tray adapter creates a Tray instance and supports labels, separators, actions, and pause submenu",
+        "Second-instance event focuses or reveals the existing app surface",
+        "Handling a second instance does not start duplicate schedulers or tray instances",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -61,11 +61,11 @@
     },
     {
       "id": "US-005",
-      "title": "Refresh tray from runtime state",
-      "description": "作为用户，我需要 menubar 菜单根据当前运行状态动态刷新，看到正确的状态、下次截图时间和统计。",
+      "title": "Define runtime state model",
+      "description": "作为开发者，我需要用类型化状态表达 onboarding、权限缺失、配置缺失、运行中、暂停中和降级状态，减少隐式条件分支。",
       "acceptanceCriteria": [
-        "Tray labels are derived from runtime state and persisted counts instead of hard-coded placeholders",
-        "Runtime state changes trigger tray menu refresh without recreating unrelated services",
+        "Add a typed runtime state model with onboarding, needs_permission, needs_model_config, running, paused, and degraded",
+        "State model is exported from one shared module instead of duplicated across files",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -75,11 +75,11 @@
     },
     {
       "id": "US-006",
-      "title": "Create settings window factory",
-      "description": "作为用户，我需要一个真正可打开和复用的设置窗口，用来修改模型和调度配置。",
+      "title": "Create runtime state controller",
+      "description": "作为开发者，我需要一个运行时状态控制器来统一更新和订阅状态，便于 tray、调度器和窗口联动。",
       "acceptanceCriteria": [
-        "Add a BrowserWindow factory for the settings window with preload enabled and web preferences locked down",
-        "Opening settings twice reuses the existing window instead of creating duplicates",
+        "Add one runtime state controller or store that supports read, write, and subscription",
+        "Main-process consumers use the controller instead of ad-hoc mutable variables",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -89,11 +89,11 @@
     },
     {
       "id": "US-007",
-      "title": "Create onboarding window factory",
-      "description": "作为首次使用者，我需要一个独立的 onboarding 窗口来完成初次配置。",
+      "title": "Create native tray instance",
+      "description": "作为用户，我需要看到真实的 menubar 图标，而不是仅有菜单数据模型。",
       "acceptanceCriteria": [
-        "Add a BrowserWindow factory for onboarding with its own route or entry state",
-        "Opening onboarding twice reuses the existing window instead of creating duplicates",
+        "Create an Electron Tray instance from the main process",
+        "Tray creation is isolated behind one adapter or factory module",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -103,11 +103,11 @@
     },
     {
       "id": "US-008",
-      "title": "Keep app alive after window close",
-      "description": "作为用户，我关闭设置或向导窗口后，应用仍应继续在 menubar 后台运行。",
+      "title": "Map tray model to Electron menu",
+      "description": "作为开发者，我需要把现有纯数据菜单模型映射为 Electron Menu，避免把 Electron 类型侵入业务逻辑。",
       "acceptanceCriteria": [
-        "Closing renderer windows does not quit the Electron app on macOS",
-        "Explicit quit action still shuts the app down cleanly",
+        "Add a mapper from tray menu model items to Electron Menu items",
+        "Mapper supports labels, separators, actions, and nested pause submenu",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -117,11 +117,11 @@
     },
     {
       "id": "US-009",
-      "title": "Register main IPC routes",
-      "description": "作为开发者，我需要集中注册主进程 IPC 路由，避免 preload 调用没有真实落点。",
+      "title": "Create tray refresh helper",
+      "description": "作为开发者，我需要一个单独的 tray refresh helper 来在状态变化时更新菜单，而不是散落地重建菜单。",
       "acceptanceCriteria": [
-        "Register IPC handlers for settings load/save and runtime actions in one main-process module",
-        "Main-process bootstrap installs IPC routes exactly once",
+        "Add one helper that rebuilds tray menu content from runtime state and counters",
+        "Helper can be called repeatedly without creating a new Tray instance",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -131,10 +131,11 @@
     },
     {
       "id": "US-010",
-      "title": "Add app shell smoke tests",
-      "description": "作为开发者，我需要为真实应用壳补一组 smoke tests，确保后续产品化改动不会把启动链路打断。",
+      "title": "Show runtime state in tray",
+      "description": "作为用户，我需要在 tray 中看到当前状态、下次截图时间和今日统计，而不是占位文案。",
       "acceptanceCriteria": [
-        "Add focused tests that cover main bootstrap contracts, window factories, and lifecycle wiring",
+        "Tray labels render runtime state, next capture text, and daily counters from live state",
+        "Runtime state changes trigger visible tray text updates",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -144,11 +145,11 @@
     },
     {
       "id": "US-011",
-      "title": "Extend settings schema for model fields",
-      "description": "作为用户，我需要设置中包含模型 provider、base URL 和模型名，这样 app 才能真正发起分析。",
+      "title": "Create settings window factory",
+      "description": "作为用户，我需要一个真正可打开的设置窗口，用于修改模型、调度和隐私配置。",
       "acceptanceCriteria": [
-        "App settings schema includes model provider, model base URL, vision model, and summary model fields",
-        "Default settings and serialization logic round-trip the new fields",
+        "Add a BrowserWindow factory for the settings window with preload and secure webPreferences",
+        "Factory resolves renderer entry or route for the settings surface",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -158,11 +159,11 @@
     },
     {
       "id": "US-012",
-      "title": "Add Keychain credential adapter",
-      "description": "作为用户，我需要 API key 存在 macOS Keychain，而不是 SQLite 或仓库文件中。",
+      "title": "Reuse existing settings window",
+      "description": "作为用户，我多次点击打开设置时，希望复用同一个窗口，而不是不断创建新窗口。",
       "acceptanceCriteria": [
-        "Add a Keychain adapter with read, write, and delete operations for the model API key",
-        "Adapter surfaces explicit errors when Keychain access fails",
+        "Opening settings twice reuses and focuses the existing settings window",
+        "Window reuse logic is separated from bare BrowserWindow creation",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -172,11 +173,11 @@
     },
     {
       "id": "US-013",
-      "title": "Persist model config without storing secrets in SQLite",
-      "description": "作为开发者，我需要把普通模型配置和敏感 API key 分开存储，避免密钥泄露。",
+      "title": "Create onboarding window factory",
+      "description": "作为首次使用者，我需要一个独立的 onboarding 窗口来完成权限和模型配置。",
       "acceptanceCriteria": [
-        "Settings persistence stores non-secret model fields in SQLite and keeps the API key out of app_settings rows",
-        "Loading settings returns one merged object from SQLite plus Keychain values",
+        "Add a BrowserWindow factory for onboarding with a dedicated renderer entry or route",
+        "Onboarding window factory keeps preload enabled and secure webPreferences",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -186,11 +187,11 @@
     },
     {
       "id": "US-014",
-      "title": "Expose onboarding and runtime APIs in preload",
-      "description": "作为 renderer 页面，我需要 preload 暴露 onboarding、权限和运行状态 API，避免直接访问 Electron 主进程对象。",
+      "title": "Reuse existing onboarding window",
+      "description": "作为产品，我需要在需要引导时复用同一个 onboarding 窗口，避免重复窗口打断用户。",
       "acceptanceCriteria": [
-        "Preload exposes typed APIs for onboarding state, permission checks, and runtime actions",
-        "Renderer code does not import Electron directly for these operations",
+        "Opening onboarding twice reuses and focuses the existing onboarding window",
+        "Window reuse does not recreate renderer state unnecessarily",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -200,13 +201,13 @@
     },
     {
       "id": "US-015",
-      "title": "Build onboarding welcome step",
-      "description": "作为首次使用者，我需要在第一步看到产品会做什么、保存什么以及默认隐私策略。",
+      "title": "Keep app alive after window close",
+      "description": "作为用户，我关闭设置或 onboarding 窗口后，app 仍应继续常驻 menubar 后台运行。",
       "acceptanceCriteria": [
-        "Render a welcome step that explains screenshots, cloud analysis, local retention, and excluded apps",
-        "Welcome step can move to the next onboarding step",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "Closing renderer windows does not quit the app on macOS",
+        "Explicit quit action still shuts the app down cleanly",
+        "Tests pass",
+        "Typecheck passes"
       ],
       "priority": 15,
       "passes": false,
@@ -214,13 +215,13 @@
     },
     {
       "id": "US-016",
-      "title": "Build onboarding permissions step",
-      "description": "作为首次使用者，我需要看到权限状态，并能从向导中触发重新检查。",
+      "title": "Register settings IPC handlers",
+      "description": "作为开发者，我需要把设置读取和保存的 IPC 路由注册到主进程，避免 preload 调用没有真实落点。",
       "acceptanceCriteria": [
-        "Render a permissions step that shows current Screen Recording and notification statuses",
-        "Permissions step exposes retry or recheck actions",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "Add a main-process IPC module for settings load and save handlers",
+        "Settings IPC registration occurs exactly once during bootstrap",
+        "Tests pass",
+        "Typecheck passes"
       ],
       "priority": 16,
       "passes": false,
@@ -228,13 +229,13 @@
     },
     {
       "id": "US-017",
-      "title": "Build onboarding model configuration step",
-      "description": "作为首次使用者，我需要在向导中填写模型配置和 API key，而不是手工改环境变量。",
+      "title": "Register runtime action IPC handlers",
+      "description": "作为开发者，我需要把 capture、pause、resume 和 generate summary 等动作注册成 IPC 路由，便于 renderer 和 tray 共用。",
       "acceptanceCriteria": [
-        "Render a model configuration step with fields for base URL, vision model, summary model, and API key",
-        "Form state supports validation errors and next-step gating",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "Add a main-process IPC module for capture, summary, pause, and resume actions",
+        "Runtime action IPC registration occurs exactly once during bootstrap",
+        "Tests pass",
+        "Typecheck passes"
       ],
       "priority": 17,
       "passes": false,
@@ -242,13 +243,12 @@
     },
     {
       "id": "US-018",
-      "title": "Build onboarding defaults review step",
-      "description": "作为首次使用者，我需要确认截图间隔、日报时间、保留天数和默认排除应用，再开始运行。",
+      "title": "Add app shell smoke tests",
+      "description": "作为开发者，我需要一组主进程应用壳 smoke tests 来锁住 bootstrap、窗口和 tray 接线的基本行为。",
       "acceptanceCriteria": [
-        "Render a review step for capture interval, summary time, retention days, excluded apps, and launch at login",
-        "Review step can submit the onboarding flow with typed values",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "Add focused tests that cover bootstrap contract, window reuse, and tray refresh wiring",
+        "Tests pass",
+        "Typecheck passes"
       ],
       "priority": 18,
       "passes": false,
@@ -256,13 +256,13 @@
     },
     {
       "id": "US-019",
-      "title": "Add model fields to settings page",
-      "description": "作为用户，我需要设置页展示完整模型配置，而不只是调度参数。",
+      "title": "Extend settings schema with model provider",
+      "description": "作为用户，我需要把模型 provider 作为正式设置项保存下来，以便切换不同兼容 OpenAI 的服务。",
       "acceptanceCriteria": [
-        "Settings page includes editable fields for model base URL, vision model, summary model, and API key placeholder behavior",
-        "Existing scheduling fields continue to render alongside the new model section",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "App settings schema includes a model provider field",
+        "Serialization and defaults round-trip the provider field",
+        "Tests pass",
+        "Typecheck passes"
       ],
       "priority": 19,
       "passes": false,
@@ -270,14 +270,13 @@
     },
     {
       "id": "US-020",
-      "title": "Add model connection test action",
-      "description": "作为用户，我需要在保存前测试模型配置是否可连通，避免启动后才发现配置无效。",
+      "title": "Extend settings schema with model endpoints",
+      "description": "作为用户，我需要把 base URL、vision model 和 summary model 作为正式设置项保存下来。",
       "acceptanceCriteria": [
-        "Settings or onboarding exposes a connection test action that calls a main-process test endpoint",
-        "UI renders explicit success and failure feedback for the test action",
+        "App settings schema includes model base URL, vision model, and summary model fields",
+        "Serialization and defaults round-trip the new endpoint fields",
         "Tests pass",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "Typecheck passes"
       ],
       "priority": 20,
       "passes": false,
@@ -285,14 +284,13 @@
     },
     {
       "id": "US-021",
-      "title": "Show save and apply status in settings",
-      "description": "作为用户，我保存设置后需要知道是否成功应用，避免 app 静默失败。",
+      "title": "Add key presence flag to settings view model",
+      "description": "作为用户，我需要设置页知道是否已存在 API key，而不是每次把明文回填到表单中。",
       "acceptanceCriteria": [
-        "Settings page shows saving, success, and failure states for save operations",
-        "Save result reflects main-process persistence outcome instead of only local UI optimism",
+        "Add a non-secret field or view-model contract that indicates whether an API key is already stored",
+        "Settings load does not return the raw API key when only presence info is required",
         "Tests pass",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "Typecheck passes"
       ],
       "priority": 21,
       "passes": false,
@@ -300,11 +298,11 @@
     },
     {
       "id": "US-022",
-      "title": "Gate completion on valid onboarding state",
-      "description": "作为产品，我需要在权限和模型配置都满足前不进入 running 状态。",
+      "title": "Create Keychain read adapter",
+      "description": "作为开发者，我需要一个单独的 Keychain 读取适配器，用于安全获取 API key。",
       "acceptanceCriteria": [
-        "Onboarding completion requires valid model config and required permissions",
-        "App runtime state transitions to running only after the completion gate succeeds",
+        "Add a Keychain read operation for the model API key",
+        "Read adapter returns explicit missing-key state instead of throwing on empty data",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -314,11 +312,11 @@
     },
     {
       "id": "US-023",
-      "title": "Add permission status checker",
-      "description": "作为产品，我需要一个统一的权限检查器来决定是否允许截图和是否要提示用户。",
+      "title": "Create Keychain write adapter",
+      "description": "作为开发者，我需要一个 Keychain 写入适配器，用于保存或更新 API key。",
       "acceptanceCriteria": [
-        "Add a service that returns current Screen Recording and notification permission states",
-        "Permission checker is consumed by onboarding and runtime state evaluation",
+        "Add a Keychain write operation for the model API key",
+        "Write adapter surfaces actionable failure messages when persistence fails",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -328,11 +326,11 @@
     },
     {
       "id": "US-024",
-      "title": "Add notification permission request helper",
-      "description": "作为用户，我需要在应用内触发通知权限申请，而不是完全手工摸索系统设置。",
+      "title": "Create Keychain delete adapter",
+      "description": "作为开发者，我需要一个 Keychain 删除适配器，用于清理 API key 或支持重新配置。",
       "acceptanceCriteria": [
-        "Main process exposes a helper to request notification permission and report the new status",
-        "Preload and renderer can trigger the helper without direct Electron imports",
+        "Add a Keychain delete operation for the model API key",
+        "Delete adapter handles missing keys safely",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -342,11 +340,11 @@
     },
     {
       "id": "US-025",
-      "title": "Wire launch at login setting to macOS integration",
-      "description": "作为用户，我打开开机启动后，需要真实影响系统 login item 行为。",
+      "title": "Create settings service merge layer",
+      "description": "作为开发者，我需要一个 settings service 将 SQLite 普通设置和 Keychain 密钥组合成一个统一读写接口。",
       "acceptanceCriteria": [
-        "Saving launchAtLogin updates the macOS launch-at-login integration instead of only storing a flag",
-        "Loading settings reflects the real persisted launch-at-login value",
+        "Add one settings service that merges SQLite-stored settings with Keychain-backed secrets",
+        "Service keeps API keys out of app_settings rows",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -356,11 +354,11 @@
     },
     {
       "id": "US-026",
-      "title": "Guard capture scheduling by app state",
-      "description": "作为产品，我需要在缺权限、未完成 onboarding 或已暂停时阻止截图调度。",
+      "title": "Add model connection test service",
+      "description": "作为用户，我需要在保存设置前检测模型服务可达性，因此需要一个主进程侧的连接测试服务。",
       "acceptanceCriteria": [
-        "Capture scheduling only runs when runtime state is running",
-        "Paused and invalid states explicitly skip scheduling without crashing services",
+        "Add one service method that validates model provider connectivity using current settings",
+        "Service returns explicit success and failure payloads for UI consumption",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -370,11 +368,11 @@
     },
     {
       "id": "US-027",
-      "title": "Start scheduler from app bootstrap",
-      "description": "作为产品，我需要在主进程启动后真正拉起截图、分析和日报调度，而不是只有纯函数工具。",
+      "title": "Expose settings service in preload",
+      "description": "作为 renderer，我需要通过 preload 调用设置服务，而不是直接依赖 Electron 或主进程对象。",
       "acceptanceCriteria": [
-        "Main bootstrap starts scheduler services after runtime readiness is established",
-        "Scheduler start and stop are explicit and testable",
+        "Preload exposes typed settings load and save APIs backed by the main-process service",
+        "Renderer code does not import Electron directly for settings access",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -384,11 +382,11 @@
     },
     {
       "id": "US-028",
-      "title": "Add default excluded app policy",
-      "description": "作为用户，我希望产品默认排除敏感应用，减少误截敏感内容的风险。",
+      "title": "Expose onboarding APIs in preload",
+      "description": "作为 renderer，我需要通过 preload 访问 onboarding 相关的权限检查、连接测试和完成动作。",
       "acceptanceCriteria": [
-        "Default settings include a built-in excluded app list with common sensitive apps",
-        "Excluded-app matcher performs case-insensitive app-name checks",
+        "Preload exposes typed APIs for permission checks, connection tests, and onboarding completion",
+        "Onboarding renderer can work without importing Electron directly",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -398,11 +396,11 @@
     },
     {
       "id": "US-029",
-      "title": "Create capture pipeline service",
-      "description": "作为开发者，我需要一个统一的 capture pipeline 来串起状态判断、上下文采集、截图和 sample 落库。",
+      "title": "Create onboarding step model",
+      "description": "作为开发者，我需要一个清晰的 onboarding 步骤模型来表达 welcome、permissions、model 和 review 四步流程。",
       "acceptanceCriteria": [
-        "Add a capture pipeline service that orchestrates guard checks, context lookup, screenshot creation, and sample persistence",
-        "Pipeline returns structured results for captured and skipped outcomes",
+        "Add a typed onboarding step model with the approved four steps",
+        "Renderer navigation uses the shared step model instead of hard-coded magic strings",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -412,13 +410,13 @@
     },
     {
       "id": "US-030",
-      "title": "Persist skipped samples explicitly",
-      "description": "作为产品，我需要把因排除名单或状态原因跳过的采样显式记录下来，便于后续统计和排查。",
+      "title": "Build onboarding welcome page",
+      "description": "作为首次使用者，我需要在 welcome 步骤看到产品行为、隐私边界和默认保留策略。",
       "acceptanceCriteria": [
-        "Capture pipeline writes skipped sample rows with skip reason and without image path",
-        "Skipped samples do not enter the analysis queue",
-        "Tests pass",
-        "Typecheck passes"
+        "Render a welcome step that explains screenshots, cloud analysis, local retention, and excluded apps",
+        "Welcome step provides a visible next action",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 30,
       "passes": false,
@@ -426,13 +424,13 @@
     },
     {
       "id": "US-031",
-      "title": "Write full-screen screenshots to disk",
-      "description": "作为产品，我需要把全屏截图写到约定目录中，并确保文件路径稳定可清理。",
+      "title": "Build onboarding permissions page",
+      "description": "作为首次使用者，我需要在 permissions 步骤看到当前权限状态和重新检查入口。",
       "acceptanceCriteria": [
-        "Full-screen screenshot command writes an image file to the timestamped screenshots directory",
-        "Capture pipeline records the created file path on successful capture",
-        "Tests pass",
-        "Typecheck passes"
+        "Render a permissions step with Screen Recording and notification statuses",
+        "Permissions step includes a visible recheck action",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 31,
       "passes": false,
@@ -440,11 +438,11 @@
     },
     {
       "id": "US-032",
-      "title": "Enrich capture with frontmost context",
-      "description": "作为产品，我需要在 sample 中保存前台应用和窗口标题，提升后续模型分析质量。",
+      "title": "Add permission status checker",
+      "description": "作为产品，我需要一个统一权限检查器，为 onboarding 和运行时状态提供真实权限信息。",
       "acceptanceCriteria": [
-        "Capture pipeline attaches frontmost app and best-effort window title to captured samples",
-        "Missing window titles do not fail the overall capture result",
+        "Add a permission checker that reports Screen Recording and notification states",
+        "Permission checker is consumed by both onboarding and runtime readiness logic",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -454,11 +452,11 @@
     },
     {
       "id": "US-033",
-      "title": "Handle manual capture action",
-      "description": "作为用户，我需要从 menubar 立即触发一次截图，而不是只能等待定时器。",
+      "title": "Add notification permission request helper",
+      "description": "作为用户，我需要在 app 内触发通知权限申请，而不是完全依赖手工系统设置操作。",
       "acceptanceCriteria": [
-        "Tray action for Capture Now runs the same capture pipeline as the scheduler",
-        "Manual capture updates persisted samples and tray state",
+        "Main process exposes a helper to request notification permission",
+        "Helper returns the updated permission status to renderer callers",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -468,13 +466,13 @@
     },
     {
       "id": "US-034",
-      "title": "Add capture logs and notifications",
-      "description": "作为用户，我需要在手动截图或关键失败时收到可观察反馈，而不是完全无感。",
+      "title": "Build onboarding model configuration page",
+      "description": "作为首次使用者，我需要在向导中填写 base URL、vision model、summary model 和 API key。",
       "acceptanceCriteria": [
-        "Capture pipeline emits log entries for success, skip, and failure outcomes",
-        "Manual capture can surface a local notification or equivalent user-visible status on completion",
-        "Tests pass",
-        "Typecheck passes"
+        "Render a model configuration step with fields for base URL, vision model, summary model, and API key",
+        "Form shows visible validation states for required fields",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 34,
       "passes": false,
@@ -482,13 +480,13 @@
     },
     {
       "id": "US-035",
-      "title": "Query pending samples for analysis",
-      "description": "作为开发者，我需要一个明确的待分析 sample 查询入口，避免 analysis worker 自己拼接筛选逻辑。",
+      "title": "Build onboarding defaults review page",
+      "description": "作为首次使用者，我需要在最后一步确认截图间隔、日报时间、保留天数、排除应用和开机启动选项。",
       "acceptanceCriteria": [
-        "Samples repository exposes a query for pending analysis work ordered by capture time",
-        "Query excludes skipped, deleted, and already-successful samples",
-        "Tests pass",
-        "Typecheck passes"
+        "Render a review step for capture interval, summary time, retention days, excluded apps, and launch at login",
+        "Review step exposes a visible complete action",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 35,
       "passes": false,
@@ -496,11 +494,11 @@
     },
     {
       "id": "US-036",
-      "title": "Execute analysis for one sample",
-      "description": "作为开发者，我需要把单条 sample 的分析执行封装起来，便于队列和手动触发共用。",
+      "title": "Gate onboarding completion on readiness",
+      "description": "作为产品，我需要在权限和模型配置满足条件前阻止完成 onboarding，避免 app 进入假运行状态。",
       "acceptanceCriteria": [
-        "Add a single-sample analysis executor that loads the screenshot, calls the vision provider, validates output, and writes activity data",
-        "Executor updates sample analysis status to success or failed",
+        "Onboarding completion requires valid model configuration and required permissions",
+        "Failing the readiness gate keeps the app out of running state",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -510,11 +508,11 @@
     },
     {
       "id": "US-037",
-      "title": "Start analysis queue polling loop",
-      "description": "作为产品，我需要后台轮询 pending sample 并持续消费，而不是只存在单次执行函数。",
+      "title": "Add onboarding completion action",
+      "description": "作为产品，我需要在完成 onboarding 时统一保存设置、更新运行时状态并关闭或收起向导。",
       "acceptanceCriteria": [
-        "Add an analysis queue loop that polls pending work on an interval and processes one or more samples safely",
-        "Queue loop can be started and stopped from the main bootstrap",
+        "Add one onboarding completion action that persists accepted settings and updates runtime state",
+        "Successful completion closes or hides onboarding and prepares the app for running mode",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -524,13 +522,13 @@
     },
     {
       "id": "US-038",
-      "title": "Apply retry backoff to failed analysis",
-      "description": "作为产品，我需要对失败分析进行有限重试和退避，避免网络波动导致数据永久丢失。",
+      "title": "Add model section to settings page",
+      "description": "作为用户，我需要在设置页看到完整模型配置区域，而不只是截图和日报配置。",
       "acceptanceCriteria": [
-        "Failed analysis attempts increment retry bookkeeping and stop retrying after the configured maximum",
-        "Retry eligibility is based on attempts and next-run timing instead of immediate hot-loop retries",
-        "Tests pass",
-        "Typecheck passes"
+        "Settings page renders a model section with provider, base URL, vision model, summary model, and API key presence behavior",
+        "Existing scheduling and retention fields still render correctly",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 38,
       "passes": false,
@@ -538,13 +536,14 @@
     },
     {
       "id": "US-039",
-      "title": "Normalize low-confidence analysis results",
-      "description": "作为产品，我需要对低置信度结果做保守归一化，避免日报里充斥不可靠判断。",
+      "title": "Show save status in settings page",
+      "description": "作为用户，我保存设置时需要看到 saving、success 和 failure 状态，知道是否真正生效。",
       "acceptanceCriteria": [
-        "Normalization maps low-confidence or invalid categories to unknown or a safe fallback",
-        "Database writes preserve raw model output for diagnostics while storing normalized fields for product use",
+        "Settings page renders visible saving, success, and failure states for save operations",
+        "UI states are driven by real persistence results instead of local optimistic text only",
         "Tests pass",
-        "Typecheck passes"
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 39,
       "passes": false,
@@ -552,13 +551,14 @@
     },
     {
       "id": "US-040",
-      "title": "Surface analysis failures in tray status",
-      "description": "作为用户，我需要在 menubar 看见分析异常，而不是等到日报缺失才发现问题。",
+      "title": "Show model connection test result",
+      "description": "作为用户，我点击测试连接后需要看到明确成功或失败反馈，并知道是否可继续使用当前配置。",
       "acceptanceCriteria": [
-        "Runtime state moves to degraded when analysis backlog or failures cross a defined threshold",
-        "Tray status labels reflect degraded analysis state",
+        "Settings or onboarding renders explicit success and failure feedback for model connection tests",
+        "Connection test uses the main-process test service instead of a renderer-only mock",
         "Tests pass",
-        "Typecheck passes"
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 40,
       "passes": false,
@@ -566,10 +566,11 @@
     },
     {
       "id": "US-041",
-      "title": "Add analysis pipeline integration test",
-      "description": "作为开发者，我需要对 sample 到 activity 的分析链路补一条集成测试，减少后台回归风险。",
+      "title": "Wire launch at login integration",
+      "description": "作为用户，我打开或关闭开机启动时，需要真实影响 macOS login item，而不只是存一条布尔值。",
       "acceptanceCriteria": [
-        "Add an integration test covering pending sample selection, provider execution, and activity persistence",
+        "Saving launchAtLogin synchronizes the macOS launch-at-login integration",
+        "Loading settings reflects the real launch-at-login status",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -579,11 +580,11 @@
     },
     {
       "id": "US-042",
-      "title": "Query daily activities for summary input",
-      "description": "作为开发者，我需要一个稳定的按天查询入口来组装日报输入，而不是在 summary job 中散落 SQL 细节。",
+      "title": "Add default excluded apps list",
+      "description": "作为用户，我希望产品带有默认敏感应用排除名单，减少一开始误截图的风险。",
       "acceptanceCriteria": [
-        "Daily summaries use a repository query that returns one day of activities with sample timestamps",
-        "Query excludes failed or irrelevant records according to current summary rules",
+        "Default settings include a built-in excluded apps list with common sensitive apps",
+        "Excluded app defaults are visible through settings or onboarding review values",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -593,11 +594,11 @@
     },
     {
       "id": "US-043",
-      "title": "Create summary writer service",
-      "description": "作为产品，我需要一个可复用的 summary writer 服务来聚合活动并输出 Markdown 文件。",
+      "title": "Create excluded app matcher",
+      "description": "作为开发者，我需要一个独立的排除应用匹配器来判断前台应用是否命中默认或用户配置名单。",
       "acceptanceCriteria": [
-        "Add a service that loads one day of activities, aggregates them, renders markdown, and writes the summary file",
-        "Service updates daily_summaries status rows for success and failure outcomes",
+        "Add a matcher that performs case-insensitive app-name checks against excluded apps",
+        "Matcher is covered by focused unit tests instead of being buried inside capture code",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -607,11 +608,11 @@
     },
     {
       "id": "US-044",
-      "title": "Schedule automatic daily summaries",
-      "description": "作为用户，我需要 app 在固定时间自动生成日报，而不是只能手工点击。",
+      "title": "Create scheduler lifecycle controller",
+      "description": "作为开发者，我需要一个显式的 scheduler 生命周期控制器，统一启动和停止截图、分析与日报任务。",
       "acceptanceCriteria": [
-        "Scheduler starts a daily summary trigger using the configured summary time",
-        "Automatic summary generation does not block capture scheduling",
+        "Add one scheduler lifecycle controller with start and stop operations",
+        "Controller manages capture, analysis, and summary schedules through explicit handles",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -621,11 +622,11 @@
     },
     {
       "id": "US-045",
-      "title": "Handle manual summary generation action",
-      "description": "作为用户，我需要从 menubar 手动补生成今日日报，作为自动任务失败时的兜底。",
+      "title": "Gate scheduling by runtime state",
+      "description": "作为产品，我需要在未完成 onboarding、缺少权限或已暂停时阻止定时任务工作。",
       "acceptanceCriteria": [
-        "Tray action for Generate Summary Now invokes the same summary writer service used by the scheduler",
-        "Manual summary generation updates persistence and tray-visible status",
+        "Scheduler checks runtime state before running capture work",
+        "Paused or invalid states skip work without crashing the scheduler",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -635,11 +636,11 @@
     },
     {
       "id": "US-046",
-      "title": "Notify and open summary output",
-      "description": "作为用户，我需要在日报生成成功后快速知道结果，并能打开输出目录查看文件。",
+      "title": "Start scheduler from bootstrap",
+      "description": "作为产品，我需要在应用准备就绪后由 bootstrap 真正启动 scheduler，而不是只有纯函数工具留在仓库里。",
       "acceptanceCriteria": [
-        "Successful summary generation can trigger a local notification or equivalent user-visible confirmation",
-        "Main process exposes an action to open the summaries folder in Finder",
+        "Main bootstrap starts the scheduler controller after runtime readiness is evaluated",
+        "Bootstrap can also stop the scheduler on quit or teardown",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -649,11 +650,11 @@
     },
     {
       "id": "US-047",
-      "title": "Add delete today data workflow",
-      "description": "作为用户，我需要删除今天的数据，用于误截或临时隐私控制。",
+      "title": "Create capture pipeline contract",
+      "description": "作为开发者，我需要把截图流程定义为一个独立的 capture pipeline 合同，明确输入、输出和失败类型。",
       "acceptanceCriteria": [
-        "Add a workflow that deletes today's screenshots and related sample, activity, and summary records",
-        "Delete-today workflow is exposed through a controlled main-process action and logs its outcome",
+        "Add a capture pipeline contract that distinguishes captured and skipped outcomes",
+        "Pipeline contract is reused by both scheduled and manual capture paths",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -663,10 +664,11 @@
     },
     {
       "id": "US-048",
-      "title": "Add summary workflow integration test",
-      "description": "作为开发者，我需要一条日报工作流集成测试，覆盖活动聚合到文件输出的主链路。",
+      "title": "Persist skipped samples",
+      "description": "作为产品，我需要把因暂停、权限或排除应用导致的 skipped sample 显式落库，便于统计和排查。",
       "acceptanceCriteria": [
-        "Add an integration test for daily activity aggregation, summary writing, and summary row updates",
+        "Skipped capture results write sample rows with skip reason and without image path",
+        "Skipped samples do not become analysis queue candidates",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -676,11 +678,11 @@
     },
     {
       "id": "US-049",
-      "title": "Add packaging configuration for macOS app output",
-      "description": "作为开发者，我需要构建配置能输出可运行的 macOS app，而不是只有前端静态产物。",
+      "title": "Write screenshot file to disk",
+      "description": "作为产品，我需要把全屏截图写到约定目录，并记录稳定的文件路径。",
       "acceptanceCriteria": [
-        "Add packaging configuration or scripts that target an unsigned macOS app build",
-        "Build configuration keeps the existing dev and test flows working",
+        "Successful capture writes a screenshot file to the timestamped screenshots directory",
+        "Capture result includes the created image path for persistence",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -690,11 +692,12 @@
     },
     {
       "id": "US-050",
-      "title": "Add unsigned macOS build command",
-      "description": "作为开发者，我需要一个明确的命令来生成本机可运行的开发版 app。",
+      "title": "Attach frontmost app to capture result",
+      "description": "作为产品，我需要在 capture 结果中附带前台应用名，为模型分析提供更稳定上下文。",
       "acceptanceCriteria": [
-        "package.json exposes a build command for the unsigned macOS app artifact",
-        "README or build output makes the artifact location discoverable",
+        "Capture pipeline attaches the frontmost app name to captured samples",
+        "Missing frontmost app data yields a safe fallback instead of crashing capture",
+        "Tests pass",
         "Typecheck passes"
       ],
       "priority": 50,
@@ -703,11 +706,11 @@
     },
     {
       "id": "US-051",
-      "title": "Write end-user guide",
-      "description": "作为最终用户，我需要一份真正的操作手册，说明安装、授权、配置、常见操作和排障路径。",
+      "title": "Attach window title to capture result",
+      "description": "作为产品，我需要在可用时附带窗口标题，但不能因为拿不到标题就让截图失败。",
       "acceptanceCriteria": [
-        "Create docs/user-guide.md covering install, first run, permissions, model config, tray actions, data retention, and troubleshooting",
-        "Document references the real product paths and commands present in the repository",
+        "Capture pipeline attaches a best-effort window title to captured samples",
+        "Missing window title does not fail the capture pipeline",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -717,11 +720,11 @@
     },
     {
       "id": "US-052",
-      "title": "Update README for product usage",
-      "description": "作为仓库使用者，我需要 README 既说明开发命令，也说明当前产品如何真正使用。",
+      "title": "Wire scheduled capture execution",
+      "description": "作为产品，我需要让定时器真实触发 capture pipeline，而不是只存在调度时间计算。",
       "acceptanceCriteria": [
-        "README describes current product status, install/build path, first-run onboarding, and day-to-day menubar usage",
-        "README no longer implies the app is only a prototype if the product shell is wired",
+        "Scheduler invokes the capture pipeline on the configured capture cadence",
+        "Scheduled capture writes sample records through the same pipeline contract",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -731,11 +734,11 @@
     },
     {
       "id": "US-053",
-      "title": "Add manual product acceptance checklist",
-      "description": "作为开发者，我需要一份产品级验收清单，覆盖首次启动、权限、后台运行、截图、分析和日报。",
+      "title": "Wire manual capture action",
+      "description": "作为用户，我需要从 tray 立即触发一次截图，并和定时截图走同一条主链路。",
       "acceptanceCriteria": [
-        "Add a manual acceptance checklist for first run, permissions, tray, capture, analysis, summary, cleanup, and launch at login",
-        "Checklist points to concrete commands or UI paths for verification",
+        "Tray Capture Now action invokes the shared capture pipeline",
+        "Manual capture updates persisted sample data and visible runtime state",
         "Tests pass",
         "Typecheck passes"
       ],
@@ -745,15 +748,446 @@
     },
     {
       "id": "US-054",
-      "title": "Add release candidate verification script",
-      "description": "作为开发者，我需要一个统一的发布前验证入口，减少遗漏 typecheck、测试和构建。",
+      "title": "Add capture outcome notifications",
+      "description": "作为用户，我希望在手动截图完成或关键失败时得到明确反馈，而不是静默结束。",
       "acceptanceCriteria": [
-        "Add a single command or script that runs test, typecheck, and build checks for release candidates",
-        "README or user guide references the verification command",
+        "Manual capture can surface a local notification or equivalent user-visible completion state",
+        "Critical capture failures are logged and exposed to the user-facing state",
         "Tests pass",
         "Typecheck passes"
       ],
       "priority": 54,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-055",
+      "title": "Add pending analysis query",
+      "description": "作为开发者，我需要一个仓储查询来选出待分析 sample，避免 queue worker 自己拼条件。",
+      "acceptanceCriteria": [
+        "Samples repository exposes a query for pending analysis work ordered by capture time",
+        "Query excludes skipped, deleted, and already successful samples",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 55,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-056",
+      "title": "Create provider input builder",
+      "description": "作为开发者，我需要把截图文件和上下文组装成 provider 请求输入，避免分析执行器同时承担文件读取和业务判断。",
+      "acceptanceCriteria": [
+        "Add one input builder that loads screenshot data and contextual metadata for the vision provider",
+        "Input builder returns a structured payload ready for provider execution",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 56,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-057",
+      "title": "Create single-sample analysis executor",
+      "description": "作为开发者，我需要一个单条 sample 分析执行器，串起 provider 调用、schema 校验和状态更新。",
+      "acceptanceCriteria": [
+        "Add a single-sample analysis executor that calls the provider and validates the response schema",
+        "Executor updates sample analysis status for success and failure outcomes",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 57,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-058",
+      "title": "Persist activity records from analysis",
+      "description": "作为产品，我需要把成功分析后的结构化 activity 记录写入数据库，供时间线和日报使用。",
+      "acceptanceCriteria": [
+        "Successful analysis writes activity records linked to the originating sample",
+        "Persistence preserves raw model output for diagnostics and normalized fields for product use",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 58,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-059",
+      "title": "Create analysis queue loop",
+      "description": "作为产品，我需要一个持续轮询 pending sample 的 analysis queue loop，而不是只有一次性函数。",
+      "acceptanceCriteria": [
+        "Add a polling analysis queue loop with explicit start and stop methods",
+        "Queue loop processes pending samples without duplicating in-flight work",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 59,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-060",
+      "title": "Add retry policy helper",
+      "description": "作为开发者，我需要一个独立的重试策略 helper，来判断失败分析是否还能继续重试以及何时重试。",
+      "acceptanceCriteria": [
+        "Add a retry policy helper that evaluates attempts and next-eligible time",
+        "Helper is unit tested independently from the queue loop",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 60,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-061",
+      "title": "Apply analysis retry bookkeeping",
+      "description": "作为产品，我需要把重试次数和失败结果可靠写回 sample，避免无限热循环或直接丢失失败状态。",
+      "acceptanceCriteria": [
+        "Failed analysis updates attempt counts and retry eligibility bookkeeping on the sample record",
+        "Samples stop retrying after the configured maximum number of attempts",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 61,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-062",
+      "title": "Normalize low-confidence results",
+      "description": "作为产品，我需要对低置信度或非法分类结果做保守归一化，减少误导性日报内容。",
+      "acceptanceCriteria": [
+        "Normalization maps low-confidence or invalid categories to a safe fallback such as unknown",
+        "Normalized activity data remains compatible with downstream summary aggregation",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 62,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-063",
+      "title": "Reflect degraded analysis state",
+      "description": "作为用户，我需要当分析失败积压过多时在 tray 看到降级状态，而不是等到日报缺失才发现。",
+      "acceptanceCriteria": [
+        "Runtime state moves to degraded when analysis failures or backlog cross a defined threshold",
+        "Tray status text reflects degraded analysis state",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 63,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-064",
+      "title": "Add analysis pipeline integration test",
+      "description": "作为开发者，我需要一条 sample 到 activity 的分析链路集成测试，锁住主流程不回退。",
+      "acceptanceCriteria": [
+        "Add an integration test covering pending sample selection, provider execution, activity persistence, and status updates",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 64,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-065",
+      "title": "Create daily activity query",
+      "description": "作为开发者，我需要一个按天查询活动记录的仓储接口，为日报输入提供稳定数据源。",
+      "acceptanceCriteria": [
+        "Add one repository query that returns a day's activities with sample timestamps",
+        "Query excludes records that should not participate in summary generation",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 65,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-066",
+      "title": "Create summary timeline aggregator",
+      "description": "作为开发者，我需要一个聚合器把相邻活动合并成日报时间线段，而不是在 writer 中内联实现。",
+      "acceptanceCriteria": [
+        "Add a summary timeline aggregator that merges adjacent compatible activity segments",
+        "Aggregator output is deterministic for a fixed set of sample activities",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 66,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-067",
+      "title": "Create summary writer service",
+      "description": "作为产品，我需要一个 summary writer 服务来串起查询、聚合、markdown 渲染和文件输出。",
+      "acceptanceCriteria": [
+        "Add one summary writer service that loads daily activities, aggregates them, renders markdown, and writes the summary file",
+        "Writer updates the daily_summaries table for success and failure outcomes",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 67,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-068",
+      "title": "Wire automatic summary schedule",
+      "description": "作为用户，我需要 app 在配置的时间自动生成日报，而不是只能手动点击。",
+      "acceptanceCriteria": [
+        "Scheduler triggers summary generation using the configured daily summary time",
+        "Automatic summary execution does not block or break capture scheduling",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 68,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-069",
+      "title": "Wire manual summary action",
+      "description": "作为用户，我需要从 tray 手动补生成今日日报，并和自动任务共享同一个 writer 服务。",
+      "acceptanceCriteria": [
+        "Tray Generate Summary Now action invokes the shared summary writer service",
+        "Manual summary generation updates persistence and runtime state",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 69,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-070",
+      "title": "Open summaries folder from app",
+      "description": "作为用户，我需要能从 app 直接打开日报目录，快速查看生成结果。",
+      "acceptanceCriteria": [
+        "Main process exposes an action to open the summaries folder in Finder",
+        "Tray or renderer can invoke the open summaries action",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 70,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-071",
+      "title": "Notify summary completion",
+      "description": "作为用户，我需要在日报生成成功或失败时看到明确通知，而不是静默写文件。",
+      "acceptanceCriteria": [
+        "Summary generation can emit a local notification or equivalent user-visible completion status",
+        "Failed summary generation is also observable through logs or runtime state",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 71,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-072",
+      "title": "Create screenshot cleanup executor",
+      "description": "作为产品，我需要一个清理执行器删除超过保留期的截图文件，控制磁盘占用和隐私风险。",
+      "acceptanceCriteria": [
+        "Add a cleanup executor that removes screenshots older than the configured retention period",
+        "Cleanup updates sample records or logs to reflect deleted images",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 72,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-073",
+      "title": "Open data directory from app",
+      "description": "作为用户，我需要从 app 打开数据目录，方便自己检查、备份或清理数据。",
+      "acceptanceCriteria": [
+        "Main process exposes an action to open the app data directory in Finder",
+        "Tray or renderer can invoke the open data directory action",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 73,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-074",
+      "title": "Add delete today data workflow",
+      "description": "作为用户，我需要删除今天的截图和记录，用于临时隐私控制或误截清理。",
+      "acceptanceCriteria": [
+        "Add a workflow that deletes today's screenshots and related sample, activity, and summary records",
+        "Delete-today workflow logs its outcome and is invoked through a controlled app action",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 74,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-075",
+      "title": "Add summary workflow integration test",
+      "description": "作为开发者，我需要一条日报工作流集成测试，覆盖活动查询、聚合、写文件和状态更新。",
+      "acceptanceCriteria": [
+        "Add an integration test for daily activity query, summary writing, and summary row updates",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 75,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-076",
+      "title": "Add macOS packaging config",
+      "description": "作为开发者，我需要补齐 macOS 打包配置，使构建目标从原型代码变成可运行 app。",
+      "acceptanceCriteria": [
+        "Add packaging configuration or tooling for an unsigned macOS app build",
+        "Existing dev, test, and build flows continue to work after packaging config is added",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 76,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-077",
+      "title": "Add unsigned app build command",
+      "description": "作为开发者，我需要一个明确的命令生成本机可运行的 unsigned macOS app，以便真实安装和验收。",
+      "acceptanceCriteria": [
+        "package.json exposes a dedicated command for building the unsigned macOS app artifact",
+        "Artifact location is discoverable from the command output or documentation",
+        "Typecheck passes"
+      ],
+      "priority": 77,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-078",
+      "title": "Write end-user guide",
+      "description": "作为最终用户，我需要一份完整操作手册，说明安装、首次启动、授权、配置、日常操作和排障。",
+      "acceptanceCriteria": [
+        "Create docs/user-guide.md covering install, first run, permissions, model config, tray actions, retention, cleanup, and troubleshooting",
+        "Guide references the real product commands and paths in this repository",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 78,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-079",
+      "title": "Update README for real product usage",
+      "description": "作为仓库使用者，我需要 README 说明当前产品如何构建、安装、启动和验证，而不是只像开发脚手架说明。",
+      "acceptanceCriteria": [
+        "README documents product build path, first-run onboarding, and daily menubar usage",
+        "README distinguishes prototype history from current productized workflow accurately",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 79,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-080",
+      "title": "Write manual acceptance checklist",
+      "description": "作为开发者，我需要一份手工验收清单，覆盖首次启动、权限、后台运行、截图、分析、日报和数据清理。",
+      "acceptanceCriteria": [
+        "Add a manual acceptance checklist with concrete UI paths or commands for each product behavior",
+        "Checklist covers first run, tray, permissions, capture, analysis, summary, cleanup, and launch at login",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 80,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-081",
+      "title": "Add end-to-end fixture mode",
+      "description": "作为开发者，我需要一个端到端测试夹具模式，用 mock provider 和可控样本替代真实外部依赖，让 E2E 稳定可重复。",
+      "acceptanceCriteria": [
+        "Add a fixture or test mode that can stub model responses and deterministic sample data for end-to-end tests",
+        "Fixture mode does not require real external API calls during automated E2E",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 81,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-082",
+      "title": "Add onboarding end-to-end test",
+      "description": "作为开发者，我需要一条端到端测试覆盖首次启动和 onboarding 完成流程，验证普通用户能把产品配置到可运行状态。",
+      "acceptanceCriteria": [
+        "Add an end-to-end test that covers app launch, onboarding steps, permission-state rendering, model config submission, and completion",
+        "Automated E2E runs against the fixture mode instead of real cloud APIs",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 82,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-083",
+      "title": "Add settings and tray end-to-end test",
+      "description": "作为开发者，我需要一条端到端测试覆盖设置更新和 tray 动作，验证日常用户交互可用。",
+      "acceptanceCriteria": [
+        "Add an end-to-end test that covers opening settings, saving changes, and invoking tray actions such as capture or summary",
+        "Automated E2E verifies visible state changes after the actions complete",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 83,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-084",
+      "title": "Add full workflow end-to-end test",
+      "description": "作为开发者，我需要一条完整端到端测试覆盖截图、分析、日报生成和输出文件，来自助验证产品主链路可用。",
+      "acceptanceCriteria": [
+        "Add an end-to-end test that covers capture trigger, mocked analysis completion, summary generation, and output file creation",
+        "Test asserts the product's primary workflow completes successfully from one user-driven entry point",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 84,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-085",
+      "title": "Add release candidate verification command",
+      "description": "作为开发者，我需要一个统一命令在发布前跑完测试、类型检查、构建和端到端验证，确认拿到的是可用产品而不是半成品。",
+      "acceptanceCriteria": [
+        "Add a single verification command or script that runs unit or integration tests, typecheck, build, and automated end-to-end validation",
+        "README or user guide documents how to run the release candidate verification command",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 85,
       "passes": false,
       "notes": ""
     }
