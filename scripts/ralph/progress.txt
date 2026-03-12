@@ -46,6 +46,7 @@ Started: 2026-03-12
 - Summary duration totals should be derived from raw activity record counts at the fixed sample cadence (currently 10 minutes each), not from the number of merged timeline segments.
 - Summary Markdown renderers should stay pure over the aggregated timeline/totals snapshot, keep section headings fixed, and format timeline timestamps as deterministic UTC `HH:MM` ranges so later file-output and job stories can reuse stable text contracts.
 - Daily summary jobs should maintain one durable `daily_summaries` row per `day`: create or reset that row to `pending` before orchestration side effects, reuse the existing row ID on reruns, and always write back `success` or `failed` so manual regeneration has stable state to inspect.
+- Preload bridges should expose only narrow typed facades on `globalThis.activityWatch`, keep raw Electron APIs private, and accept injectable `invoke` / `exposeInMainWorld` dependencies so unit tests can mock Electron without a real runtime.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -446,4 +447,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep summary orchestration in `src/main/**` as a thin coordinator over repository reads, pure summary helpers, and injectable side effects so later tray or preload actions can reuse the same job without duplicating Markdown or filesystem rules.
   - Gotchas encountered: Reruns should clear stale `markdown_path` and `generated_at` by resetting the existing row to `pending` before writing the next file; otherwise a failed regeneration can leave misleading success metadata behind.
   - Useful context: `find . -name AGENTS.md -print` still returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:52:44 CST] - US-040
+- What was implemented: Replaced the preload placeholder with a typed `activityWatch.settings` bridge that exposes `load()` and `save()` methods, routes them through dedicated IPC channel names, and keeps raw Electron APIs private behind injectable dependencies for testability.
+- Files changed: `src/preload/index.ts`, `tests/unit/preload/index.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/preload/index.test.ts` (red: missing preload settings bridge exports and facade shape), `npm test -- --run tests/unit/preload/index.test.ts` (red: Node test environment could not load the real Electron package), `npm test -- --run tests/unit/preload/index.test.ts` (pass), `npm test` (pass, 33 files / 71 tests), `npm run typecheck` (pass)
+- Commit created: local commit `feat: add preload settings bridge`
+- Learnings for future iterations:
+  - Patterns discovered: Keep preload APIs as thin typed facades over named IPC channels so renderer code never depends on `ipcRenderer` directly and later stories can grow the bridge one capability at a time.
+  - Gotchas encountered: Preload unit tests must mock the `electron` module before importing the preload entry, otherwise the Electron package throws in a plain Node/Vitest environment.
+  - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
