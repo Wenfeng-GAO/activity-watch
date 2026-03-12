@@ -45,6 +45,27 @@ const MIGRATIONS: readonly Migration[] = [
       `,
     ],
   },
+  {
+    id: '0003_activities',
+    statements: [
+      `
+        CREATE TABLE activities (
+          id TEXT PRIMARY KEY,
+          sample_id TEXT NOT NULL,
+          primary_activity TEXT NOT NULL,
+          category TEXT NOT NULL CHECK (category IN ('coding', 'reading', 'writing', 'meeting', 'chat', 'review', 'ops', 'planning', 'browsing', 'unknown')),
+          secondary_activity TEXT,
+          subject TEXT NOT NULL,
+          summary TEXT NOT NULL,
+          confidence REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
+          evidence_json TEXT,
+          raw_model_json TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (sample_id) REFERENCES samples(id)
+        )
+      `,
+    ],
+  },
 ];
 
 const CREATE_MIGRATIONS_TABLE_SQL = `

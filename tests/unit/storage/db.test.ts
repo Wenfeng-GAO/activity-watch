@@ -72,6 +72,36 @@ describe('openDatabase', () => {
     db.close();
   });
 
+  it('creates the activities table with structured analysis fields', () => {
+    const db = openDatabase(':memory:');
+
+    const row = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='activities'")
+      .get() as { name: string } | undefined;
+    const columns = db
+      .prepare('PRAGMA table_info(activities)')
+      .all() as Array<{ name: string; notnull: 0 | 1 }>;
+
+    expect(row?.name).toBe('activities');
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'id', notnull: 0 }),
+        expect.objectContaining({ name: 'sample_id', notnull: 1 }),
+        expect.objectContaining({ name: 'primary_activity', notnull: 1 }),
+        expect.objectContaining({ name: 'category', notnull: 1 }),
+        expect.objectContaining({ name: 'secondary_activity', notnull: 0 }),
+        expect.objectContaining({ name: 'subject', notnull: 1 }),
+        expect.objectContaining({ name: 'summary', notnull: 1 }),
+        expect.objectContaining({ name: 'confidence', notnull: 1 }),
+        expect.objectContaining({ name: 'evidence_json', notnull: 0 }),
+        expect.objectContaining({ name: 'raw_model_json', notnull: 1 }),
+        expect.objectContaining({ name: 'created_at', notnull: 1 }),
+      ]),
+    );
+
+    db.close();
+  });
+
   it('records each applied migration only once when reopening the same file', async () => {
     const tempDir = await mkdtemp(path.join(tmpdir(), 'activity-watch-db-'));
     tempDirs.push(tempDir);
@@ -90,6 +120,7 @@ describe('openDatabase', () => {
         { id: '0000_bootstrap', count: 1 },
         { id: '0001_app_settings', count: 1 },
         { id: '0002_samples', count: 1 },
+        { id: '0003_activities', count: 1 },
       ]),
     );
 
