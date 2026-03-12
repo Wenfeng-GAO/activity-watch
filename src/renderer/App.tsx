@@ -1,14 +1,161 @@
-import { StatusPage, type StatusPageProps } from './pages/StatusPage';
+import { useEffect, useState } from 'react';
+
+import { createDefaultSettings, type AppSettings } from '../lib/domain/config';
+import {
+  SettingsPage,
+  type SettingsFormField,
+  type SettingsFormState,
+} from './pages/SettingsPage';
 
 const appName = 'Activity Watch';
 
-const defaultStatusPageProps: StatusPageProps = {
-  appName,
-  stateLabel: 'Running',
-  todaySampleCount: 0,
-  todayAnalyzedCount: 0,
+type RendererSettingsApi = {
+  load(): Promise<AppSettings>;
+  save(settings: AppSettings): Promise<AppSettings>;
 };
 
+type RendererGlobal = typeof globalThis & {
+  activityWatch?: {
+    settings?: RendererSettingsApi;
+  };
+};
+
+export function createDefaultSettingsFormState(): SettingsFormState {
+  return toSettingsFormState(createDefaultSettings());
+}
+
+export function toSettingsFormState(settings: AppSettings): SettingsFormState {
+  return {
+    captureIntervalMinutes: String(settings.captureIntervalMinutes),
+    screenshotRetentionDays: String(settings.screenshotRetentionDays),
+    summaryGenerateTime: settings.summaryGenerateTime,
+    excludedApps: settings.excludedApps.join('\n'),
+  };
+}
+
+export function toAppSettings(formState: SettingsFormState): AppSettings {
+  const defaults = createDefaultSettings();
+
+  return {
+    captureIntervalMinutes: parseNumberField(
+      formState.captureIntervalMinutes,
+      defaults.captureIntervalMinutes,
+    ),
+    screenshotRetentionDays: parseNumberField(
+      formState.screenshotRetentionDays,
+      defaults.screenshotRetentionDays,
+    ),
+    summaryGenerateTime:
+      formState.summaryGenerateTime || defaults.summaryGenerateTime,
+    excludedApps: parseExcludedApps(formState.excludedApps),
+  };
+}
+
+export async function loadSettingsFormState(
+  settingsApi: RendererSettingsApi,
+): Promise<SettingsFormState> {
+  return toSettingsFormState(await settingsApi.load());
+}
+
+export async function saveSettingsFormState(
+  settingsApi: RendererSettingsApi,
+  formState: SettingsFormState,
+): Promise<SettingsFormState> {
+  return toSettingsFormState(await settingsApi.save(toAppSettings(formState)));
+}
+
 export function App() {
-  return <StatusPage {...defaultStatusPageProps} />;
+  const [formState, setFormState] = useState<SettingsFormState>(
+    createDefaultSettingsFormState,
+  );
+  const [statusMessage, setStatusMessage] = useState<string>();
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    const settingsApi = getSettingsApi();
+
+    if (!settingsApi) {
+      setStatusMessage('Settings API unavailable.');
+      return;
+    }
+
+    let isActive = true;
+
+    void loadSettingsFormState(settingsApi)
+      .then((loadedFormState) => {
+        if (!isActive) {
+          return;
+        }
+
+        setFormState(loadedFormState);
+        setStatusMessage(undefined);
+      })
+      .catch(() => {
+        if (!isActive) {
+          return;
+        }
+
+        setStatusMessage('Failed to load settings.');
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  function handleFieldChange(field: SettingsFormField, value: string) {
+    setFormState((currentFormState) => ({
+      ...currentFormState,
+      [field]: value,
+    }));
+    setStatusMessage(undefined);
+  }
+
+  async function handleSave() {
+    const settingsApi = getSettingsApi();
+
+    if (!settingsApi) {
+      setStatusMessage('Settings API unavailable.');
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      const savedFormState = await saveSettingsFormState(settingsApi, formState);
+      setFormState(savedFormState);
+      setStatusMessage('Saved settings.');
+    } catch {
+      setStatusMessage('Failed to save settings.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <SettingsPage
+      appName={appName}
+      formState={formState}
+      isSaving={isSaving}
+      statusMessage={statusMessage}
+      onFieldChange={handleFieldChange}
+      onSave={handleSave}
+    />
+  );
+}
+
+function getSettingsApi(): RendererSettingsApi | undefined {
+  return (globalThis as RendererGlobal).activityWatch?.settings;
+}
+
+function parseNumberField(value: string, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function parseExcludedApps(value: string): string[] {
+  return value
+    .split(/\r?\n/u)
+    .map((app) => app.trim())
+    .filter((app) => app.length > 0);
 }

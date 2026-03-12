@@ -1,0 +1,87 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { AppSettings } from '../../../src/lib/domain/config.js';
+
+import {
+  loadSettingsFormState,
+  saveSettingsFormState,
+} from '../../../src/renderer/App';
+import {
+  SettingsPage,
+  type SettingsFormState,
+} from '../../../src/renderer/pages/SettingsPage';
+
+describe('settings page', () => {
+  it('renders editable settings fields and current values', () => {
+    const formState: SettingsFormState = {
+      captureIntervalMinutes: '15',
+      screenshotRetentionDays: '30',
+      summaryGenerateTime: '20:45',
+      excludedApps: 'Slack\n1Password',
+    };
+    const html = renderToStaticMarkup(
+      createElement(SettingsPage, {
+        formState,
+        statusMessage: 'Saved settings.',
+      }),
+    );
+
+    expect(html).toContain('Activity Watch Settings');
+    expect(html).toContain('Capture Interval (minutes)');
+    expect(html).toContain('Screenshot Retention (days)');
+    expect(html).toContain('Daily Summary Time');
+    expect(html).toContain('Excluded Apps');
+    expect(html).toContain('15');
+    expect(html).toContain('30');
+    expect(html).toContain('20:45');
+    expect(html).toContain('Slack');
+    expect(html).toContain('1Password');
+    expect(html).toContain('Save Settings');
+    expect(html).toContain('Saved settings.');
+  });
+
+  it('loads and saves settings through the preload settings API', async () => {
+    const loadedSettings: AppSettings = {
+      captureIntervalMinutes: 5,
+      screenshotRetentionDays: 14,
+      summaryGenerateTime: '22:15',
+      excludedApps: ['Slack', '1Password'],
+    };
+    const savedSettings: AppSettings = {
+      captureIntervalMinutes: 20,
+      screenshotRetentionDays: 60,
+      summaryGenerateTime: '19:30',
+      excludedApps: ['Calendar', 'Mail'],
+    };
+    const settingsApi = {
+      load: vi.fn(async () => loadedSettings),
+      save: vi.fn(async (settings: AppSettings) => settings),
+    };
+
+    await expect(loadSettingsFormState(settingsApi)).resolves.toEqual({
+      captureIntervalMinutes: '5',
+      screenshotRetentionDays: '14',
+      summaryGenerateTime: '22:15',
+      excludedApps: 'Slack\n1Password',
+    });
+
+    await expect(
+      saveSettingsFormState(settingsApi, {
+        captureIntervalMinutes: '20',
+        screenshotRetentionDays: '60',
+        summaryGenerateTime: '19:30',
+        excludedApps: 'Calendar\n\n Mail ',
+      }),
+    ).resolves.toEqual({
+      captureIntervalMinutes: '20',
+      screenshotRetentionDays: '60',
+      summaryGenerateTime: '19:30',
+      excludedApps: 'Calendar\nMail',
+    });
+
+    expect(settingsApi.load).toHaveBeenCalledTimes(1);
+    expect(settingsApi.save).toHaveBeenCalledWith(savedSettings);
+  });
+});
