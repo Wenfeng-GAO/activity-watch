@@ -24,6 +24,9 @@ export {
   type ElectronSecondInstanceDependencies,
 } from './second-instance.js';
 export {
+  mapTrayMenuToElectronMenuTemplate,
+} from './electron-menu.js';
+export {
   createElectronTrayParticipant,
   type ActivityWatchNativeTrayParticipant,
   type ElectronTrayDependencies,
