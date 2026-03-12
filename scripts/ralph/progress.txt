@@ -167,7 +167,7 @@ Started: 2026-03-12
 - What was implemented: Added the `0003_activities` SQLite migration in `src/lib/storage/migrations.ts` to create the `activities` table with the approved structured analysis fields. The schema now enforces the fixed v1 category enum and `confidence` range with SQLite `CHECK` constraints. Extended the storage bootstrap test to verify the table exists, key column nullability is preserved, and the new migration ID is still recorded exactly once on reopen.
 - Files changed: `src/lib/storage/migrations.ts`, `tests/unit/storage/db.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
 - Quality checks run: `npm test -- --run tests/unit/storage/db.test.ts` (red: `activities` table and `0003_activities` migration missing), `npm test -- --run tests/unit/storage/db.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
-- Commit created: planned local commit message `feat: add activities table migration`
+- Commit created: `da8bc82` (`feat: add activities table migration`); Ralph bookkeeping is recorded in the current follow-up commit.
 - Learnings for future iterations:
   - Patterns discovered: For structured analysis data, encode stable normalization rules such as enum categories and numeric bounds directly in the migration so later repositories can treat invalid model output as a storage error instead of reimplementing the same guards.
   - Gotchas encountered: Keep the migration regression test keyed on known IDs with `arrayContaining(...)`; once a new migration lands, older stories should keep passing without pinning the total migration count.
