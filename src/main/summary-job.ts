@@ -8,6 +8,11 @@ import {
 } from '../lib/summary/file.js';
 import type { ActivitiesRepository } from '../lib/storage/activities-repository.js';
 import type { DailySummariesRepository } from '../lib/storage/daily-summaries-repository.js';
+import type {
+  ActivityWatchNotifications,
+  CriticalFailureNotificationInput,
+  SummarySuccessNotificationInput,
+} from './notifications.js';
 
 export type SummaryFileWriter = (
   input: WriteDailySummaryFileInput,
@@ -16,6 +21,10 @@ export type SummaryFileWriter = (
 export interface SummaryJobDependencies {
   activitiesRepository: Pick<ActivitiesRepository, 'listByDay'>;
   dailySummariesRepository: DailySummariesRepository;
+  notifications?: Pick<
+    ActivityWatchNotifications,
+    'notifyCriticalFailure' | 'notifySummarySuccess'
+  >;
   summariesDir: string;
   writeSummaryFile?: SummaryFileWriter;
   now?: () => Date;
@@ -84,6 +93,11 @@ export async function generateDailySummary(
       inputSampleCount,
       rawModel: null,
     });
+    await notifySummarySuccess(dependencies.notifications, {
+      day: input.day,
+      inputSampleCount,
+      markdownPath,
+    });
 
     return {
       day: input.day,
@@ -99,7 +113,34 @@ export async function generateDailySummary(
       inputSampleCount,
       rawModel: null,
     });
+    await notifyCriticalFailure(dependencies.notifications, {
+      title: 'Daily Summary Failed',
+      context: `Summary generation failed for ${input.day}.`,
+      error,
+    });
 
     throw error;
   }
+}
+
+async function notifySummarySuccess(
+  notifications:
+    | Pick<ActivityWatchNotifications, 'notifySummarySuccess'>
+    | undefined,
+  input: SummarySuccessNotificationInput,
+): Promise<void> {
+  try {
+    await notifications?.notifySummarySuccess(input);
+  } catch {}
+}
+
+async function notifyCriticalFailure(
+  notifications:
+    | Pick<ActivityWatchNotifications, 'notifyCriticalFailure'>
+    | undefined,
+  input: CriticalFailureNotificationInput,
+): Promise<void> {
+  try {
+    await notifications?.notifyCriticalFailure(input);
+  } catch {}
 }

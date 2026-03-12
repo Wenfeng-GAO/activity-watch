@@ -66,12 +66,17 @@ describe('generateDailySummary', () => {
       expect(markdown).toContain('- Coding: 20 minutes');
       return `${summariesDir}/${day}.md`;
     });
+    const notifications = {
+      notifySummarySuccess: vi.fn(),
+      notifyCriticalFailure: vi.fn(),
+    };
 
     await expect(
       generateDailySummary(
         {
           activitiesRepository,
           dailySummariesRepository,
+          notifications,
           summariesDir: '/tmp/summaries',
           writeSummaryFile,
           now: () => new Date('2026-03-12T21:30:00.000Z'),
@@ -86,6 +91,12 @@ describe('generateDailySummary', () => {
     });
 
     expect(writeSummaryFile).toHaveBeenCalledTimes(1);
+    expect(notifications.notifySummarySuccess).toHaveBeenCalledWith({
+      day: '2026-03-12',
+      inputSampleCount: 2,
+      markdownPath: '/tmp/summaries/2026-03-12.md',
+    });
+    expect(notifications.notifyCriticalFailure).not.toHaveBeenCalled();
     expect(dailySummariesRepository.getByDay('2026-03-12')).toEqual({
       id: 'summary-2026-03-12',
       day: '2026-03-12',
@@ -180,12 +191,17 @@ describe('generateDailySummary', () => {
       subject: 'postmortem',
       summary: 'Writing the summary failure notes.',
     });
+    const notifications = {
+      notifySummarySuccess: vi.fn(),
+      notifyCriticalFailure: vi.fn(),
+    };
 
     await expect(
       generateDailySummary(
         {
           activitiesRepository,
           dailySummariesRepository,
+          notifications,
           summariesDir: '/tmp/summaries',
           writeSummaryFile: vi.fn(async () => {
             throw new Error('disk full');
@@ -204,6 +220,60 @@ describe('generateDailySummary', () => {
       generatedAt: null,
       inputSampleCount: 1,
       rawModel: null,
+    });
+
+    expect(notifications.notifySummarySuccess).not.toHaveBeenCalled();
+    expect(notifications.notifyCriticalFailure).toHaveBeenCalledWith({
+      title: 'Daily Summary Failed',
+      context: 'Summary generation failed for 2026-03-12.',
+      error: expect.any(Error),
+    });
+  });
+
+  it('does not let notification delivery failures change a successful summary result', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const activitiesRepository = createActivitiesRepository(db);
+    const dailySummariesRepository = createDailySummariesRepository(db);
+
+    insertActivity({
+      samplesRepository,
+      activitiesRepository,
+      sampleId: 'sample-summary-notification',
+      activityId: 'activity-summary-notification',
+      capturedAt: '2026-03-12T12:00:00.000Z',
+      createdAt: '2026-03-12T12:00:05.000Z',
+      category: 'coding',
+      subject: 'notifications',
+      summary: 'Adding summary notifications.',
+    });
+
+    await expect(
+      generateDailySummary(
+        {
+          activitiesRepository,
+          dailySummariesRepository,
+          notifications: {
+            notifySummarySuccess: vi.fn(() => {
+              throw new Error('notifications unavailable');
+            }),
+            notifyCriticalFailure: vi.fn(),
+          },
+          summariesDir: '/tmp/summaries',
+          writeSummaryFile: vi.fn(async ({ summariesDir, day }) => {
+            return `${summariesDir}/${day}.md`;
+          }),
+          now: () => new Date('2026-03-12T23:00:00.000Z'),
+        },
+        { day: '2026-03-12' },
+      ),
+    ).resolves.toEqual({
+      day: '2026-03-12',
+      summaryId: 'summary-2026-03-12',
+      markdownPath: '/tmp/summaries/2026-03-12.md',
+      inputSampleCount: 1,
     });
   });
 });

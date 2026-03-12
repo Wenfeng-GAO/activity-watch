@@ -53,6 +53,7 @@ Started: 2026-03-12
 - Action-oriented preload bridges should grow under `activityWatch.actions`, use dedicated IPC channel constants per command, and keep payloads minimal and typed so later main-process `ipcMain.handle(...)` wiring can reuse one stable contract.
 - Screenshot retention helpers should stay pure over `capturedAt`, `now`, and `retentionDays`, using a strict `>` elapsed-time comparison so files exactly on the retention boundary are kept until the next cleanup run.
 - Cleanup jobs that delete screenshot files should treat missing files as already cleaned, then still mark the sample row `deleted` and clear `image_path` so reruns stay idempotent.
+- Main-process notification hooks should be best-effort and inject a sender in tests; keep the default Electron `Notification` import lazy so test runs that used `npm install --ignore-scripts` do not fail before a notification is actually sent.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -522,5 +523,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Cleanup orchestration can stay narrow by reusing the pure retention helper plus a repository query for captured rows with non-null screenshots, which keeps file deletion logic out of storage modules.
   - Gotchas encountered: Treat `ENOENT` from the file delete call as success; cleanup should be idempotent when a screenshot has already disappeared on disk before the next pass.
+  - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 18:18:55 CST] - US-047
+- What was implemented: Added `src/main/notifications.ts` with typed notification helpers for daily summary success and critical failures, formatting stable title/body payloads while lazily importing Electron's `Notification` at send time. Wired `generateDailySummary()` to trigger a success notification after persisting the successful summary row and a critical-failure notification after marking the row failed, with both hooks treated as best-effort so notification delivery does not change the job result.
+- Files changed: `src/main/notifications.ts`, `src/main/summary-job.ts`, `tests/unit/main/notifications.test.ts`, `tests/unit/main/summary-job.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/notifications.test.ts tests/unit/main/summary-job.test.ts` (red: missing `src/main/notifications` module and no notification calls from `generateDailySummary()`), `npm test -- --run tests/unit/main/notifications.test.ts tests/unit/main/summary-job.test.ts` (red: top-level Electron import failed because the local install was created without Electron postinstall binaries), `npm test -- --run tests/unit/main/notifications.test.ts tests/unit/main/summary-job.test.ts` (pass), `npm test` (pass, 37 files / 82 tests), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add notification hooks`
+- Learnings for future iterations:
+  - Patterns discovered: Keep notification helpers focused on payload formatting plus a pluggable sender, then let main-process jobs call them as best-effort side effects after the durable state transition has already been written.
+  - Gotchas encountered: A top-level `import { Notification } from 'electron'` will crash Vitest in this repo when dependencies were installed with `--ignore-scripts`; use a lazy dynamic import instead so tests that inject a sender never touch Electron's binary lookup.
   - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
