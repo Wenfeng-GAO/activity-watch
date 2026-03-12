@@ -36,6 +36,7 @@ Started: 2026-03-12
 - Wrap macOS shell integrations behind tiny async helpers that accept an injectable command runner in tests and throw dedicated typed errors on failure, so unit coverage stays side-effect free while orchestration code still gets a stable diagnostic contract.
 - macOS context collectors should normalize blank `osascript` stdout to `null` and return typed objects, so later window-title and capture-persistence code can share one stable optional-text contract.
 - Optional macOS context helpers should treat command failures as best-effort `null` results when the field is non-blocking (for example window titles that may require Accessibility), keeping capture orchestration resilient without hiding failures for required fields like the frontmost app.
+- Model-facing analysis contracts should live under `src/lib/analysis/` and keep the raw schema in snake_case to match provider JSON exactly; later normalization layers can translate into repository-friendly camelCase after validation passes.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -326,4 +327,14 @@ Started: 2026-03-12
   - Patterns discovered: Main-process orchestration can stay thin by accepting a discriminated capture-result union and translating it directly into repository writes, leaving default status fields and SQL ownership inside storage modules.
   - Gotchas encountered: Reusing repository input types in the main-process helper keeps captured and skipped persistence shapes aligned, but Node-side imports inside `src/main/**` must still use `.js` file extensions when they point at other Node-compiled TypeScript modules.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:07:44 CST] - US-029
+- What was implemented: Added `src/lib/analysis/schema.ts` with a Zod-backed raw model response contract covering approved activity categories plus validated `primary_activity`, `secondary_activity`, `subject`, `summary`, `confidence`, and `evidence` fields. Added a focused Vitest suite that locks valid parsing and rejects out-of-enum categories and out-of-range confidence values.
+- Files changed: `docs/plans/2026-03-12-us-029-analysis-schema.md`, `package.json`, `package-lock.json`, `src/lib/analysis/schema.ts`, `tests/unit/analysis/schema.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/analysis/schema.test.ts` (red: missing `src/lib/analysis/schema` module), `npm test -- --run tests/unit/analysis/schema.test.ts` (red: brittle error-message matcher), `npm test -- --run tests/unit/analysis/schema.test.ts` (pass), `npm test` (pass, 52 tests), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add analysis response schema`
+- Learnings for future iterations:
+  - Patterns discovered: Keep provider response validation in a dedicated schema module that exports both the enum list and the parsed TypeScript types, so prompt-building and normalization stories can reuse one canonical contract.
+  - Gotchas encountered: Zod v4 error strings are not stable enough for precise text matching in tests; prefer `safeParse()` and assert on issue codes and paths instead.
+  - Useful context: `find .. -name AGENTS.md -print` still only returns `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
