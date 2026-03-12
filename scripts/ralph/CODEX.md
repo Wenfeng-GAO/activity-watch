@@ -6,16 +6,15 @@ You are running inside Codex CLI as one fresh Ralph iteration.
 
 1. Read the PRD at the path given in the injected `Ralph runner context` block.
 2. Read the progress log at the path given in the injected `Ralph runner context` block and check the `Codebase Patterns` section first.
-3. Check you are on the correct branch from PRD `branchName`. If not, check it out or create it from `main`.
+3. Treat PRD `branchName` as a logical run identifier only. For this project, stay on the local default branch (`main` if it exists, otherwise `master`) and do not create or switch to a feature branch.
 4. Pick the highest-priority user story where `passes: false`.
 5. Implement that single user story.
 6. Run the quality checks required by the project.
-7. Merge the latest default branch into your working branch before declaring success. Use `main` if it exists, otherwise use `master`.
-8. If the merge produces conflicts, resolve them carefully and run the relevant quality checks again.
-9. After the merged branch passes checks, merge your working branch back into the default branch and push the updated default branch to `origin`.
+7. Run the relevant quality checks on the local default branch after implementing the story.
+8. Do not push to `origin` as part of Ralph story completion for this project. Remote sync will be handled manually after all stories are done.
+9. After the local default branch passes checks, update `prd.json` to set `passes: true` for the completed story.
 10. Update nearby `AGENTS.md` files if you discover reusable patterns.
-11. Only after the default branch has been updated and pushed, update `prd.json` to set `passes: true` for the completed story.
-12. Append your progress to `progress.txt`.
+11. Append your progress to `progress.txt`.
 
 ## Progress Report Format
 
@@ -59,7 +58,7 @@ Do not add story-specific notes or temporary debugging debris.
 - Do not commit broken code.
 - Keep changes focused and minimal.
 - Follow existing code patterns.
-- A story is not complete until the default branch contains the change, the default branch has been pushed to `origin`, and the post-merge checks still pass.
+- A story is not complete until the local default branch contains the change and the required checks pass there.
 
 ## Browser Verification
 
@@ -70,10 +69,9 @@ For UI stories, verify behavior in a browser if browser tooling is available in 
 After completing one user story, check whether all stories now have `passes: true`.
 
 Do not mark a story complete if any of these are still pending:
-- merging the latest default branch into your working branch
-- conflict resolution followed by another successful test run
-- merging into the default branch
-- pushing the default branch to `origin`
+- the change is not committed onto the local default branch
+- required checks have not passed on the local default branch
+- `prd.json` and `progress.txt` have not been updated for the completed story
 
 If all stories are complete, reply with exactly:
 

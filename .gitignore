@@ -2,3 +2,5 @@ node_modules/
 dist/
 out/
 .DS_Store
+scripts/ralph/.last-branch
+scripts/ralph/run-logs/

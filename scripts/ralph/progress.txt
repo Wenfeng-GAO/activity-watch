@@ -8,6 +8,8 @@ Started: 2026-03-12
 - Secrets such as model API keys should go to macOS Keychain rather than SQLite or checked-in config files.
 - The approved design lives in `docs/plans/2026-03-12-activity-watch-design.md` and the original larger implementation breakdown lives in `docs/plans/2026-03-12-activity-watch.md`.
 - When only validating manifest-level stories, `npm install --ignore-scripts` avoids Electron's binary download while still installing local CLIs like `tsc`; use a full scripted install later when runtime verification is needed.
+- Ralph iterations for this project should stay on the local default branch `main`; do not create or switch to feature branches.
+- Ralph story completion for this project is local-only: commit and verify on `main`, but do not push `origin` during the iteration loop.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -18,5 +20,14 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: For early bootstrap stories, keep validation independent from later Vitest and tsconfig stories by using Node's built-in test runner plus a single-file TypeScript smoke check.
   - Gotchas encountered: A plain `npm install` can hang in Electron postinstall; if the story does not need the Electron binary, use `npm install --ignore-scripts` after generating `package-lock.json`.
-  - Useful context: The change is already fast-forwarded into local `main`, but US-001 must remain `passes: false` in `prd.json` until an `origin` remote exists and `main` is pushed successfully.
+  - Useful context: The change is already fast-forwarded into local `main`. Story completion policy was later relaxed to local-only verification on `main`, without requiring `origin` pushes during Ralph iterations.
+---
+## [2026-03-12 15:30:00 CST] - POLICY
+- What changed: Updated Ralph operating rules for this project to work directly on local `main`, avoid feature branch switching, and avoid pushing `origin` during iteration success marking.
+- Files changed: `scripts/ralph/CODEX.md`, `scripts/ralph/progress.txt`, `.gitignore`
+- Quality checks run: `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: recorded in the repository history for the policy update change set
+- Learnings for future iterations:
+  - Patterns discovered: Treat PRD `branchName` as a logical run label for this project, not as a Git branch target.
+  - Useful context: `origin` now points to `git@github.com:Wenfeng-GAO/activity-watch.git`, but remote pushes should still be deferred until all stories are complete.
 ---
