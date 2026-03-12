@@ -420,7 +420,7 @@ Started: 2026-03-12
 - What was implemented: Added `src/lib/summary/markdown.ts` with a pure `renderDailySummaryMarkdown()` helper that turns one day's aggregated summary snapshot into stable Markdown sections for overview, timeline, category totals, and follow-up items. Added a focused Vitest renderer contract test that builds real aggregated activity data and locks the expected headings, UTC time ranges, totals, and follow-up bullets.
 - Files changed: `docs/plans/2026-03-12-us-037-markdown-summary-sections.md`, `src/lib/summary/markdown.ts`, `tests/unit/summary/markdown.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
 - Quality checks run: `npm test -- --run tests/unit/summary/markdown.test.ts` (red: missing `src/lib/summary/markdown` module), `npm test -- --run tests/unit/summary/markdown.test.ts` (pass), `npm test` (pass, 30 files / 64 tests), `npm run typecheck` (pass)
-- Commit created: planned local commit message `feat: render markdown summary sections`
+- Commit created: `595a566` (`feat: render markdown summary sections`)
 - Learnings for future iterations:
   - Patterns discovered: Summary rendering is easier to keep stable when the renderer consumes `aggregateDailyActivities()` output directly instead of re-sorting raw records or recalculating totals a second time.
   - Gotchas encountered: Timeline text should use deterministic UTC `HH:MM` formatting from ISO timestamps; relying on locale formatting would make snapshot-style assertions brittle across machines.
