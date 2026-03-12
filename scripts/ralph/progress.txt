@@ -43,6 +43,7 @@ Started: 2026-03-12
 - Analysis queue workers should query only `captured` + `pending` samples with non-null screenshot paths, process them sequentially in capture-time order, persist the raw parsed model JSON alongside normalized activity fields, and only then flip the sample to `analysis_status = success`.
 - Analysis retry bookkeeping should increment `analysis_attempts` on every real provider attempt, keep retry-eligible failures in the queue while `analysis_attempts < 3`, and persist the latest error message on the sample row instead of throwing the whole queue.
 - Summary timeline aggregation should sort daily activity records by `captured_at` with `created_at` as a stable tiebreaker, then merge only adjacent records that share the same `category` and `subject` while preserving `sampleCount` and the original activity rows for later totals and rendering.
+- Summary duration totals should be derived from raw activity record counts at the fixed sample cadence (currently 10 minutes each), not from the number of merged timeline segments.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -402,5 +403,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Keep summary aggregation pure over repository records so later markdown rendering and summary jobs can reuse the same merged timeline without SQLite or filesystem dependencies.
   - Gotchas encountered: Merging should apply only to adjacent records after sorting; matching later records across an unrelated segment would distort the visible timeline.
+  - Useful context: `rg --files -g 'AGENTS.md'` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:35:38 CST] - US-036
+- What was implemented: Extended `src/lib/summary/aggregate.ts` so `aggregateDailyActivities()` now returns per-category duration totals alongside the merged timeline. Totals are computed from the raw activity record count at a fixed 10-minute cadence, so merged display segments do not undercount time when one category spans multiple adjacent or split segments.
+- Files changed: `docs/plans/2026-03-12-us-036-daily-category-totals.md`, `src/lib/summary/aggregate.ts`, `tests/unit/summary/aggregate.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/summary/aggregate.test.ts` (red: `result.totals` was undefined), `npm test -- --run tests/unit/summary/aggregate.test.ts` (pass), `npm test` (pass, 29 files / 63 tests), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add summary category totals`
+- Learnings for future iterations:
+  - Patterns discovered: Summary totals should be computed in the same pure aggregation helper as the timeline so later markdown rendering can consume one stable summary snapshot.
+  - Gotchas encountered: If totals are derived from merged segments instead of raw records, a category split across two segments with one merged pair will be undercounted.
   - Useful context: `rg --files -g 'AGENTS.md'` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---

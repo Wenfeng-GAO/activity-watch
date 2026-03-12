@@ -37,6 +37,50 @@ describe('daily aggregation', () => {
         ],
       },
     ]);
+
+    expect(result.totals).toEqual({
+      coding: 20,
+    });
+  });
+
+  it('computes category totals from raw activity records instead of merged segments', () => {
+    const result = aggregateDailyActivities([
+      buildActivity({
+        id: 'activity-1',
+        sampleId: 'sample-1',
+        capturedAt: '2026-03-12T09:00:00.000Z',
+        category: 'coding',
+        subject: 'activity-watch',
+      }),
+      buildActivity({
+        id: 'activity-2',
+        sampleId: 'sample-2',
+        capturedAt: '2026-03-12T09:10:00.000Z',
+        category: 'coding',
+        subject: 'activity-watch',
+      }),
+      buildActivity({
+        id: 'activity-3',
+        sampleId: 'sample-3',
+        capturedAt: '2026-03-12T09:20:00.000Z',
+        category: 'coding',
+        subject: 'repo-review',
+      }),
+      buildActivity({
+        id: 'activity-4',
+        sampleId: 'sample-4',
+        capturedAt: '2026-03-12T09:30:00.000Z',
+        category: 'reading',
+        subject: 'design-doc',
+      }),
+    ]);
+
+    expect(result.timeline).toHaveLength(3);
+    expect(result.timeline.map((segment) => segment.sampleCount)).toEqual([2, 1, 1]);
+    expect(result.totals).toEqual({
+      coding: 30,
+      reading: 10,
+    });
   });
 });
 

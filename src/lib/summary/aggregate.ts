@@ -13,15 +13,22 @@ export type DailyActivitySegment = {
 };
 
 export type DailyAggregationResult = {
+  totals: Partial<Record<ActivityCategory, number>>;
   timeline: DailyActivitySegment[];
 };
+
+const SAMPLE_DURATION_MINUTES = 10;
 
 export function aggregateDailyActivities(
   items: DailyActivityRecord[],
 ): DailyAggregationResult {
+  const totals: Partial<Record<ActivityCategory, number>> = {};
   const timeline: DailyActivitySegment[] = [];
 
   for (const activity of [...items].sort(compareActivities)) {
+    totals[activity.category] =
+      (totals[activity.category] ?? 0) + SAMPLE_DURATION_MINUTES;
+
     const previousSegment = timeline.at(-1);
 
     if (
@@ -45,7 +52,7 @@ export function aggregateDailyActivities(
     });
   }
 
-  return { timeline };
+  return { totals, timeline };
 }
 
 function compareActivities(
