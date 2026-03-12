@@ -16,6 +16,7 @@ Started: 2026-03-12
 - Vitest is now the default test runner; keep Node-oriented bootstrap checks under `tests/**/*.test.ts` with `environment: 'node'`, using direct TS imports for smoke coverage and file-content assertions for scaffold contracts.
 - Filesystem path helpers should stay pure and side-effect free: return normalized directory strings from a caller-provided app-data root, and leave directory creation to later modules that own I/O.
 - Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
+- Store persisted app settings as per-key strings, using JSON only for structured fields like arrays, so future SQLite key/value storage and preload transport can share one serialization contract.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -105,5 +106,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Put shared setting defaults in `src/lib/domain/config.ts` so main-process code, preload serialization, and renderer forms can import one typed source of truth.
   - Gotchas encountered: Even when defaults are constants, array fields like `excludedApps` need cloning in the factory return value to avoid cross-test and cross-module mutation leaks.
+  - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
+---
+## [2026-03-12 15:54:06 CST] - US-009
+- What was implemented: Added typed helpers in `src/lib/domain/config.ts` to serialize app settings into string storage values and deserialize persisted values back into typed settings with defaults preserved. Added a focused Vitest suite to lock number parsing, summary time preservation, array JSON handling, and partial-value fallback behavior.
+- Files changed: `src/lib/domain/config.ts`, `tests/unit/config/settings-serialization.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/config/settings-serialization.test.ts` (red: missing `serializeAppSettings` and `deserializeAppSettings` exports), `npm test -- --run tests/unit/config/settings-serialization.test.ts` (pass), `npm run typecheck` (pass), `npm test` (pass)
+- Commit created: the commit for this iteration records this progress entry together with the settings serialization change set
+- Learnings for future iterations:
+  - Patterns discovered: Keep settings serialization in the shared domain config module so repositories and preload IPC can reuse one storage contract instead of duplicating field-level transforms.
+  - Gotchas encountered: Use JSON only for array-like fields such as `excludedApps`; scalar settings should stay plain strings so the future `app_settings` key/value table remains easy to query and debug.
   - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
 ---
