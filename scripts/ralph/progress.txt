@@ -58,7 +58,7 @@ Started: 2026-03-12
 - What was implemented: Added the first real Electron main-process entry at `src/main/index.ts`, exporting `buildAppShellConfig()` with the approved app name. Added a runtime regression test that transpiles and loads the TypeScript module, and updated TypeScript project boundaries so `src/main` is checked by `tsconfig.node.json` instead of the renderer-oriented app config.
 - Files changed: `src/main/index.ts`, `tests/main-process-entry.test.mjs`, `tests/typescript-config.test.mjs`, `tsconfig.json`, `tsconfig.node.json`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
 - Quality checks run: `node --test tests/main-process-entry.test.mjs` (red: missing `src/main/index.ts`), `node --test tests/typescript-config.test.mjs` (red: missing app/node boundary assertions), `node --test tests/main-process-entry.test.mjs` (pass), `node --test tests/typescript-config.test.mjs` (pass)
-- Commit created: pending
+- Commit created: `89ca53d` (`chore: add main process entry`)
 - Learnings for future iterations:
   - Patterns discovered: For early Electron entrypoint stories, a Node test can transpile a `.ts` module with the local `typescript` package and import it via `data:` URL, avoiding extra runners while still verifying actual exports.
   - Gotchas encountered: Leaving `src/main` inside `tsconfig.json` would typecheck main-process code under browser/bundler settings, masking config drift until later Electron-specific imports appear.
