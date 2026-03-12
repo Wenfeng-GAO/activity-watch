@@ -11,6 +11,7 @@ CODEX_BIN="${CODEX_BIN:-codex}"
 AMP_BIN="${AMP_BIN:-amp}"
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 CODEX_MODEL="${CODEX_MODEL:-}"
+CODEX_DISABLE_MCP_SERVERS="${CODEX_DISABLE_MCP_SERVERS:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -133,6 +134,18 @@ EOF
   local -a cmd=("$TOOL_BIN" exec "-C" "$PROJECT_ROOT" "--dangerously-bypass-approvals-and-sandbox")
   if [[ -n "$CODEX_MODEL" ]]; then
     cmd+=("-m" "$CODEX_MODEL")
+  fi
+  if [[ -n "$CODEX_DISABLE_MCP_SERVERS" ]]; then
+    local server
+    local old_ifs="$IFS"
+    IFS=','
+    for server in $CODEX_DISABLE_MCP_SERVERS; do
+      server="$(echo "$server" | xargs)"
+      if [[ -n "$server" ]]; then
+        cmd+=("-c" "mcp_servers.${server}.enabled=false")
+      fi
+    done
+    IFS="$old_ifs"
   fi
   cmd+=("$prompt_text")
 
