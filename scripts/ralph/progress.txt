@@ -40,6 +40,7 @@ Started: 2026-03-12
 - Analysis normalization helpers should stay pure: map validated snake_case fields into camelCase storage objects, collapse repeated whitespace in user-facing text, and convert empty or redundant optional fields into `null` before queue/repository code persists them.
 - Analysis prompt helpers should stay provider-agnostic by returning plain `system`, `user`, and `imagePath` fields; later provider clients can map that contract into vendor-specific message payloads without coupling prompt wording to one SDK.
 - OpenAI-compatible vision clients should inject both `fetch` and `readFile`, convert local screenshot paths into image data URLs inside the provider layer, and return raw assistant text so later queue code owns JSON parsing, validation, and retries.
+- Analysis queue workers should query only `captured` + `pending` samples with non-null screenshot paths, process them sequentially in capture-time order, persist the raw parsed model JSON alongside normalized activity fields, and only then flip the sample to `analysis_status = success`.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -369,5 +370,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Keep the normalization layer separate from both provider parsing and repository writes so queue stories can compose `schema -> normalize -> persist` without mixing responsibility boundaries.
   - Gotchas encountered: `analysisResultSchema` already trims outer whitespace, so normalization should focus on internal whitespace collapse and optional-field cleanup instead of revalidating provider payloads.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:25:33 CST] - US-033
+- What was implemented: Added `src/main/analysis-queue.ts` with a sequential `processPendingAnalyses()` worker that loads pending captured samples, builds provider prompts, parses and validates the provider JSON, normalizes the result, writes one activity row per processed sample, and then marks the sample `analysis_status = success`. Extended the samples repository with `listPendingCaptured()` so queue orchestration can fetch only processable rows in capture-time order.
+- Files changed: `docs/plans/2026-03-12-us-033-analysis-queue-worker.md`, `src/lib/storage/samples-repository.ts`, `src/main/analysis-queue.ts`, `tests/unit/main/analysis-queue.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/analysis-queue.test.ts` (red: missing `src/main/analysis-queue` module), `npm test -- --run tests/unit/main/analysis-queue.test.ts` (pass), `npm test` (pass, 59 tests), `npm run typecheck` (pass)
+- Commit created: local commit `feat: add analysis queue worker`
+- Learnings for future iterations:
+  - Patterns discovered: Queue orchestration can stay thin by composing the existing `prompt -> provider -> schema -> normalize -> repository` pipeline rather than adding queue-specific parsing or SQL branches.
+  - Gotchas encountered: `samples` already stores skipped rows with `analysis_status = pending`, so queue reads must explicitly filter to `status = 'captured'` plus a non-null `image_path` or they will try to analyze non-screenshot rows.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---

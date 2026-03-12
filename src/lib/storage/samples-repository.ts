@@ -63,6 +63,7 @@ export type UpdateSampleInput = Partial<
 
 export type SamplesRepository = {
   getById(id: string): SampleRecord | null;
+  listPendingCaptured(): SampleRecord[];
   insertCapturedSample(sample: CreateCapturedSampleInput): void;
   insertSkippedSample(sample: CreateSkippedSampleInput): void;
   update(id: string, changes: UpdateSampleInput): void;
@@ -105,6 +106,29 @@ const SELECT_BY_ID_SQL = `
   WHERE id = ?
 `;
 
+const SELECT_PENDING_CAPTURED_SQL = `
+  SELECT
+    id,
+    captured_at,
+    image_path,
+    image_sha256,
+    frontmost_app,
+    window_title,
+    capture_source,
+    status,
+    skip_reason,
+    analysis_status,
+    analysis_attempts,
+    error_message,
+    created_at,
+    updated_at
+  FROM samples
+  WHERE status = 'captured'
+    AND analysis_status = 'pending'
+    AND image_path IS NOT NULL
+  ORDER BY captured_at ASC, created_at ASC
+`;
+
 const INSERT_SAMPLE_SQL = `
   INSERT INTO samples (
     id,
@@ -126,12 +150,18 @@ const INSERT_SAMPLE_SQL = `
 
 export function createSamplesRepository(db: AppDatabase): SamplesRepository {
   const selectByIdStatement = db.prepare<[string], SampleRow>(SELECT_BY_ID_SQL);
+  const selectPendingCapturedStatement = db.prepare<[], SampleRow>(
+    SELECT_PENDING_CAPTURED_SQL,
+  );
   const insertStatement = db.prepare(INSERT_SAMPLE_SQL);
 
   return {
     getById(id) {
       const row = selectByIdStatement.get(id);
       return row ? mapRowToSampleRecord(row) : null;
+    },
+    listPendingCaptured() {
+      return selectPendingCapturedStatement.all().map(mapRowToSampleRecord);
     },
     insertCapturedSample(sample) {
       const createdAt = sample.createdAt ?? new Date().toISOString();
