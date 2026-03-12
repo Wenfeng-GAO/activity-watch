@@ -25,6 +25,7 @@ Started: 2026-03-12
 - When a table stores normalized model output, capture stable invariants in SQLite `CHECK` constraints early (for example enum categories or numeric confidence ranges) so future repositories can rely on database-level validation instead of duplicating guards everywhere.
 - For per-day artifact tables, keep the logical `day` column unique and leave output fields nullable so pending or failed rows can exist before a file is successfully written.
 - Workflow-table repositories can expose status-specific insert helpers plus one partial-update helper that always refreshes `updated_at`, so later pipeline stories can reuse one persistence surface without repeating default state setup.
+- Activity day-lookup repositories should join back to `samples` and filter on a UTC ISO day range derived from `samples.captured_at`, returning rows ordered by `captured_at` so downstream summary code receives timeline-ready records without re-sorting.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -204,5 +205,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: For workflow-backed SQLite tables, model the repository API around status-specific insert helpers so each path can supply the right nullability and default values without leaking SQL details to callers.
   - Gotchas encountered: A partial-update helper should treat `undefined` as "leave unchanged" but allow explicit `null` writes, otherwise later capture cleanup and retry stories cannot clear optional columns safely.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 16:29:31 CST] - US-018
+- What was implemented: Added `src/lib/storage/activities-repository.ts` with a typed `create()` helper for structured analysis rows and a `listByDay()` helper that joins `activities` to `samples`, filters by one UTC day of `samples.captured_at`, and returns timeline-ready records with parsed JSON fields. Added a focused repository test that verifies persistence, JSON round-tripping, day filtering, and capture-time ordering.
+- Files changed: `docs/plans/2026-03-12-us-018-activities-repository.md`, `src/lib/storage/activities-repository.ts`, `tests/unit/storage/activities-repository.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/activities-repository.test.ts` (red: missing `src/lib/storage/activities-repository` module), `npm test -- --run tests/unit/storage/activities-repository.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add activities repository`
+- Learnings for future iterations:
+  - Patterns discovered: Daily activity reads are more stable when the repository exposes `capturedAt` from the joined `samples` row instead of forcing later summary code to rejoin tables.
+  - Gotchas encountered: Using a closed-open UTC range (`>= startOfDay`, `< startOfNextDay`) on ISO timestamps avoids SQLite date-function timezone ambiguity and keeps the query index-friendly.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
