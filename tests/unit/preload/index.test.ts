@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../../../src/lib/domain/config.js';
+import type { ActivityWatchPauseAction } from '../../../src/preload/index.js';
 
 vi.mock('electron', () => ({
   contextBridge: {
@@ -49,6 +50,38 @@ describe('preload settings bridge', () => {
     );
   });
 
+  it('invokes typed manual action channels', async () => {
+    const { ACTION_IPC_CHANNELS, createActivityWatchApi } = await import(
+      '../../../src/preload/index.js'
+    );
+    const invoke = vi.fn(async (channel: string, payload?: unknown) => ({
+      channel,
+      payload,
+    }));
+    const api = createActivityWatchApi({ invoke });
+    const pauseMode: ActivityWatchPauseAction = 'until-end-of-day';
+
+    await expect(api.actions.captureNow()).resolves.toEqual(undefined);
+    await expect(api.actions.generateSummary()).resolves.toEqual(undefined);
+    await expect(api.actions.pause(pauseMode)).resolves.toEqual(undefined);
+    await expect(api.actions.resume()).resolves.toEqual(undefined);
+
+    expect(invoke).toHaveBeenNthCalledWith(
+      1,
+      ACTION_IPC_CHANNELS.captureNow,
+    );
+    expect(invoke).toHaveBeenNthCalledWith(
+      2,
+      ACTION_IPC_CHANNELS.generateSummary,
+    );
+    expect(invoke).toHaveBeenNthCalledWith(
+      3,
+      ACTION_IPC_CHANNELS.pause,
+      { mode: pauseMode },
+    );
+    expect(invoke).toHaveBeenNthCalledWith(4, ACTION_IPC_CHANNELS.resume);
+  });
+
   it('exposes only the settings facade on the renderer global', async () => {
     const { installActivityWatchApi } = await import('../../../src/preload/index.js');
     const exposeInMainWorld = vi.fn();
@@ -59,8 +92,14 @@ describe('preload settings bridge', () => {
     });
 
     expect(target.activityWatch).toBe(api);
-    expect(Object.keys(api)).toEqual(['settings']);
+    expect(Object.keys(api)).toEqual(['settings', 'actions']);
     expect(Object.keys(api.settings)).toEqual(['load', 'save']);
+    expect(Object.keys(api.actions)).toEqual([
+      'captureNow',
+      'generateSummary',
+      'pause',
+      'resume',
+    ]);
     expect('invoke' in api).toBe(false);
     expect('ipcRenderer' in api).toBe(false);
     expect(exposeInMainWorld).toHaveBeenCalledWith('activityWatch', api);

@@ -7,13 +7,33 @@ export const SETTINGS_IPC_CHANNELS = {
   save: 'settings:save',
 } as const;
 
+export const ACTION_IPC_CHANNELS = {
+  captureNow: 'action:capture-now',
+  generateSummary: 'action:generate-summary',
+  pause: 'action:pause',
+  resume: 'action:resume',
+} as const;
+
 export type ActivityWatchSettingsApi = {
   load(): Promise<AppSettings>;
   save(settings: AppSettings): Promise<AppSettings>;
 };
 
+export type ActivityWatchPauseAction =
+  | '30-minutes'
+  | '1-hour'
+  | 'until-end-of-day';
+
+export type ActivityWatchActionsApi = {
+  captureNow(): Promise<void>;
+  generateSummary(): Promise<void>;
+  pause(mode: ActivityWatchPauseAction): Promise<void>;
+  resume(): Promise<void>;
+};
+
 export type ActivityWatchApi = {
   settings: ActivityWatchSettingsApi;
+  actions: ActivityWatchActionsApi;
 };
 
 type ExposeInMainWorld = (apiKey: 'activityWatch', api: ActivityWatchApi) => void;
@@ -52,6 +72,20 @@ export function createActivityWatchApi(
         return invokeSettingsBridge(invoke, SETTINGS_IPC_CHANNELS.save, settings);
       },
     },
+    actions: {
+      async captureNow() {
+        await invokeActionBridge(invoke, ACTION_IPC_CHANNELS.captureNow);
+      },
+      async generateSummary() {
+        await invokeActionBridge(invoke, ACTION_IPC_CHANNELS.generateSummary);
+      },
+      async pause(mode) {
+        await invokeActionBridge(invoke, ACTION_IPC_CHANNELS.pause, { mode });
+      },
+      async resume() {
+        await invokeActionBridge(invoke, ACTION_IPC_CHANNELS.resume);
+      },
+    },
   };
 }
 
@@ -83,6 +117,23 @@ async function invokeSettingsBridge(
   }
 
   return (await invoke(channel, payload)) as AppSettings;
+}
+
+async function invokeActionBridge(
+  invoke: InvokeBridge | undefined,
+  channel: string,
+  payload?: { mode: ActivityWatchPauseAction },
+): Promise<void> {
+  if (!invoke) {
+    throw new Error('ActivityWatch preload invoke bridge is unavailable');
+  }
+
+  if (payload === undefined) {
+    await invoke(channel);
+    return;
+  }
+
+  await invoke(channel, payload);
 }
 
 installActivityWatchApi();

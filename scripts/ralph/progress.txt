@@ -47,6 +47,7 @@ Started: 2026-03-12
 - Summary Markdown renderers should stay pure over the aggregated timeline/totals snapshot, keep section headings fixed, and format timeline timestamps as deterministic UTC `HH:MM` ranges so later file-output and job stories can reuse stable text contracts.
 - Daily summary jobs should maintain one durable `daily_summaries` row per `day`: create or reset that row to `pending` before orchestration side effects, reuse the existing row ID on reruns, and always write back `success` or `failed` so manual regeneration has stable state to inspect.
 - Preload bridges should expose only narrow typed facades on `globalThis.activityWatch`, keep raw Electron APIs private, and accept injectable `invoke` / `exposeInMainWorld` dependencies so unit tests can mock Electron without a real runtime.
+- Action-oriented preload bridges should grow under `activityWatch.actions`, use dedicated IPC channel constants per command, and keep payloads minimal and typed so later main-process `ipcMain.handle(...)` wiring can reuse one stable contract.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -457,4 +458,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep preload APIs as thin typed facades over named IPC channels so renderer code never depends on `ipcRenderer` directly and later stories can grow the bridge one capability at a time.
   - Gotchas encountered: Preload unit tests must mock the `electron` module before importing the preload entry, otherwise the Electron package throws in a plain Node/Vitest environment.
   - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 17:56:11 CST] - US-041
+- What was implemented: Extended the preload bridge with a typed `activityWatch.actions` facade for `captureNow()`, `generateSummary()`, `pause(mode)`, and `resume()`, and pinned the dedicated IPC channel mapping in unit tests while keeping the existing settings facade intact.
+- Files changed: `src/preload/index.ts`, `tests/unit/preload/index.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/preload/index.test.ts` (red: `actions` facade missing), `npm test -- --run tests/unit/preload/index.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add preload action bridge`
+- Learnings for future iterations:
+  - Patterns discovered: Manual renderer actions fit best as promise-returning `actions` methods that forward to one IPC channel each, with structured payloads only where a command truly needs parameters such as pause mode.
+  - Gotchas encountered: Dynamic `import()` destructuring in Vitest cannot include `type` specifiers; keep runtime imports and type-only imports separate when extending preload tests.
+  - Useful context: `find . -name AGENTS.md -print` still returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
