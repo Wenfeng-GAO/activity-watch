@@ -27,6 +27,7 @@ Started: 2026-03-12
 - Workflow-table repositories can expose status-specific insert helpers plus one partial-update helper that always refreshes `updated_at`, so later pipeline stories can reuse one persistence surface without repeating default state setup.
 - Activity day-lookup repositories should join back to `samples` and filter on a UTC ISO day range derived from `samples.captured_at`, returning rows ordered by `captured_at` so downstream summary code receives timeline-ready records without re-sorting.
 - For nullable JSON columns in SQLite-backed repositories, keep the public contract typed as `unknown | null`, serialize inside the repository, and let partial updates treat `undefined` as no-op while `null` explicitly clears persisted JSON.
+- Scheduler timing helpers should stay as pure `Date`-in/`Date`-out functions so capture cadence rules can be unit tested without timers or Electron lifecycle setup.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -227,4 +228,14 @@ Started: 2026-03-12
   - Patterns discovered: Summary-row repositories can expose a minimal day lookup helper for verification and later idempotent job orchestration without leaking raw SQL into callers.
   - Gotchas encountered: `daily_summaries` has no `updated_at`, so generic partial-update helpers from other workflow tables do not apply directly; guard empty updates as no-ops instead of emitting invalid SQL.
   - Useful context: `find .. -name AGENTS.md -print` still only returns `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 16:36:08 CST] - US-020
+- What was implemented: Added `computeNextCaptureAt()` in `src/main/scheduler.ts` as a pure scheduler timing helper, plus a focused Vitest unit test that locks the default 10-minute capture cadence from a provided timestamp.
+- Files changed: `src/main/scheduler.ts`, `tests/unit/main/scheduler.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/scheduler.test.ts` (red: missing `src/main/scheduler` module), `npm test -- --run tests/unit/main/scheduler.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add scheduler timing helper`
+- Learnings for future iterations:
+  - Patterns discovered: Keep early scheduler logic as small pure helpers over explicit timestamps; later timer/tray wiring can compose them without making cadence rules hard to test.
+  - Gotchas encountered: `src/main/**/*.ts` is already covered by `tsconfig.node.json`, so adding a main-process helper does not require extra TypeScript boundary changes unless it pulls in shared Node-only modules.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
