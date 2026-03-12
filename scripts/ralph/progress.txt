@@ -45,6 +45,7 @@ Started: 2026-03-12
 - Summary timeline aggregation should sort daily activity records by `captured_at` with `created_at` as a stable tiebreaker, then merge only adjacent records that share the same `category` and `subject` while preserving `sampleCount` and the original activity rows for later totals and rendering.
 - Summary duration totals should be derived from raw activity record counts at the fixed sample cadence (currently 10 minutes each), not from the number of merged timeline segments.
 - Summary Markdown renderers should stay pure over the aggregated timeline/totals snapshot, keep section headings fixed, and format timeline timestamps as deterministic UTC `HH:MM` ranges so later file-output and job stories can reuse stable text contracts.
+- Daily summary jobs should maintain one durable `daily_summaries` row per `day`: create or reset that row to `pending` before orchestration side effects, reuse the existing row ID on reruns, and always write back `success` or `failed` so manual regeneration has stable state to inspect.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -435,4 +436,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep summary file output in a dedicated helper that owns recursive `summaries` directory creation and deterministic `<day>.md` naming, so later summary jobs can compose it without reimplementing filesystem rules.
   - Gotchas encountered: A Node-only helper added under a shared path like `src/lib/summary/**` must be excluded from `tsconfig.json`, included in `tsconfig.node.json`, and reflected in `tests/typescript-config.test.ts`, or the full suite will fail even if the feature test passes.
   - Useful context: `find . -name AGENTS.md -print` returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:48:16 CST] - US-039
+- What was implemented: Added `src/main/summary-job.ts` with an async `generateDailySummary()` orchestrator that creates or resets one `daily_summaries` row per day, loads that day's activities, aggregates them, renders Markdown, writes the summary file, and persists success or failure status back onto the same row. Added focused main-process tests that lock first-run success, rerun-in-place behavior for an existing row, and failure handling when file output throws.
+- Files changed: `docs/plans/2026-03-12-us-039-summary-generation-job.md`, `src/main/summary-job.ts`, `tests/unit/main/summary-job.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/summary-job.test.ts` (red: missing `src/main/summary-job` module), `npm test -- --run tests/unit/main/summary-job.test.ts` (pass), `npm test` (pass, 32 files / 69 tests), `npm run typecheck` (pass)
+- Commit created: local commit `feat: add summary generation job`
+- Learnings for future iterations:
+  - Patterns discovered: Keep summary orchestration in `src/main/**` as a thin coordinator over repository reads, pure summary helpers, and injectable side effects so later tray or preload actions can reuse the same job without duplicating Markdown or filesystem rules.
+  - Gotchas encountered: Reruns should clear stale `markdown_path` and `generated_at` by resetting the existing row to `pending` before writing the next file; otherwise a failed regeneration can leave misleading success metadata behind.
+  - Useful context: `find . -name AGENTS.md -print` still returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
