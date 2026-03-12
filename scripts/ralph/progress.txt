@@ -24,6 +24,7 @@ Started: 2026-03-12
 - For schema stories, prefer asserting key columns with `PRAGMA table_info(<table>)` in addition to table existence so later migrations preserve required nullability and storage-shape contracts.
 - When a table stores normalized model output, capture stable invariants in SQLite `CHECK` constraints early (for example enum categories or numeric confidence ranges) so future repositories can rely on database-level validation instead of duplicating guards everywhere.
 - For per-day artifact tables, keep the logical `day` column unique and leave output fields nullable so pending or failed rows can exist before a file is successfully written.
+- Workflow-table repositories can expose status-specific insert helpers plus one partial-update helper that always refreshes `updated_at`, so later pipeline stories can reuse one persistence surface without repeating default state setup.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -193,5 +194,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Repository layers over SQLite key/value tables should keep domain serialization in one place and perform per-key upserts, so callers continue working with typed settings objects instead of raw row maps.
   - Gotchas encountered: Node-side storage modules compile under `moduleResolution: NodeNext`, so imports from repository files must use emitted `.js` extensions even when the source files on disk are `.ts`.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 16:24:52 CST] - US-017
+- What was implemented: Added `src/lib/storage/samples-repository.ts` with typed helpers to insert captured and skipped sample rows, expose `getById()` for repository-level verification, and partially update existing sample rows while keeping the schema's default analysis lifecycle intact.
+- Files changed: `src/lib/storage/samples-repository.ts`, `tests/unit/storage/samples-repository.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/samples-repository.test.ts` (red: missing `src/lib/storage/samples-repository` module), `npm test -- --run tests/unit/storage/samples-repository.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add samples repository`
+- Learnings for future iterations:
+  - Patterns discovered: For workflow-backed SQLite tables, model the repository API around status-specific insert helpers so each path can supply the right nullability and default values without leaking SQL details to callers.
+  - Gotchas encountered: A partial-update helper should treat `undefined` as "leave unchanged" but allow explicit `null` writes, otherwise later capture cleanup and retry stories cannot clear optional columns safely.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---

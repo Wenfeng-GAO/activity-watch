@@ -1,0 +1,246 @@
+import type { AppDatabase } from './db.js';
+
+export type SampleStatus = 'captured' | 'skipped' | 'deleted';
+export type SampleAnalysisStatus = 'pending' | 'success' | 'failed';
+
+export type SampleRecord = {
+  id: string;
+  capturedAt: string;
+  imagePath: string | null;
+  imageSha256: string | null;
+  frontmostApp: string | null;
+  windowTitle: string | null;
+  captureSource: string;
+  status: SampleStatus;
+  skipReason: string | null;
+  analysisStatus: SampleAnalysisStatus;
+  analysisAttempts: number;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateCapturedSampleInput = {
+  id: string;
+  capturedAt: string;
+  imagePath: string;
+  imageSha256: string;
+  frontmostApp?: string | null;
+  windowTitle?: string | null;
+  captureSource: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type CreateSkippedSampleInput = {
+  id: string;
+  capturedAt: string;
+  frontmostApp?: string | null;
+  windowTitle?: string | null;
+  captureSource: string;
+  skipReason: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type UpdateSampleInput = Partial<
+  Pick<
+    SampleRecord,
+    | 'capturedAt'
+    | 'imagePath'
+    | 'imageSha256'
+    | 'frontmostApp'
+    | 'windowTitle'
+    | 'captureSource'
+    | 'status'
+    | 'skipReason'
+    | 'analysisStatus'
+    | 'analysisAttempts'
+    | 'errorMessage'
+    | 'updatedAt'
+  >
+>;
+
+export type SamplesRepository = {
+  getById(id: string): SampleRecord | null;
+  insertCapturedSample(sample: CreateCapturedSampleInput): void;
+  insertSkippedSample(sample: CreateSkippedSampleInput): void;
+  update(id: string, changes: UpdateSampleInput): void;
+};
+
+type SampleRow = {
+  id: string;
+  captured_at: string;
+  image_path: string | null;
+  image_sha256: string | null;
+  frontmost_app: string | null;
+  window_title: string | null;
+  capture_source: string;
+  status: SampleStatus;
+  skip_reason: string | null;
+  analysis_status: SampleAnalysisStatus;
+  analysis_attempts: number;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+const SELECT_BY_ID_SQL = `
+  SELECT
+    id,
+    captured_at,
+    image_path,
+    image_sha256,
+    frontmost_app,
+    window_title,
+    capture_source,
+    status,
+    skip_reason,
+    analysis_status,
+    analysis_attempts,
+    error_message,
+    created_at,
+    updated_at
+  FROM samples
+  WHERE id = ?
+`;
+
+const INSERT_SAMPLE_SQL = `
+  INSERT INTO samples (
+    id,
+    captured_at,
+    image_path,
+    image_sha256,
+    frontmost_app,
+    window_title,
+    capture_source,
+    status,
+    skip_reason,
+    analysis_status,
+    analysis_attempts,
+    error_message,
+    created_at,
+    updated_at
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
+
+export function createSamplesRepository(db: AppDatabase): SamplesRepository {
+  const selectByIdStatement = db.prepare<[string], SampleRow>(SELECT_BY_ID_SQL);
+  const insertStatement = db.prepare(INSERT_SAMPLE_SQL);
+
+  return {
+    getById(id) {
+      const row = selectByIdStatement.get(id);
+      return row ? mapRowToSampleRecord(row) : null;
+    },
+    insertCapturedSample(sample) {
+      const createdAt = sample.createdAt ?? new Date().toISOString();
+      const updatedAt = sample.updatedAt ?? createdAt;
+
+      insertStatement.run(
+        sample.id,
+        sample.capturedAt,
+        sample.imagePath,
+        sample.imageSha256,
+        sample.frontmostApp ?? null,
+        sample.windowTitle ?? null,
+        sample.captureSource,
+        'captured',
+        null,
+        'pending',
+        0,
+        null,
+        createdAt,
+        updatedAt,
+      );
+    },
+    insertSkippedSample(sample) {
+      const createdAt = sample.createdAt ?? new Date().toISOString();
+      const updatedAt = sample.updatedAt ?? createdAt;
+
+      insertStatement.run(
+        sample.id,
+        sample.capturedAt,
+        null,
+        null,
+        sample.frontmostApp ?? null,
+        sample.windowTitle ?? null,
+        sample.captureSource,
+        'skipped',
+        sample.skipReason,
+        'pending',
+        0,
+        null,
+        createdAt,
+        updatedAt,
+      );
+    },
+    update(id, changes) {
+      const statements: string[] = [];
+      const values: Array<number | string | null> = [];
+
+      assignUpdate(statements, values, 'captured_at', changes.capturedAt);
+      assignUpdate(statements, values, 'image_path', changes.imagePath);
+      assignUpdate(statements, values, 'image_sha256', changes.imageSha256);
+      assignUpdate(statements, values, 'frontmost_app', changes.frontmostApp);
+      assignUpdate(statements, values, 'window_title', changes.windowTitle);
+      assignUpdate(statements, values, 'capture_source', changes.captureSource);
+      assignUpdate(statements, values, 'status', changes.status);
+      assignUpdate(statements, values, 'skip_reason', changes.skipReason);
+      assignUpdate(
+        statements,
+        values,
+        'analysis_status',
+        changes.analysisStatus,
+      );
+      assignUpdate(
+        statements,
+        values,
+        'analysis_attempts',
+        changes.analysisAttempts,
+      );
+      assignUpdate(statements, values, 'error_message', changes.errorMessage);
+
+      statements.push('updated_at = ?');
+      values.push(changes.updatedAt ?? new Date().toISOString());
+      values.push(id);
+
+      db.prepare(`UPDATE samples SET ${statements.join(', ')} WHERE id = ?`).run(
+        ...values,
+      );
+    },
+  };
+}
+
+function mapRowToSampleRecord(row: SampleRow): SampleRecord {
+  return {
+    id: row.id,
+    capturedAt: row.captured_at,
+    imagePath: row.image_path,
+    imageSha256: row.image_sha256,
+    frontmostApp: row.frontmost_app,
+    windowTitle: row.window_title,
+    captureSource: row.capture_source,
+    status: row.status,
+    skipReason: row.skip_reason,
+    analysisStatus: row.analysis_status,
+    analysisAttempts: row.analysis_attempts,
+    errorMessage: row.error_message,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function assignUpdate(
+  statements: string[],
+  values: Array<number | string | null>,
+  column: string,
+  value: number | string | null | undefined,
+): void {
+  if (value === undefined) {
+    return;
+  }
+
+  statements.push(`${column} = ?`);
+  values.push(value);
+}
