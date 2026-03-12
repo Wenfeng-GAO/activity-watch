@@ -17,6 +17,7 @@ Started: 2026-03-12
 - Filesystem path helpers should stay pure and side-effect free: return normalized directory strings from a caller-provided app-data root, and leave directory creation to later modules that own I/O.
 - Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
 - Store persisted app settings as per-key strings, using JSON only for structured fields like arrays, so future SQLite key/value storage and preload transport can share one serialization contract.
+- Repository layers over SQLite key/value tables should reuse domain serialization helpers and UPSERT one row per key, keeping typed objects at the API boundary instead of exposing raw row maps.
 - Node-only helpers that live under shared paths like `src/lib/**` must be explicitly excluded from `tsconfig.json` and included in `tsconfig.node.json`; otherwise filesystem or Electron imports can silently drift into the renderer compiler boundary.
 - Under `moduleResolution: NodeNext`, relative imports inside Node-side TypeScript modules must use the emitted `.js` extension (for example `./migrations.js`) even when the source file on disk is `.ts`.
 - Migration regression tests should assert that known migration IDs are recorded once, not that `aw_migrations` has a fixed total row count; later stories append new migrations and should not break idempotency coverage.
@@ -182,5 +183,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Summary-tracking tables can encode one-row-per-day behavior with a unique `day` column while keeping file-output fields nullable to represent `pending` and `failed` states before a successful write.
   - Gotchas encountered: The v1 design doc lists `daily_summaries` fields but not the status enum, so reuse the existing pipeline lifecycle values `pending`, `success`, and `failed` instead of inventing a story-specific status vocabulary.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 16:20:10 CST] - US-016
+- What was implemented: Added `src/lib/storage/app-settings-repository.ts` with typed `get()` and `set()` helpers for the `app_settings` key/value table, reusing the existing settings serialization contract and SQLite upserts. Added a focused repository test suite that locks default fallback behavior, persisted read-back behavior, and update-in-place semantics without duplicate keys.
+- Files changed: `docs/plans/2026-03-12-us-016-app-settings-repository.md`, `src/lib/storage/app-settings-repository.ts`, `tests/unit/storage/app-settings-repository.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/app-settings-repository.test.ts` (red: missing `src/lib/storage/app-settings-repository` module), `npm test -- --run tests/unit/storage/app-settings-repository.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add app settings repository`
+- Learnings for future iterations:
+  - Patterns discovered: Repository layers over SQLite key/value tables should keep domain serialization in one place and perform per-key upserts, so callers continue working with typed settings objects instead of raw row maps.
+  - Gotchas encountered: Node-side storage modules compile under `moduleResolution: NodeNext`, so imports from repository files must use emitted `.js` extensions even when the source files on disk are `.ts`.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
