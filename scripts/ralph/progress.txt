@@ -56,6 +56,7 @@ Started: 2026-03-12
 - Screenshot retention helpers should stay pure over `capturedAt`, `now`, and `retentionDays`, using a strict `>` elapsed-time comparison so files exactly on the retention boundary are kept until the next cleanup run.
 - Cleanup jobs that delete screenshot files should treat missing files as already cleaned, then still mark the sample row `deleted` and clear `image_path` so reruns stay idempotent.
 - Main-process notification hooks should be best-effort and inject a sender in tests; keep the default Electron `Notification` import lazy so test runs that used `npm install --ignore-scripts` do not fail before a notification is actually sent.
+- Cross-module workflow coverage can stay in one temp-workspace integration test that uses an on-disk SQLite database plus the real summary file writer, while stubbing only the vision provider response for deterministic end-to-end assertions.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -555,5 +556,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Documentation stories can still follow TDD by asserting required README sections and commands through a lightweight file-content test instead of snapshotting the whole document.
   - Gotchas encountered: Keep repository links in README files relative rather than absolute filesystem paths so the same document works in the local checkout and in code hosting UIs.
+  - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 19:34:35 CST] - US-050
+- What was implemented: Added `tests/integration/daily-workflow.test.ts` to exercise the local pipeline end-to-end by persisting a captured sample, processing it through the analysis queue with a stubbed provider, generating a daily summary into a temp summaries directory, and asserting the sample row, activity row, summary row, and Markdown file artifacts. Added a matching plan record in `docs/plans/2026-03-12-us-050-daily-workflow-integration.md`.
+- Files changed: `docs/plans/2026-03-12-us-050-daily-workflow-integration.md`, `tests/integration/daily-workflow.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/integration/daily-workflow.test.ts` (red: placeholder assertion failed), `npm test -- --run tests/integration/daily-workflow.test.ts` (red: Markdown assertion was too brittle for the existing sectioned output), `npm test -- --run tests/integration/daily-workflow.test.ts` (pass), `npm test` (pass, 40 files / 86 tests), `npm run typecheck` (pass)
+- Commit created: local commit message `test: add daily workflow integration coverage`
+- Learnings for future iterations:
+  - Patterns discovered: Integration coverage for the local pipeline is strongest when it composes the real `persistCaptureResult()`, `processPendingAnalyses()`, and `generateDailySummary()` helpers instead of duplicating repository setup in story-specific wrappers.
+  - Gotchas encountered: Summary Markdown assertions should target stable content fragments rather than one large contiguous block, because the renderer inserts section headers that are not central to the workflow contract.
   - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
