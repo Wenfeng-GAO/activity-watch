@@ -3,6 +3,7 @@ export type AppSettings = {
   screenshotRetentionDays: number;
   summaryGenerateTime: string;
   excludedApps: string[];
+  launchAtLogin: boolean;
 };
 
 export type SerializedAppSettings = {
@@ -14,6 +15,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   screenshotRetentionDays: 7,
   summaryGenerateTime: '21:30',
   excludedApps: [],
+  launchAtLogin: false,
 };
 
 export function createDefaultSettings(): AppSettings {
@@ -31,6 +33,7 @@ export function serializeAppSettings(
     screenshotRetentionDays: String(settings.screenshotRetentionDays),
     summaryGenerateTime: settings.summaryGenerateTime,
     excludedApps: JSON.stringify(settings.excludedApps),
+    launchAtLogin: String(settings.launchAtLogin),
   };
 }
 
@@ -54,7 +57,30 @@ export function deserializeAppSettings(
       settings.excludedApps,
       defaults.excludedApps,
     ),
+    launchAtLogin: parseBooleanSetting(
+      settings.launchAtLogin,
+      defaults.launchAtLogin,
+    ),
   };
+}
+
+function parseBooleanSetting(
+  value: string | undefined,
+  fallback: boolean,
+): boolean {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (value === 'true') {
+    return true;
+  }
+
+  if (value === 'false') {
+    return false;
+  }
+
+  return fallback;
 }
 
 function parseNumberSetting(

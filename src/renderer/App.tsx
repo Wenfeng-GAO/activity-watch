@@ -30,6 +30,7 @@ export function toSettingsFormState(settings: AppSettings): SettingsFormState {
     screenshotRetentionDays: String(settings.screenshotRetentionDays),
     summaryGenerateTime: settings.summaryGenerateTime,
     excludedApps: settings.excludedApps.join('\n'),
+    launchAtLogin: settings.launchAtLogin,
   };
 }
 
@@ -48,6 +49,7 @@ export function toAppSettings(formState: SettingsFormState): AppSettings {
     summaryGenerateTime:
       formState.summaryGenerateTime || defaults.summaryGenerateTime,
     excludedApps: parseExcludedApps(formState.excludedApps),
+    launchAtLogin: formState.launchAtLogin,
   };
 }
 
@@ -103,11 +105,14 @@ export function App() {
     };
   }, []);
 
-  function handleFieldChange(field: SettingsFormField, value: string) {
+  function handleFieldChange(
+    field: SettingsFormField,
+    value: SettingsFormState[SettingsFormField],
+  ) {
     setFormState((currentFormState) => ({
       ...currentFormState,
       [field]: value,
-    }));
+    } as SettingsFormState));
     setStatusMessage(undefined);
   }
 

@@ -26,6 +26,7 @@ describe('preload settings bridge', () => {
       screenshotRetentionDays: 14,
       summaryGenerateTime: '20:15',
       excludedApps: ['Slack'],
+      launchAtLogin: true,
     };
     const invoke = vi.fn(async (channel: string, payload?: unknown) => {
       if (channel === SETTINGS_IPC_CHANNELS.load) {

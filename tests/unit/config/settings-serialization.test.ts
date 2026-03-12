@@ -14,12 +14,14 @@ describe('app settings serialization helpers', () => {
         screenshotRetentionDays: 30,
         summaryGenerateTime: '08:45',
         excludedApps: ['Slack', 'Calendar'],
+        launchAtLogin: true,
       }),
     ).toEqual({
       captureIntervalMinutes: '5',
       screenshotRetentionDays: '30',
       summaryGenerateTime: '08:45',
       excludedApps: '["Slack","Calendar"]',
+      launchAtLogin: 'true',
     });
   });
 
@@ -30,12 +32,14 @@ describe('app settings serialization helpers', () => {
         screenshotRetentionDays: '14',
         summaryGenerateTime: '20:05',
         excludedApps: '["Linear","Slack"]',
+        launchAtLogin: 'true',
       }),
     ).toEqual({
       captureIntervalMinutes: 15,
       screenshotRetentionDays: 14,
       summaryGenerateTime: '20:05',
       excludedApps: ['Linear', 'Slack'],
+      launchAtLogin: true,
     });
   });
 

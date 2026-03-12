@@ -5,16 +5,18 @@ export type SettingsFormState = {
   screenshotRetentionDays: string;
   summaryGenerateTime: string;
   excludedApps: string;
+  launchAtLogin: boolean;
 };
 
 export type SettingsFormField = keyof SettingsFormState;
+export type SettingsFormValue = SettingsFormState[SettingsFormField];
 
 export type SettingsPageProps = {
   appName?: string;
   formState: SettingsFormState;
   isSaving?: boolean;
   statusMessage?: string;
-  onFieldChange?: (field: SettingsFormField, value: string) => void;
+  onFieldChange?: (field: SettingsFormField, value: SettingsFormValue) => void;
   onSave?: () => void | Promise<void>;
 };
 
@@ -37,7 +39,10 @@ export function SettingsPage({
     <main>
       <header>
         <h1>{appName} Settings</h1>
-        <p>Adjust capture cadence, retention, summary timing, and excluded apps.</p>
+        <p>
+          Adjust capture cadence, retention, summary timing, exclusions, and
+          startup behavior.
+        </p>
       </header>
       <form onSubmit={handleSubmit}>
         <label>
@@ -86,6 +91,18 @@ export function SettingsPage({
             value={formState.excludedApps}
             readOnly={readOnly}
             onChange={(event) => onFieldChange?.('excludedApps', event.target.value)}
+          />
+        </label>
+        <label>
+          <span>Launch at Login</span>
+          <input
+            type="checkbox"
+            name="launchAtLogin"
+            checked={formState.launchAtLogin}
+            disabled={readOnly}
+            onChange={(event) =>
+              onFieldChange?.('launchAtLogin', event.target.checked)
+            }
           />
         </label>
         <button type="submit" disabled={isSaving}>

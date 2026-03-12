@@ -9,6 +9,7 @@ describe('default settings', () => {
       screenshotRetentionDays: 7,
       summaryGenerateTime: '21:30',
       excludedApps: [],
+      launchAtLogin: false,
     });
   });
 });

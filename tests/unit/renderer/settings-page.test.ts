@@ -20,6 +20,7 @@ describe('settings page', () => {
       screenshotRetentionDays: '30',
       summaryGenerateTime: '20:45',
       excludedApps: 'Slack\n1Password',
+      launchAtLogin: true,
     };
     const html = renderToStaticMarkup(
       createElement(SettingsPage, {
@@ -33,11 +34,14 @@ describe('settings page', () => {
     expect(html).toContain('Screenshot Retention (days)');
     expect(html).toContain('Daily Summary Time');
     expect(html).toContain('Excluded Apps');
+    expect(html).toContain('Launch at Login');
     expect(html).toContain('15');
     expect(html).toContain('30');
     expect(html).toContain('20:45');
     expect(html).toContain('Slack');
     expect(html).toContain('1Password');
+    expect(html).toContain('name="launchAtLogin"');
+    expect(html).toContain('checked=""');
     expect(html).toContain('Save Settings');
     expect(html).toContain('Saved settings.');
   });
@@ -48,12 +52,14 @@ describe('settings page', () => {
       screenshotRetentionDays: 14,
       summaryGenerateTime: '22:15',
       excludedApps: ['Slack', '1Password'],
+      launchAtLogin: true,
     };
     const savedSettings: AppSettings = {
       captureIntervalMinutes: 20,
       screenshotRetentionDays: 60,
       summaryGenerateTime: '19:30',
       excludedApps: ['Calendar', 'Mail'],
+      launchAtLogin: false,
     };
     const settingsApi = {
       load: vi.fn(async () => loadedSettings),
@@ -65,6 +71,7 @@ describe('settings page', () => {
       screenshotRetentionDays: '14',
       summaryGenerateTime: '22:15',
       excludedApps: 'Slack\n1Password',
+      launchAtLogin: true,
     });
 
     await expect(
@@ -73,12 +80,14 @@ describe('settings page', () => {
         screenshotRetentionDays: '60',
         summaryGenerateTime: '19:30',
         excludedApps: 'Calendar\n\n Mail ',
+        launchAtLogin: false,
       }),
     ).resolves.toEqual({
       captureIntervalMinutes: '20',
       screenshotRetentionDays: '60',
       summaryGenerateTime: '19:30',
       excludedApps: 'Calendar\nMail',
+      launchAtLogin: false,
     });
 
     expect(settingsApi.load).toHaveBeenCalledTimes(1);
