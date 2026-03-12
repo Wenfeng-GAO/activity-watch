@@ -19,6 +19,7 @@
   "exclude": [
     "src/main/**/*",
     "src/preload/**/*",
-    "src/lib/utils/logger.ts"
+    "src/lib/utils/logger.ts",
+    "src/lib/storage/**/*"
   ]
 }

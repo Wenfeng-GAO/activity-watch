@@ -27,10 +27,12 @@ describe('TypeScript projects', () => {
       'src/main/**/*',
       'src/preload/**/*',
       'src/lib/utils/logger.ts',
+      'src/lib/storage/**/*',
     ]);
     expect(nodeInclude).toMatch(/src\/main\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/src\/preload\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/src\/lib\/utils\/logger\.ts/);
+    expect(nodeInclude).toMatch(/src\/lib\/storage\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/vitest\.config\.ts/);
   });
 });

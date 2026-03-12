@@ -18,6 +18,7 @@ Started: 2026-03-12
 - Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
 - Store persisted app settings as per-key strings, using JSON only for structured fields like arrays, so future SQLite key/value storage and preload transport can share one serialization contract.
 - Node-only helpers that live under shared paths like `src/lib/**` must be explicitly excluded from `tsconfig.json` and included in `tsconfig.node.json`; otherwise filesystem or Electron imports can silently drift into the renderer compiler boundary.
+- Under `moduleResolution: NodeNext`, relative imports inside Node-side TypeScript modules must use the emitted `.js` extension (for example `./migrations.js`) even when the source file on disk is `.ts`.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -128,4 +129,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep filesystem-backed diagnostics as a tiny async utility that accepts an injected clock for deterministic tests and lets callers own log-path selection.
   - Gotchas encountered: A Node-backed utility under `src/lib` still needs explicit TypeScript project-boundary wiring, or browser-oriented `moduleResolution: bundler` will pick it up before Electron-specific code exists.
   - Useful context: `find . -name AGENTS.md` returned no project-local agent files in this repo, so there was no nearby `AGENTS.md` to update for this iteration.
+---
+## [2026-03-12 16:02:11 CST] - US-011
+- What was implemented: Added the SQLite bootstrap layer under `src/lib/storage`, including `openDatabase()` with parent-directory creation for file-backed databases plus a migration runner that creates and records an `aw_migrations` journal exactly once. Added a focused Vitest suite for in-memory support and reopen idempotency, and extended the TypeScript config contract so storage modules stay in the Node/Electron compiler boundary.
+- Files changed: `package.json`, `package-lock.json`, `src/lib/storage/db.ts`, `src/lib/storage/migrations.ts`, `tests/unit/storage/db.test.ts`, `tests/typescript-config.test.ts`, `tsconfig.json`, `tsconfig.node.json`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/db.test.ts` (red: missing `src/lib/storage/db` module), `npm test -- --run tests/typescript-config.test.ts` (red: missing storage boundary assertions in tsconfig), `npm install better-sqlite3`, `npm install -D @types/better-sqlite3`, `npm test -- --run tests/unit/storage/db.test.ts` (pass), `npm test -- --run tests/typescript-config.test.ts` (pass), `npm run typecheck` (initial red: NodeNext relative imports need `.js` extension), `npm run typecheck` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: the commit for this iteration records this progress entry together with the database bootstrap change set
+- Learnings for future iterations:
+  - Patterns discovered: Keep SQLite bootstrap split into `db.ts` for file opening and `migrations.ts` for journaled migration execution so later schema stories can append migrations without changing repository call sites.
+  - Gotchas encountered: NodeNext typechecking requires `.js` on relative imports between Node-only `.ts` modules; omitting the extension passes Vitest transforms but fails `tsc -p tsconfig.node.json`.
+  - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`; the only nearby match is outside this repo at `../ralph-codex/AGENTS.md`, so no project-local agent guidance was updated.
 ---
