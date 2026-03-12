@@ -41,6 +41,13 @@ export {
   type ActivityWatchTrayStateLabelFormatter,
 } from './tray-refresh.js';
 export {
+  createRuntimeStateTrayRefreshParticipant,
+  formatActivityWatchTrayStateLabel,
+  type ActivityWatchTrayLiveSnapshot,
+  type ActivityWatchTrayRuntimeStateParticipant,
+  type ActivityWatchTrayRuntimeStateParticipantDependencies,
+} from './tray-runtime-state.js';
+export {
   ACTIVITY_WATCH_MODEL_CONFIG_KEYS,
   ACTIVITY_WATCH_RUNTIME_DEGRADED_REASONS,
   ACTIVITY_WATCH_RUNTIME_PERMISSIONS,
