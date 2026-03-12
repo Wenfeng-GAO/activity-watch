@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createActivityWatchAppBootstrap,
   createActivityWatchDependencyContainer,
+  createActivityWatchRuntimeStateController,
   type ActivityWatchAppBootstrapDependencies,
 } from '../../src/main/index';
 
@@ -72,19 +73,28 @@ function createLifecycleHarness(lockGranted = true): LifecycleHarness {
   };
 }
 
+function createRuntimeState() {
+  return createActivityWatchRuntimeStateController({
+    kind: 'onboarding',
+  });
+}
+
 describe('app bootstrap contract', () => {
   it('assembles lifecycle services in a main-process dependency container', () => {
     const { services, singleInstance } = createLifecycleHarness();
+    const runtimeState = createRuntimeState();
 
     const container = createActivityWatchDependencyContainer({
       appName: 'Focus Watch',
       services,
       singleInstance,
+      runtimeState,
     });
 
     expect(container.appName).toBe('Focus Watch');
     expect(container.services).toBe(services);
     expect(container.singleInstance).toBe(singleInstance);
+    expect(container.runtimeState).toBe(runtimeState);
   });
 
   it('requests a single-instance lock before starting runtime services', async () => {
@@ -93,6 +103,7 @@ describe('app bootstrap contract', () => {
     const bootstrap = createActivityWatchAppBootstrap(
       createActivityWatchDependencyContainer({
         services,
+        runtimeState: createRuntimeState(),
         singleInstance,
         secondInstance,
         appSurface,
@@ -134,6 +145,7 @@ describe('app bootstrap contract', () => {
     const bootstrap = createActivityWatchAppBootstrap(
       createActivityWatchDependencyContainer({
         services,
+        runtimeState: createRuntimeState(),
         singleInstance,
         secondInstance,
         appSurface,
@@ -160,6 +172,7 @@ describe('app bootstrap contract', () => {
     const bootstrap = createActivityWatchAppBootstrap(
       createActivityWatchDependencyContainer({
         services,
+        runtimeState: createRuntimeState(),
         singleInstance,
         secondInstance,
         appSurface,

@@ -6,6 +6,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Wrap Electron `app` integrations in small adapter modules that depend on `Pick<App, ...>` and inject them through the bootstrap dependency container, so smoke tests stay Electron-free while unit tests cover the native wiring.
 - Model Electron app events as register/unregister adapters that are owned by bootstrap startup and teardown; this keeps one-time listeners explicit and prevents duplicate runtime wiring when the app is reopened.
 - For cross-cutting main-process contracts like runtime state, define the allowed values as `as const` arrays in a dedicated sibling module and export the matching union types plus the arrays through `src/main/index.ts`, so Vitest can verify both runtime metadata and TypeScript narrowing from one shared surface.
+- Put long-lived shared main-process controllers into the dependency container as required fields instead of module-scoped mutable state, so later tray/window/IPC stories can share one runtime store without re-creating ownership rules.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -55,5 +56,15 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Learnings for future iterations:
   - Patterns discovered: Shared state contracts are easiest to reuse later when both the string literal arrays and the discriminated union types live in the same module; tests can then verify runtime metadata and compile-time shape together.
   - Gotchas encountered: Reuse the README-approved model config key names (`model_provider`, `model_base_url`, `vision_model`, `summary_model`, `model_api_key`) in runtime state contracts so later settings stories do not fork the naming surface.
+  - Useful context: There is still no nearby project `AGENTS.md`; unrelated archive edits under `scripts/ralph/archive/...` remain unmodified and should stay out of Ralph commits.
+---
+## [2026-03-12 23:18:13 CST] - US-006
+- What was implemented: Added a pure runtime state controller with `getState`, `setState`, and `subscribe` semantics, exported it from the main-process public surface, and required the dependency container to carry a shared runtime state controller for later tray/window/IPC consumers.
+- Files changed: `src/main/bootstrap.ts`, `src/main/dependencies.ts`, `src/main/index.ts`, `src/main/runtime-state-controller.ts`, `tests/smoke/app-shell.test.ts`, `tests/unit/main/runtime-state.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- tests/unit/main/runtime-state.test.ts`, `npm test -- tests/smoke/app-shell.test.ts`, `npm run typecheck`, `npm test`
+- Commit created: `feat: add runtime state controller`
+- Learnings for future iterations:
+  - Patterns discovered: Long-lived shared main-process state should be modeled as an injected controller in the dependency container, which keeps bootstrap wiring pure while giving future tray, window, and IPC modules one reusable store contract.
+  - Gotchas encountered: Making new cross-cutting dependencies required in `CreateActivityWatchDependencyContainerOptions` surfaces missing wiring immediately in smoke tests, which is safer than silently defaulting them away.
   - Useful context: There is still no nearby project `AGENTS.md`; unrelated archive edits under `scripts/ralph/archive/...` remain unmodified and should stay out of Ralph commits.
 ---

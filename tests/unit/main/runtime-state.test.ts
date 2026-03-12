@@ -5,6 +5,7 @@ import {
   ACTIVITY_WATCH_RUNTIME_DEGRADED_REASONS,
   ACTIVITY_WATCH_RUNTIME_PERMISSIONS,
   ACTIVITY_WATCH_RUNTIME_STATE_KINDS,
+  createActivityWatchRuntimeStateController,
   type ActivityWatchRuntimeState,
 } from '../../../src/main/index';
 
@@ -77,5 +78,33 @@ describe('runtime state model', () => {
       'analysis-backlog',
       'analysis-failures',
     ]);
+  });
+
+  it('provides a controller with read, write, and subscription semantics', () => {
+    const controller = createActivityWatchRuntimeStateController({
+      kind: 'onboarding',
+    });
+    const observedStates: ActivityWatchRuntimeState[] = [];
+
+    const unsubscribe = controller.subscribe((state) => {
+      observedStates.push(state);
+    });
+
+    expect(controller.getState()).toEqual({ kind: 'onboarding' });
+
+    const nextState: ActivityWatchRuntimeState = {
+      kind: 'needs_permission',
+      missingPermissions: ['screen-recording'],
+    };
+
+    controller.setState(nextState);
+
+    expect(controller.getState()).toBe(nextState);
+    expect(observedStates).toEqual([nextState]);
+
+    unsubscribe();
+    controller.setState({ kind: 'running' });
+
+    expect(observedStates).toEqual([nextState]);
   });
 });

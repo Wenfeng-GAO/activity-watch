@@ -1,3 +1,5 @@
+import type { ActivityWatchRuntimeStateController } from './runtime-state-controller.js';
+
 export type ActivityWatchLifecycleHook = () => void | Promise<void>;
 
 export type ActivityWatchBootstrapParticipant = {
@@ -28,6 +30,7 @@ export type ActivityWatchAppBootstrapDependencies = {
 export type ActivityWatchAppDependencyContainer = {
   appName: string;
   services: ActivityWatchAppBootstrapDependencies;
+  runtimeState: ActivityWatchRuntimeStateController;
   singleInstance?: ActivityWatchSingleInstanceLock;
   secondInstance?: ActivityWatchSecondInstanceHandler;
   appSurface?: ActivityWatchExistingAppSurface;

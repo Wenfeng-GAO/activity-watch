@@ -40,3 +40,8 @@ export {
   type ActivityWatchRuntimeState,
   type ActivityWatchRuntimeStateKind,
 } from './runtime-state.js';
+export {
+  createActivityWatchRuntimeStateController,
+  type ActivityWatchRuntimeStateController,
+  type ActivityWatchRuntimeStateSubscriber,
+} from './runtime-state-controller.js';
