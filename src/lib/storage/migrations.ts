@@ -10,6 +10,18 @@ const MIGRATIONS: readonly Migration[] = [
     id: '0000_bootstrap',
     statements: [],
   },
+  {
+    id: '0001_app_settings',
+    statements: [
+      `
+        CREATE TABLE app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `,
+    ],
+  },
 ];
 
 const CREATE_MIGRATIONS_TABLE_SQL = `

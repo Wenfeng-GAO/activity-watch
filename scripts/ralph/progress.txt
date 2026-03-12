@@ -19,6 +19,7 @@ Started: 2026-03-12
 - Store persisted app settings as per-key strings, using JSON only for structured fields like arrays, so future SQLite key/value storage and preload transport can share one serialization contract.
 - Node-only helpers that live under shared paths like `src/lib/**` must be explicitly excluded from `tsconfig.json` and included in `tsconfig.node.json`; otherwise filesystem or Electron imports can silently drift into the renderer compiler boundary.
 - Under `moduleResolution: NodeNext`, relative imports inside Node-side TypeScript modules must use the emitted `.js` extension (for example `./migrations.js`) even when the source file on disk is `.ts`.
+- Migration regression tests should assert that known migration IDs are recorded once, not that `aw_migrations` has a fixed total row count; later stories append new migrations and should not break idempotency coverage.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -139,4 +140,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep SQLite bootstrap split into `db.ts` for file opening and `migrations.ts` for journaled migration execution so later schema stories can append migrations without changing repository call sites.
   - Gotchas encountered: NodeNext typechecking requires `.js` on relative imports between Node-only `.ts` modules; omitting the extension passes Vitest transforms but fails `tsc -p tsconfig.node.json`.
   - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`; the only nearby match is outside this repo at `../ralph-codex/AGENTS.md`, so no project-local agent guidance was updated.
+---
+## [2026-03-12 16:05:12 CST] - US-012
+- What was implemented: Added the `0001_app_settings` SQLite migration in `src/lib/storage/migrations.ts` to create the `app_settings` table with `key`, `value`, and `updated_at` columns. Extended the storage bootstrap test to verify the table exists and updated the reopen regression to assert known migration IDs are only recorded once.
+- Files changed: `docs/plans/2026-03-12-us-012-app-settings-migration.md`, `src/lib/storage/migrations.ts`, `tests/unit/storage/db.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/db.test.ts` (red: `app_settings` table missing), `npm test -- --run tests/unit/storage/db.test.ts` (red: migration-count assertion too strict after adding a new migration), `npm test -- --run tests/unit/storage/db.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add app settings migration`
+- Learnings for future iterations:
+  - Patterns discovered: Keep schema stories additive by appending one migration ID per table and letting `openDatabase()` drive verification through the real bootstrap path.
+  - Gotchas encountered: Reopen/idempotency tests should pin per-ID uniqueness rather than the total number of applied migrations, because each new schema story legitimately increases that total.
+  - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
 ---

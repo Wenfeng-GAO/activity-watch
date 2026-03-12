@@ -27,7 +27,19 @@ describe('openDatabase', () => {
     db.close();
   });
 
-  it('records bootstrap migrations only once when reopening the same file', async () => {
+  it('creates the app_settings table', () => {
+    const db = openDatabase(':memory:');
+
+    const row = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='app_settings'")
+      .get() as { name: string } | undefined;
+
+    expect(row?.name).toBe('app_settings');
+
+    db.close();
+  });
+
+  it('records each applied migration only once when reopening the same file', async () => {
     const tempDir = await mkdtemp(path.join(tmpdir(), 'activity-watch-db-'));
     tempDirs.push(tempDir);
 
@@ -36,11 +48,16 @@ describe('openDatabase', () => {
     openDatabase(filename).close();
     const reopenedDatabase = openDatabase(filename);
 
-    const row = reopenedDatabase
-      .prepare('SELECT COUNT(*) AS count FROM aw_migrations')
-      .get() as { count: number };
+    const rows = reopenedDatabase
+      .prepare('SELECT id, COUNT(*) AS count FROM aw_migrations GROUP BY id ORDER BY id')
+      .all() as Array<{ id: string; count: number }>;
 
-    expect(row.count).toBe(1);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { id: '0000_bootstrap', count: 1 },
+        { id: '0001_app_settings', count: 1 },
+      ]),
+    );
 
     reopenedDatabase.close();
   });
