@@ -1,4 +1,4 @@
-import { ANALYSIS_CATEGORIES } from './schema';
+import { ANALYSIS_CATEGORIES } from './schema.js';
 
 export interface ScreenshotAnalysisPromptInput {
   screenshotPath: string;

@@ -12,6 +12,7 @@
   "include": [
     "electron.vite.config.ts",
     "vitest.config.ts",
+    "src/lib/analysis/provider.ts",
     "src/lib/utils/logger.ts",
     "src/lib/storage/**/*.ts",
     "src/main/**/*.ts",

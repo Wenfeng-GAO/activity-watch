@@ -26,9 +26,11 @@ describe('TypeScript projects', () => {
     expect(appExclude).toEqual([
       'src/main/**/*',
       'src/preload/**/*',
+      'src/lib/analysis/provider.ts',
       'src/lib/utils/logger.ts',
       'src/lib/storage/**/*',
     ]);
+    expect(nodeInclude).toMatch(/src\/lib\/analysis\/provider\.ts/);
     expect(nodeInclude).toMatch(/src\/main\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/src\/preload\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/src\/lib\/utils\/logger\.ts/);
