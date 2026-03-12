@@ -13,6 +13,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - For live tray text updates, bridge the shared runtime state controller into the tray refresh helper with a small start/stop participant that owns the subscription lifecycle; this keeps reactive tray updates testable without coupling store logic to native Electron resources.
 - Model BrowserWindow creation as a dedicated factory that accepts an injected `createBrowserWindow` seam plus a renderer target union (`url` for dev, `file` for packaged builds); this keeps window creation unit-testable in plain Vitest and leaves later reuse/focus behavior free to compose on top.
 - Layer BrowserWindow reuse on top of the factory with a tiny controller that caches both the live window and any in-flight creation promise, reveals existing windows via `show()`/`focus()`, and clears the cache on `closed`; this prevents duplicate windows without coupling reuse logic to load-time details.
+- Keep each renderer surface in its own main-process window module, but share the renderer target union contract across those modules; this preserves per-surface titles/routes while keeping dev-URL and packaged-file loading rules consistent.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -133,4 +134,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep window reuse as a thin controller around an existing window factory so later onboarding or status windows can share the same cache/reveal lifecycle without duplicating secure BrowserWindow creation logic.
   - Gotchas encountered: Repeated opens can race before the first `createWindow()` resolves, so cache the pending promise in addition to the created window; otherwise fast duplicate opens can still create two BrowserWindow instances.
   - Useful context: There is still no nearby project `AGENTS.md`; browser tooling was not available here, so live Electron/macOS verification of actual window reuse and focus is still required later even though Vitest and typecheck passed.
+---
+## [2026-03-12 23:45:09 CST] - US-013
+- What was implemented: Added `createOnboardingWindowFactory`, a dedicated main-process BrowserWindow adapter that creates a secure onboarding window with preload-backed `webPreferences` and resolves the onboarding renderer target for both dev-server URLs and packaged renderer HTML files.
+- Files changed: `src/main/index.ts`, `src/main/onboarding-window.ts`, `tests/unit/main/onboarding-window.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/onboarding-window.test.ts` (red), `npm test -- --run tests/unit/main/onboarding-window.test.ts` (green), `npm run typecheck`, `npm test`
+- Commit created: `feat: add onboarding window factory`
+- Learnings for future iterations:
+  - Patterns discovered: Keep new renderer surfaces on their own window factory modules and reuse the shared renderer target union so each surface can vary title/route without forking BrowserWindow loading rules.
+  - Gotchas encountered: Onboarding can reuse the same secure BrowserWindow defaults as settings, so future changes to window hardening should be applied consistently across both modules rather than reintroduced ad hoc.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser tooling was not available in this environment, so live Electron/macOS verification of the onboarding window is still required later even though Vitest and typecheck passed.
 ---

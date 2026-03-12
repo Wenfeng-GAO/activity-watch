@@ -79,3 +79,9 @@ export {
   type SettingsWindowFactoryDependencies,
   type SettingsWindowReuseControllerDependencies,
 } from './settings-window.js';
+export {
+  createOnboardingWindowFactory,
+  type ActivityWatchOnboardingWindow,
+  type ActivityWatchOnboardingWindowFactory,
+  type OnboardingWindowFactoryDependencies,
+} from './onboarding-window.js';
