@@ -6,6 +6,8 @@ const execFileAsync = promisify(execFile);
 export const MACOS_OSASCRIPT_COMMAND = '/usr/bin/osascript';
 export const FRONTMOST_APP_SCRIPT =
   'tell application "System Events" to get name of first application process whose frontmost is true';
+export const WINDOW_TITLE_SCRIPT =
+  'tell application "System Events" to tell (first application process whose frontmost is true) to get value of attribute "AXTitle" of front window';
 
 export type ContextCommandRunner = (
   command: string,
@@ -14,6 +16,10 @@ export type ContextCommandRunner = (
 
 export type FrontmostAppContext = {
   frontmostApp: string | null;
+};
+
+export type WindowTitleContext = {
+  windowTitle: string | null;
 };
 
 async function runContextCommand(
@@ -44,4 +50,25 @@ export async function collectFrontmostAppName(
   return {
     frontmostApp: normalizeOptionalMacOsText(output),
   };
+}
+
+export async function collectWindowTitle(
+  options: { runCommand?: ContextCommandRunner } = {},
+): Promise<WindowTitleContext> {
+  const runCommand = options.runCommand ?? runContextCommand;
+
+  try {
+    const output = await runCommand(MACOS_OSASCRIPT_COMMAND, [
+      '-e',
+      WINDOW_TITLE_SCRIPT,
+    ]);
+
+    return {
+      windowTitle: normalizeOptionalMacOsText(output),
+    };
+  } catch {
+    return {
+      windowTitle: null,
+    };
+  }
 }

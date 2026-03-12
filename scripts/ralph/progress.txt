@@ -34,6 +34,7 @@ Started: 2026-03-12
 - Capture guards should stay as pure decision helpers over explicit inputs, returning stable skip reasons and checking active pause windows before frontmost-app exclusions so later orchestration code can branch without re-encoding priority rules.
 - Wrap macOS shell integrations behind tiny async helpers that accept an injectable command runner in tests and throw dedicated typed errors on failure, so unit coverage stays side-effect free while orchestration code still gets a stable diagnostic contract.
 - macOS context collectors should normalize blank `osascript` stdout to `null` and return typed objects, so later window-title and capture-persistence code can share one stable optional-text contract.
+- Optional macOS context helpers should treat command failures as best-effort `null` results when the field is non-blocking (for example window titles that may require Accessibility), keeping capture orchestration resilient without hiding failures for required fields like the frontmost app.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -304,4 +305,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep macOS context collection behind an injected `osascript` runner and return normalized typed objects instead of raw stdout strings.
   - Gotchas encountered: `osascript` output includes trailing newlines, so trimming and collapsing blank text to `null` should happen inside the helper rather than in every caller.
   - Useful context: `find .. -name AGENTS.md -print` still only returns `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 16:59:12 CST] - US-027
+- What was implemented: Extended `src/main/context.ts` with a best-effort `collectWindowTitle()` helper that runs a dedicated AppleScript for the front window title, trims non-empty results, and degrades command failures to `{ windowTitle: null }` so missing Accessibility-backed metadata cannot block later capture flow. Expanded the existing context test suite to lock success, blank-output, and command-failure behavior, and added a story-specific implementation note under `docs/plans`.
+- Files changed: `docs/plans/2026-03-12-us-027-window-title-context.md`, `src/main/context.ts`, `tests/unit/main/context.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/context.test.ts` (red: missing `collectWindowTitle()` export), `npm test -- --run tests/unit/main/context.test.ts` (pass), `npm test` (pass, 47 tests), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add window title collector`
+- Learnings for future iterations:
+  - Patterns discovered: Keep optional macOS metadata collectors as separate helpers so later sample-persistence code can opt into best-effort enrichment field-by-field instead of coupling all context collection to one failure mode.
+  - Gotchas encountered: Window-title AppleScript may fail on apps without an accessible front window or without Accessibility permission, so the helper should swallow command errors and return `null` rather than forcing callers to special-case that platform detail.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
