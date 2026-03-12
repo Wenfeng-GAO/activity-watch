@@ -21,4 +21,5 @@ test('typescript projects are wired through dedicated app and node configs', asy
   assert.equal(nodeTsconfig.compilerOptions?.moduleResolution, 'NodeNext');
   assert.deepEqual(appTsconfig.exclude, ['src/main/**/*', 'src/preload/**/*']);
   assert.match(JSON.stringify(nodeTsconfig.include), /src\/main\/\*\*\/\*\.ts/);
+  assert.match(JSON.stringify(nodeTsconfig.include), /src\/preload\/\*\*\/\*\.ts/);
 });
