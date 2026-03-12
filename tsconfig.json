@@ -16,5 +16,9 @@
     "src/**/*.d.ts",
     "tests/typescript/package-manifest-smoke.ts"
   ],
-  "exclude": ["src/main/**/*", "src/preload/**/*"]
+  "exclude": [
+    "src/main/**/*",
+    "src/preload/**/*",
+    "src/lib/utils/logger.ts"
+  ]
 }

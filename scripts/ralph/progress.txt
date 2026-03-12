@@ -17,6 +17,7 @@ Started: 2026-03-12
 - Filesystem path helpers should stay pure and side-effect free: return normalized directory strings from a caller-provided app-data root, and leave directory creation to later modules that own I/O.
 - Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
 - Store persisted app settings as per-key strings, using JSON only for structured fields like arrays, so future SQLite key/value storage and preload transport can share one serialization contract.
+- Node-only helpers that live under shared paths like `src/lib/**` must be explicitly excluded from `tsconfig.json` and included in `tsconfig.node.json`; otherwise filesystem or Electron imports can silently drift into the renderer compiler boundary.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -117,4 +118,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep settings serialization in the shared domain config module so repositories and preload IPC can reuse one storage contract instead of duplicating field-level transforms.
   - Gotchas encountered: Use JSON only for array-like fields such as `excludedApps`; scalar settings should stay plain strings so the future `app_settings` key/value table remains easy to query and debug.
   - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
+---
+## [2026-03-12 15:57:26 CST] - US-010
+- What was implemented: Added a minimal file logger at `src/lib/utils/logger.ts` that ensures the logs directory exists and appends timestamped plain-text lines to `activity-watch.log`. Added a focused Vitest suite to lock the append behavior and extended the TypeScript config contract test so this Node-only helper stays in the Node/Electron compiler boundary.
+- Files changed: `src/lib/utils/logger.ts`, `tests/unit/utils/logger.test.ts`, `tests/typescript-config.test.ts`, `tsconfig.json`, `tsconfig.node.json`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/utils/logger.test.ts` (red: missing `src/lib/utils/logger` module), `npm test -- --run tests/typescript-config.test.ts` (red: logger boundary not yet declared), `npm test -- --run tests/unit/utils/logger.test.ts` (pass), `npm test -- --run tests/typescript-config.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: the commit for this iteration records this progress entry together with the file logger change set
+- Learnings for future iterations:
+  - Patterns discovered: Keep filesystem-backed diagnostics as a tiny async utility that accepts an injected clock for deterministic tests and lets callers own log-path selection.
+  - Gotchas encountered: A Node-backed utility under `src/lib` still needs explicit TypeScript project-boundary wiring, or browser-oriented `moduleResolution: bundler` will pick it up before Electron-specific code exists.
+  - Useful context: `find . -name AGENTS.md` returned no project-local agent files in this repo, so there was no nearby `AGENTS.md` to update for this iteration.
 ---

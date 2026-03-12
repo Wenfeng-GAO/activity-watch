@@ -23,9 +23,14 @@ describe('TypeScript projects', () => {
     );
     expect(appCompilerOptions?.moduleResolution).toBe('bundler');
     expect(nodeCompilerOptions?.moduleResolution).toBe('NodeNext');
-    expect(appExclude).toEqual(['src/main/**/*', 'src/preload/**/*']);
+    expect(appExclude).toEqual([
+      'src/main/**/*',
+      'src/preload/**/*',
+      'src/lib/utils/logger.ts',
+    ]);
     expect(nodeInclude).toMatch(/src\/main\/\*\*\/\*\.ts/);
     expect(nodeInclude).toMatch(/src\/preload\/\*\*\/\*\.ts/);
+    expect(nodeInclude).toMatch(/src\/lib\/utils\/logger\.ts/);
     expect(nodeInclude).toMatch(/vitest\.config\.ts/);
   });
 });

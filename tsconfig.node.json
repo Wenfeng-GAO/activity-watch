@@ -12,6 +12,7 @@
   "include": [
     "electron.vite.config.ts",
     "vitest.config.ts",
+    "src/lib/utils/logger.ts",
     "src/main/**/*.ts",
     "src/preload/**/*.ts",
     "tests/typescript/node-config-smoke.ts"
