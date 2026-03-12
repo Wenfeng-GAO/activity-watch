@@ -4,6 +4,7 @@ import type { ActivityWatchBootstrapParticipant } from './bootstrap.js';
 
 export interface ElectronTrayInstance {
   destroy(): void;
+  setContextMenu(menu: unknown): void;
   setToolTip(toolTip: string): void;
 }
 

@@ -33,6 +33,14 @@ export {
   type ElectronTrayInstance,
 } from './electron-tray.js';
 export {
+  createTrayRefreshHelper,
+  type ActivityWatchTrayContextMenuTarget,
+  type ActivityWatchTrayRefreshHelper,
+  type ActivityWatchTrayRefresherDependencies,
+  type ActivityWatchTraySnapshot,
+  type ActivityWatchTrayStateLabelFormatter,
+} from './tray-refresh.js';
+export {
   ACTIVITY_WATCH_MODEL_CONFIG_KEYS,
   ACTIVITY_WATCH_RUNTIME_DEGRADED_REASONS,
   ACTIVITY_WATCH_RUNTIME_PERMISSIONS,

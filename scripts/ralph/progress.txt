@@ -9,6 +9,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - For cross-cutting main-process contracts like runtime state, define the allowed values as `as const` arrays in a dedicated sibling module and export the matching union types plus the arrays through `src/main/index.ts`, so Vitest can verify both runtime metadata and TypeScript narrowing from one shared surface.
 - Put long-lived shared main-process controllers into the dependency container as required fields instead of module-scoped mutable state, so later tray/window/IPC stories can share one runtime store without re-creating ownership rules.
 - Keep Electron-specific UI mappings pure by returning `MenuItemConstructorOptions`-shaped templates from dedicated adapters with type-only Electron imports, so Vitest can verify menu wiring in plain Node before native `Menu.buildFromTemplate` usage is added.
+- Build native tray refresh as a separate helper that composes four seams in order: state-to-label formatter, pure tray menu model builder, Electron template mapper, and native `buildFromTemplate`; this keeps runtime-state presentation decoupled from Electron ownership while allowing repeated refreshes on the same cached tray instance.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -89,4 +90,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep Electron menu translation in its own pure mapper module and preserve tray item ids in the `MenuItemConstructorOptions` output so later refresh logic can rebuild native menus without leaking Electron types into the domain model.
   - Gotchas encountered: Import Electron only for types in mapper modules; plain object menu templates plus `click` closures keep Vitest fast and avoid requiring a real Electron runtime.
   - Useful context: There is still no nearby project `AGENTS.md`; native tray menu rendering was not exercised in a live Electron session, so a later macOS manual verification pass is still required once `Menu.buildFromTemplate` gets wired in.
+---
+## [2026-03-12 23:29:25 CST] - US-009
+- What was implemented: Added `createTrayRefreshHelper`, a dedicated tray menu refresh helper that formats runtime state into a status label, rebuilds the tray menu model, maps it into Electron menu templates, builds a native context menu, and reapplies it to the existing cached tray instance without recreating the tray.
+- Files changed: `docs/plans/2026-03-12-us-009-tray-refresh-helper.md`, `src/main/electron-tray.ts`, `src/main/index.ts`, `src/main/tray-refresh.ts`, `tests/unit/main/tray-refresh.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/tray-refresh.test.ts`, `npm test -- --run tests/unit/main/tray-refresh.test.ts tests/unit/main/electron-tray.test.ts tests/unit/main/electron-menu.test.ts tests/unit/main/tray.test.ts`, `npm run typecheck`, `npm test`
+- Commit created: `feat: add tray refresh helper`
+- Learnings for future iterations:
+  - Patterns discovered: Keep tray refresh orchestration in its own helper that depends on the cached native tray participant plus injected formatter/menu-builder seams, so later runtime-state subscriptions can refresh menus without owning Electron resource creation.
+  - Gotchas encountered: The native tray instance contract now needs `setContextMenu` alongside `setToolTip`, otherwise later refresh helpers cannot type-check cleanly against the shared participant surface.
+  - Useful context: There is still no nearby project `AGENTS.md`; this story stayed unit-testable in plain Node by injecting the native menu builder instead of importing `Menu.buildFromTemplate` directly, and live macOS tray rendering still needs manual verification in a real Electron session later.
 ---
