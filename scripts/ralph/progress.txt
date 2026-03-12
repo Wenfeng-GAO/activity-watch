@@ -10,6 +10,7 @@ Started: 2026-03-12
 - When only validating manifest-level stories, `npm install --ignore-scripts` avoids Electron's binary download while still installing local CLIs like `tsc`; use a full scripted install later when runtime verification is needed.
 - Ralph iterations for this project should stay on the local default branch `main`; do not create or switch to feature branches.
 - Ralph story completion for this project is local-only: commit and verify on `main`, but do not push `origin` during the iteration loop.
+- Keep TypeScript split between `tsconfig.json` for bundled app code (`moduleResolution: bundler`) and `tsconfig.node.json` for Node/Electron config files (`moduleResolution: NodeNext`); before those Node-side entry files exist, include a tiny smoke file under `tests/typescript/` so `tsc -p tsconfig.node.json` does not fail with an empty project.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -30,4 +31,14 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Treat PRD `branchName` as a logical run label for this project, not as a Git branch target.
   - Useful context: `origin` now points to `git@github.com:Wenfeng-GAO/activity-watch.git`, but remote pushes should still be deferred until all stories are complete.
+---
+## [2026-03-12 15:31:51 CST] - US-002
+- What was implemented: Added dedicated app and Node TypeScript project configs, moved `typecheck` to compile both configs, expanded the Node test suite to cover the new setup, and added a temporary Node-side smoke file to keep the config active before Electron/Vite files land.
+- Files changed: `package.json`, `tests/typescript-config.test.mjs`, `tests/typescript/node-config-smoke.ts`, `tsconfig.json`, `tsconfig.node.json`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `node --test tests/typescript-config.test.mjs` (red), `node --test tests/typescript-config.test.mjs` (pass), `npm run typecheck` (pass), `npm test` (pass)
+- Commit created: `d361b48` (`chore: add TypeScript project configs`)
+- Learnings for future iterations:
+  - Patterns discovered: Project-level `typecheck` should validate both browser/bundled code and Node/Electron config code separately instead of relying on ad-hoc CLI flags.
+  - Gotchas encountered: `tsc -p tsconfig.node.json` fails when no files match, so bootstrap stories need a temporary Node smoke file until real Electron config files are added.
+  - Useful context: There is no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no project-specific agent file needed updating in this iteration.
 ---
