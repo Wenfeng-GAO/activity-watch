@@ -15,6 +15,7 @@ Started: 2026-03-12
 - Electron-side config files should stay ESM-safe: resolve absolute entry paths from `import.meta.url` instead of relying on `__dirname`, then point `rollupOptions.input` at future `src/main`, `src/preload`, and `src/renderer` entry files even before those files land.
 - Vitest is now the default test runner; keep Node-oriented bootstrap checks under `tests/**/*.test.ts` with `environment: 'node'`, using direct TS imports for smoke coverage and file-content assertions for scaffold contracts.
 - Filesystem path helpers should stay pure and side-effect free: return normalized directory strings from a caller-provided app-data root, and leave directory creation to later modules that own I/O.
+- Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -95,4 +96,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep early filesystem layout helpers as pure path builders so they can be unit tested before any directory-creation or Electron app lifecycle code exists.
   - Gotchas encountered: Testing against a root containing spaces like `Application Support` is useful because many later app-data paths will be built under that macOS location.
   - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so there was no nearby agent guidance to update for this story.
+---
+## [2026-03-12 15:50:58 CST] - US-008
+- What was implemented: Added the typed default settings factory in `src/lib/domain/config.ts` with the approved capture interval, screenshot retention, summary generation time, and empty excluded-app list defaults. Added a focused Vitest unit test to lock that contract.
+- Files changed: `src/lib/domain/config.ts`, `tests/unit/config/settings.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/config/settings.test.ts` (red: missing `src/lib/domain/config` module), `npm test -- --run tests/unit/config/settings.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: the commit for this iteration records this progress entry together with the settings defaults change set
+- Learnings for future iterations:
+  - Patterns discovered: Put shared setting defaults in `src/lib/domain/config.ts` so main-process code, preload serialization, and renderer forms can import one typed source of truth.
+  - Gotchas encountered: Even when defaults are constants, array fields like `excludedApps` need cloning in the factory return value to avoid cross-test and cross-module mutation leaks.
+  - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
 ---
