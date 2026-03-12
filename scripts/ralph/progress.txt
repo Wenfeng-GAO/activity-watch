@@ -11,6 +11,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Keep Electron-specific UI mappings pure by returning `MenuItemConstructorOptions`-shaped templates from dedicated adapters with type-only Electron imports, so Vitest can verify menu wiring in plain Node before native `Menu.buildFromTemplate` usage is added.
 - Build native tray refresh as a separate helper that composes four seams in order: state-to-label formatter, pure tray menu model builder, Electron template mapper, and native `buildFromTemplate`; this keeps runtime-state presentation decoupled from Electron ownership while allowing repeated refreshes on the same cached tray instance.
 - For live tray text updates, bridge the shared runtime state controller into the tray refresh helper with a small start/stop participant that owns the subscription lifecycle; this keeps reactive tray updates testable without coupling store logic to native Electron resources.
+- Model BrowserWindow creation as a dedicated factory that accepts an injected `createBrowserWindow` seam plus a renderer target union (`url` for dev, `file` for packaged builds); this keeps window creation unit-testable in plain Vitest and leaves later reuse/focus behavior free to compose on top.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -111,4 +112,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Model tray state presentation as two seams: a pure runtime-state-to-label formatter and a separate runtime-state subscription participant that feeds fresh snapshot data into the tray refresh helper.
   - Gotchas encountered: Use deterministic text formatting in tray status helpers, especially for paused timestamps, so Vitest stays stable across local timezones and later Electron wiring can adopt the same contract unchanged.
   - Useful context: There is still no nearby project `AGENTS.md`; manual Electron/macOS verification is still required for actual menubar rendering because this story only exercised plain-Node Vitest coverage around tray text composition and reactive refresh wiring.
+---
+## [2026-03-12 23:39:12 CST] - US-011
+- What was implemented: Added `createSettingsWindowFactory`, a dedicated main-process BrowserWindow adapter that creates a secure settings window with preload-backed `webPreferences` and resolves the settings renderer target for both dev-server URLs and packaged renderer HTML files.
+- Files changed: `docs/plans/2026-03-12-us-011-settings-window.md`, `src/main/index.ts`, `src/main/settings-window.ts`, `tests/unit/main/settings-window.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/settings-window.test.ts` (red), `npm test -- --run tests/unit/main/settings-window.test.ts` (green), `npm run typecheck`, `npm test`
+- Commit created: `feat: add settings window factory`
+- Learnings for future iterations:
+  - Patterns discovered: Keep BrowserWindow creation isolated in a factory that only owns secure window options and renderer-target loading, so reuse/focus stories can wrap it without re-testing Electron construction details.
+  - Gotchas encountered: `URL.hash` needs a definite string after route normalization, so compute the normalized route first instead of assigning a `string | undefined` union directly in NodeNext-checked code.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser tooling was not available in this environment, so live Electron/macOS verification of the settings window is still required later even though Vitest and typecheck passed.
 ---
