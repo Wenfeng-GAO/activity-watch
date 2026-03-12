@@ -124,7 +124,10 @@ const SELECT_PENDING_CAPTURED_SQL = `
     updated_at
   FROM samples
   WHERE status = 'captured'
-    AND analysis_status = 'pending'
+    AND (
+      analysis_status = 'pending'
+      OR (analysis_status = 'failed' AND analysis_attempts < 3)
+    )
     AND image_path IS NOT NULL
   ORDER BY captured_at ASC, created_at ASC
 `;

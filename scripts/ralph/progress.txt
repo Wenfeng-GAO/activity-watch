@@ -41,6 +41,7 @@ Started: 2026-03-12
 - Analysis prompt helpers should stay provider-agnostic by returning plain `system`, `user`, and `imagePath` fields; later provider clients can map that contract into vendor-specific message payloads without coupling prompt wording to one SDK.
 - OpenAI-compatible vision clients should inject both `fetch` and `readFile`, convert local screenshot paths into image data URLs inside the provider layer, and return raw assistant text so later queue code owns JSON parsing, validation, and retries.
 - Analysis queue workers should query only `captured` + `pending` samples with non-null screenshot paths, process them sequentially in capture-time order, persist the raw parsed model JSON alongside normalized activity fields, and only then flip the sample to `analysis_status = success`.
+- Analysis retry bookkeeping should increment `analysis_attempts` on every real provider attempt, keep retry-eligible failures in the queue while `analysis_attempts < 3`, and persist the latest error message on the sample row instead of throwing the whole queue.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -380,5 +381,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Queue orchestration can stay thin by composing the existing `prompt -> provider -> schema -> normalize -> repository` pipeline rather than adding queue-specific parsing or SQL branches.
   - Gotchas encountered: `samples` already stores skipped rows with `analysis_status = pending`, so queue reads must explicitly filter to `status = 'captured'` plus a non-null `image_path` or they will try to analyze non-screenshot rows.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:29:06 CST] - US-034
+- What was implemented: Extended `processPendingAnalyses()` to track `analysis_attempts` on every provider run, persist failed analysis attempts back onto the sample row with the latest error message, and keep retrying captured failures until they reach the 3-attempt cutoff. Expanded queue tests to lock both success-path attempt increments and retry-stop behavior, and added repository coverage so retry-eligible failed samples still re-enter the queue while exhausted samples do not.
+- Files changed: `docs/plans/2026-03-12-us-034-analysis-retry-bookkeeping.md`, `src/lib/storage/samples-repository.ts`, `src/main/analysis-queue.ts`, `tests/unit/main/analysis-queue.test.ts`, `tests/unit/storage/samples-repository.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/analysis-queue.test.ts tests/unit/storage/samples-repository.test.ts` (red: attempts not incremented, failed retries not queued, worker threw provider errors), `npm test -- --run tests/unit/main/analysis-queue.test.ts tests/unit/storage/samples-repository.test.ts` (pass), `npm test` (pass, 61 tests), `npm run typecheck` (pass)
+- Commit created: local commit `feat: add analysis retry bookkeeping`
+- Learnings for future iterations:
+  - Patterns discovered: Keep retry eligibility in the repository query layer and let the queue worker handle per-sample success/failure persistence, so later backoff logic can evolve without scattering retry filters across callers.
+  - Gotchas encountered: If provider or schema failures escape the per-sample loop, one bad sample blocks the rest of the queue; failure paths must be caught and written back onto the sample row instead.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---

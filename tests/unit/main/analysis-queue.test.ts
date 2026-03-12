@@ -120,6 +120,7 @@ describe('processPendingAnalyses', () => {
     expect(samplesRepository.getById('sample-pending-1')).toEqual(
       expect.objectContaining({
         analysisStatus: 'success',
+        analysisAttempts: 1,
         errorMessage: null,
       }),
     );
@@ -131,6 +132,79 @@ describe('processPendingAnalyses', () => {
     expect(samplesRepository.getById('sample-success-1')).toEqual(
       expect.objectContaining({
         analysisStatus: 'success',
+      }),
+    );
+  });
+
+  it('retries failed analyses up to three attempts and then stops scheduling them', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const activitiesRepository = createActivitiesRepository(db);
+
+    samplesRepository.insertCapturedSample({
+      id: 'sample-retry-1',
+      capturedAt: '2026-03-12T11:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-retry-1.png',
+      imageSha256: 'retry-sha-1',
+      frontmostApp: 'Code',
+      windowTitle: 'retry.ts',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T11:00:01.000Z',
+      updatedAt: '2026-03-12T11:00:01.000Z',
+    });
+
+    const provider = {
+      analyzeScreenshot: vi.fn(async () => {
+        throw new Error('vision request timed out');
+      }),
+    };
+
+    await expect(
+      processPendingAnalyses({
+        samplesRepository,
+        activitiesRepository,
+        provider,
+      }),
+    ).resolves.toEqual({
+      processedSampleIds: [],
+    });
+    await expect(
+      processPendingAnalyses({
+        samplesRepository,
+        activitiesRepository,
+        provider,
+      }),
+    ).resolves.toEqual({
+      processedSampleIds: [],
+    });
+    await expect(
+      processPendingAnalyses({
+        samplesRepository,
+        activitiesRepository,
+        provider,
+      }),
+    ).resolves.toEqual({
+      processedSampleIds: [],
+    });
+    await expect(
+      processPendingAnalyses({
+        samplesRepository,
+        activitiesRepository,
+        provider,
+      }),
+    ).resolves.toEqual({
+      processedSampleIds: [],
+    });
+
+    expect(provider.analyzeScreenshot).toHaveBeenCalledTimes(3);
+    expect(activitiesRepository.listByDay('2026-03-12')).toEqual([]);
+    expect(samplesRepository.getById('sample-retry-1')).toEqual(
+      expect.objectContaining({
+        analysisStatus: 'failed',
+        analysisAttempts: 3,
+        errorMessage: 'vision request timed out',
       }),
     );
   });

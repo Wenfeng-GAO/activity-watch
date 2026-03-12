@@ -25,38 +25,59 @@ export async function processPendingAnalyses(
   const processedSampleIds: string[] = [];
 
   for (const sample of dependencies.samplesRepository.listPendingCaptured()) {
-    const rawModel = JSON.parse(
-      (
-        await dependencies.provider.analyzeScreenshot(
-          buildScreenshotAnalysisPrompt({
-            screenshotPath: sample.imagePath ?? '',
-            capturedAt: sample.capturedAt,
-            frontmostApp: sample.frontmostApp,
-            windowTitle: sample.windowTitle,
-          }),
-        )
-      ).rawText,
-    ) as unknown;
-    const normalized = normalizeAnalysisResult(analysisResultSchema.parse(rawModel));
+    const nextAnalysisAttempt = sample.analysisAttempts + 1;
 
-    dependencies.activitiesRepository.create({
-      id: createActivityId(),
-      sampleId: sample.id,
-      primaryActivity: normalized.primaryActivity,
-      category: normalized.category,
-      secondaryActivity: normalized.secondaryActivity,
-      subject: normalized.subject,
-      summary: normalized.summary,
-      confidence: normalized.confidence,
-      evidence: normalized.evidence,
-      rawModel,
-    });
-    dependencies.samplesRepository.update(sample.id, {
-      analysisStatus: 'success',
-      errorMessage: null,
-    });
-    processedSampleIds.push(sample.id);
+    try {
+      const rawModel = JSON.parse(
+        (
+          await dependencies.provider.analyzeScreenshot(
+            buildScreenshotAnalysisPrompt({
+              screenshotPath: sample.imagePath ?? '',
+              capturedAt: sample.capturedAt,
+              frontmostApp: sample.frontmostApp,
+              windowTitle: sample.windowTitle,
+            }),
+          )
+        ).rawText,
+      ) as unknown;
+      const normalized = normalizeAnalysisResult(
+        analysisResultSchema.parse(rawModel),
+      );
+
+      dependencies.activitiesRepository.create({
+        id: createActivityId(),
+        sampleId: sample.id,
+        primaryActivity: normalized.primaryActivity,
+        category: normalized.category,
+        secondaryActivity: normalized.secondaryActivity,
+        subject: normalized.subject,
+        summary: normalized.summary,
+        confidence: normalized.confidence,
+        evidence: normalized.evidence,
+        rawModel,
+      });
+      dependencies.samplesRepository.update(sample.id, {
+        analysisStatus: 'success',
+        analysisAttempts: nextAnalysisAttempt,
+        errorMessage: null,
+      });
+      processedSampleIds.push(sample.id);
+    } catch (error) {
+      dependencies.samplesRepository.update(sample.id, {
+        analysisStatus: 'failed',
+        analysisAttempts: nextAnalysisAttempt,
+        errorMessage: getErrorMessage(error),
+      });
+    }
   }
 
   return { processedSampleIds };
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return String(error);
 }

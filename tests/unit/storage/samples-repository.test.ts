@@ -134,4 +134,64 @@ describe('samples repository', () => {
 
     expect(rowCount.count).toBe(1);
   });
+
+  it('lists pending and retry-eligible failed captured samples in capture order', () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const repository = createSamplesRepository(db);
+
+    repository.insertCapturedSample({
+      id: 'sample-pending-1',
+      capturedAt: '2026-03-12T08:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-pending-1.png',
+      imageSha256: 'pending-sha',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T08:00:01.000Z',
+      updatedAt: '2026-03-12T08:00:01.000Z',
+    });
+    repository.insertCapturedSample({
+      id: 'sample-retry-eligible-1',
+      capturedAt: '2026-03-12T08:10:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-retry-eligible-1.png',
+      imageSha256: 'retry-eligible-sha',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T08:10:01.000Z',
+      updatedAt: '2026-03-12T08:10:01.000Z',
+    });
+    repository.update('sample-retry-eligible-1', {
+      analysisStatus: 'failed',
+      analysisAttempts: 2,
+      errorMessage: 'temporary provider error',
+      updatedAt: '2026-03-12T08:10:30.000Z',
+    });
+    repository.insertCapturedSample({
+      id: 'sample-retry-exhausted-1',
+      capturedAt: '2026-03-12T08:20:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-retry-exhausted-1.png',
+      imageSha256: 'retry-exhausted-sha',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T08:20:01.000Z',
+      updatedAt: '2026-03-12T08:20:01.000Z',
+    });
+    repository.update('sample-retry-exhausted-1', {
+      analysisStatus: 'failed',
+      analysisAttempts: 3,
+      errorMessage: 'permanent provider error',
+      updatedAt: '2026-03-12T08:20:30.000Z',
+    });
+    repository.insertSkippedSample({
+      id: 'sample-skipped-1',
+      capturedAt: '2026-03-12T08:30:00.000Z',
+      captureSource: 'scheduler',
+      skipReason: 'paused',
+      createdAt: '2026-03-12T08:30:01.000Z',
+      updatedAt: '2026-03-12T08:30:01.000Z',
+    });
+
+    expect(repository.listPendingCaptured().map((sample) => sample.id)).toEqual([
+      'sample-pending-1',
+      'sample-retry-eligible-1',
+    ]);
+  });
 });
