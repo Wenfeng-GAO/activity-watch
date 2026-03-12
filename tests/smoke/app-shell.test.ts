@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createActivityWatchAppBootstrap } from '../../src/main/index';
+import {
+  createActivityWatchAppBootstrap,
+  createActivityWatchDependencyContainer,
+  type ActivityWatchAppBootstrapDependencies,
+} from '../../src/main/index';
 
 type LifecycleHarness = {
   events: string[];
-  bootstrap: ReturnType<typeof createActivityWatchAppBootstrap>;
+  services: ActivityWatchAppBootstrapDependencies;
 };
 
 function createLifecycleHarness(): LifecycleHarness {
@@ -19,17 +23,34 @@ function createLifecycleHarness(): LifecycleHarness {
 
   return {
     events,
-    bootstrap: createActivityWatchAppBootstrap({
+    services: {
       windows: createLifecycleService('windows'),
       tray: createLifecycleService('tray'),
       backgroundServices: createLifecycleService('background-services'),
-    }),
+    },
   };
 }
 
 describe('app bootstrap contract', () => {
+  it('assembles lifecycle services in a main-process dependency container', () => {
+    const { services } = createLifecycleHarness();
+
+    const container = createActivityWatchDependencyContainer({
+      appName: 'Focus Watch',
+      services,
+    });
+
+    expect(container.appName).toBe('Focus Watch');
+    expect(container.services).toBe(services);
+  });
+
   it('orchestrates tray, window, and background service lifecycle hooks', async () => {
-    const { bootstrap, events } = createLifecycleHarness();
+    const { events, services } = createLifecycleHarness();
+    const bootstrap = createActivityWatchAppBootstrap(
+      createActivityWatchDependencyContainer({
+        services,
+      }),
+    );
 
     const runtime = await bootstrap.ready();
 
