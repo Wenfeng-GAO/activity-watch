@@ -26,6 +26,7 @@ Started: 2026-03-12
 - For per-day artifact tables, keep the logical `day` column unique and leave output fields nullable so pending or failed rows can exist before a file is successfully written.
 - Workflow-table repositories can expose status-specific insert helpers plus one partial-update helper that always refreshes `updated_at`, so later pipeline stories can reuse one persistence surface without repeating default state setup.
 - Activity day-lookup repositories should join back to `samples` and filter on a UTC ISO day range derived from `samples.captured_at`, returning rows ordered by `captured_at` so downstream summary code receives timeline-ready records without re-sorting.
+- For nullable JSON columns in SQLite-backed repositories, keep the public contract typed as `unknown | null`, serialize inside the repository, and let partial updates treat `undefined` as no-op while `null` explicitly clears persisted JSON.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -216,4 +217,14 @@ Started: 2026-03-12
   - Patterns discovered: Daily activity reads are more stable when the repository exposes `capturedAt` from the joined `samples` row instead of forcing later summary code to rejoin tables.
   - Gotchas encountered: Using a closed-open UTC range (`>= startOfDay`, `< startOfNextDay`) on ISO timestamps avoids SQLite date-function timezone ambiguity and keeps the query index-friendly.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 16:33:24 CST] - US-019
+- What was implemented: Added `src/lib/storage/daily-summaries-repository.ts` with typed `create()`, `update()`, and `getByDay()` helpers for `daily_summaries`, including JSON serialization for `raw_model_json`, default persistence for pending rows, and partial updates that distinguish `undefined` from explicit `null` clears.
+- Files changed: `docs/plans/2026-03-12-us-019-daily-summaries-repository.md`, `src/lib/storage/daily-summaries-repository.ts`, `tests/unit/storage/daily-summaries-repository.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/daily-summaries-repository.test.ts` (red: missing `src/lib/storage/daily-summaries-repository` module), `npm test -- --run tests/unit/storage/daily-summaries-repository.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add daily summaries repository`
+- Learnings for future iterations:
+  - Patterns discovered: Summary-row repositories can expose a minimal day lookup helper for verification and later idempotent job orchestration without leaking raw SQL into callers.
+  - Gotchas encountered: `daily_summaries` has no `updated_at`, so generic partial-update helpers from other workflow tables do not apply directly; guard empty updates as no-ops instead of emitting invalid SQL.
+  - Useful context: `find .. -name AGENTS.md -print` still only returns `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
