@@ -5,6 +5,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - When extracting main-process implementation into sibling modules, keep `src/main/index.ts` as the re-export surface and use explicit `.js` relative specifiers so NodeNext typecheck and Vitest imports both keep working.
 - Wrap Electron `app` integrations in small adapter modules that depend on `Pick<App, ...>` and inject them through the bootstrap dependency container, so smoke tests stay Electron-free while unit tests cover the native wiring.
 - Model Electron app events as register/unregister adapters that are owned by bootstrap startup and teardown; this keeps one-time listeners explicit and prevents duplicate runtime wiring when the app is reopened.
+- For native main-process resources like `Tray`, expose them as idempotent bootstrap participants that cache the created instance and clear it on `stop()`, so later refresh/reuse stories can share one owner without duplicating Electron objects.
 - For cross-cutting main-process contracts like runtime state, define the allowed values as `as const` arrays in a dedicated sibling module and export the matching union types plus the arrays through `src/main/index.ts`, so Vitest can verify both runtime metadata and TypeScript narrowing from one shared surface.
 - Put long-lived shared main-process controllers into the dependency container as required fields instead of module-scoped mutable state, so later tray/window/IPC stories can share one runtime store without re-creating ownership rules.
 
@@ -67,4 +68,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Long-lived shared main-process state should be modeled as an injected controller in the dependency container, which keeps bootstrap wiring pure while giving future tray, window, and IPC modules one reusable store contract.
   - Gotchas encountered: Making new cross-cutting dependencies required in `CreateActivityWatchDependencyContainerOptions` surfaces missing wiring immediately in smoke tests, which is safer than silently defaulting them away.
   - Useful context: There is still no nearby project `AGENTS.md`; unrelated archive edits under `scripts/ralph/archive/...` remain unmodified and should stay out of Ralph commits.
+---
+## [2026-03-12 23:22:44 CST] - US-007
+- What was implemented: Added `createElectronTrayParticipant`, a dedicated main-process native tray adapter that creates one Electron `Tray` instance on startup, applies the configured tooltip, destroys it on shutdown, and re-exports the contract from `src/main/index.ts`.
+- Files changed: `src/main/electron-tray.ts`, `src/main/index.ts`, `tests/unit/main/electron-tray.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- tests/unit/main/electron-tray.test.ts`, `npm test -- tests/unit/main/tray.test.ts`, `npm test`, `npm run typecheck`
+- Commit created: `feat: create native tray participant`
+- Learnings for future iterations:
+  - Patterns discovered: Native Electron resources fit the existing bootstrap model well when the adapter owns instance caching via `getTray()` plus idempotent `start()`/`stop()` hooks.
+  - Gotchas encountered: Keep the tray adapter Electron-free at runtime by injecting the `createTray` factory and `icon` dependency; this preserves plain-Node Vitest execution while still modeling the real `new Tray(icon)` boundary.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification is not applicable here, and native tray rendering still needs a later manual Electron/macOS check because current coverage only verifies the adapter contract.
 ---

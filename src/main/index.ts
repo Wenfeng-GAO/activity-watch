@@ -24,6 +24,12 @@ export {
   type ElectronSecondInstanceDependencies,
 } from './second-instance.js';
 export {
+  createElectronTrayParticipant,
+  type ActivityWatchNativeTrayParticipant,
+  type ElectronTrayDependencies,
+  type ElectronTrayInstance,
+} from './electron-tray.js';
+export {
   ACTIVITY_WATCH_MODEL_CONFIG_KEYS,
   ACTIVITY_WATCH_RUNTIME_DEGRADED_REASONS,
   ACTIVITY_WATCH_RUNTIME_PERMISSIONS,
