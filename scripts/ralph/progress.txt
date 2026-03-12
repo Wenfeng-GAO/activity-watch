@@ -51,6 +51,7 @@ Started: 2026-03-12
 - Daily summary jobs should maintain one durable `daily_summaries` row per `day`: create or reset that row to `pending` before orchestration side effects, reuse the existing row ID on reruns, and always write back `success` or `failed` so manual regeneration has stable state to inspect.
 - Preload bridges should expose only narrow typed facades on `globalThis.activityWatch`, keep raw Electron APIs private, and accept injectable `invoke` / `exposeInMainWorld` dependencies so unit tests can mock Electron without a real runtime.
 - Action-oriented preload bridges should grow under `activityWatch.actions`, use dedicated IPC channel constants per command, and keep payloads minimal and typed so later main-process `ipcMain.handle(...)` wiring can reuse one stable contract.
+- Screenshot retention helpers should stay pure over `capturedAt`, `now`, and `retentionDays`, using a strict `>` elapsed-time comparison so files exactly on the retention boundary are kept until the next cleanup run.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -500,5 +501,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Timeline presentation can stay renderer-only and props-driven if the component accepts already-segmented items, which keeps UI stories decoupled from preload wiring until data-fetch stories arrive.
   - Gotchas encountered: Even for simple renderer time labels, using `Date#toLocaleTimeString()` would make server-rendered tests locale-dependent; format from ISO strings explicitly for stable assertions.
+  - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 18:11:07 CST] - US-045
+- What was implemented: Added `src/main/cleanup.ts` with a pure `shouldDeleteScreenshot()` helper that marks screenshots older than the configured retention window for deletion. Added focused cleanup policy tests that lock both sides of the retention boundary without touching disk or SQLite.
+- Files changed: `src/main/cleanup.ts`, `tests/unit/main/cleanup.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/cleanup.test.ts` (red: missing `src/main/cleanup` module), `npm test -- --run tests/unit/main/cleanup.test.ts` (pass), `npm test` (pass, 36 files / 78 tests), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add screenshot cleanup policy`
+- Learnings for future iterations:
+  - Patterns discovered: Cleanup policy logic should stay as a pure time-window helper so the later deletion job can compose it with filesystem and repository side effects instead of embedding date math inline.
+  - Gotchas encountered: Use a strict greater-than comparison for elapsed time; a screenshot exactly `retentionDays` old is still inside the configured window and should not be deleted yet.
   - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
