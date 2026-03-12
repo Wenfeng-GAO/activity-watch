@@ -66,6 +66,22 @@ const MIGRATIONS: readonly Migration[] = [
       `,
     ],
   },
+  {
+    id: '0004_daily_summaries',
+    statements: [
+      `
+        CREATE TABLE daily_summaries (
+          id TEXT PRIMARY KEY,
+          day TEXT NOT NULL UNIQUE,
+          markdown_path TEXT,
+          status TEXT NOT NULL CHECK (status IN ('pending', 'success', 'failed')),
+          generated_at TEXT,
+          input_sample_count INTEGER NOT NULL DEFAULT 0,
+          raw_model_json TEXT
+        )
+      `,
+    ],
+  },
 ];
 
 const CREATE_MIGRATIONS_TABLE_SQL = `

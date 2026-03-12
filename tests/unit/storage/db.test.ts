@@ -102,6 +102,32 @@ describe('openDatabase', () => {
     db.close();
   });
 
+  it('creates the daily_summaries table with summary tracking fields', () => {
+    const db = openDatabase(':memory:');
+
+    const row = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='daily_summaries'")
+      .get() as { name: string } | undefined;
+    const columns = db
+      .prepare('PRAGMA table_info(daily_summaries)')
+      .all() as Array<{ name: string; notnull: 0 | 1 }>;
+
+    expect(row?.name).toBe('daily_summaries');
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'id', notnull: 0 }),
+        expect.objectContaining({ name: 'day', notnull: 1 }),
+        expect.objectContaining({ name: 'markdown_path', notnull: 0 }),
+        expect.objectContaining({ name: 'status', notnull: 1 }),
+        expect.objectContaining({ name: 'generated_at', notnull: 0 }),
+        expect.objectContaining({ name: 'input_sample_count', notnull: 1 }),
+        expect.objectContaining({ name: 'raw_model_json', notnull: 0 }),
+      ]),
+    );
+
+    db.close();
+  });
+
   it('records each applied migration only once when reopening the same file', async () => {
     const tempDir = await mkdtemp(path.join(tmpdir(), 'activity-watch-db-'));
     tempDirs.push(tempDir);
@@ -121,6 +147,7 @@ describe('openDatabase', () => {
         { id: '0001_app_settings', count: 1 },
         { id: '0002_samples', count: 1 },
         { id: '0003_activities', count: 1 },
+        { id: '0004_daily_summaries', count: 1 },
       ]),
     );
 

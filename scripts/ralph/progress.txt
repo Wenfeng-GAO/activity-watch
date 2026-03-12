@@ -22,6 +22,7 @@ Started: 2026-03-12
 - Migration regression tests should assert that known migration IDs are recorded once, not that `aw_migrations` has a fixed total row count; later stories append new migrations and should not break idempotency coverage.
 - For schema stories, prefer asserting key columns with `PRAGMA table_info(<table>)` in addition to table existence so later migrations preserve required nullability and storage-shape contracts.
 - When a table stores normalized model output, capture stable invariants in SQLite `CHECK` constraints early (for example enum categories or numeric confidence ranges) so future repositories can rely on database-level validation instead of duplicating guards everywhere.
+- For per-day artifact tables, keep the logical `day` column unique and leave output fields nullable so pending or failed rows can exist before a file is successfully written.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -172,4 +173,14 @@ Started: 2026-03-12
   - Patterns discovered: For structured analysis data, encode stable normalization rules such as enum categories and numeric bounds directly in the migration so later repositories can treat invalid model output as a storage error instead of reimplementing the same guards.
   - Gotchas encountered: Keep the migration regression test keyed on known IDs with `arrayContaining(...)`; once a new migration lands, older stories should keep passing without pinning the total migration count.
   - Useful context: `find . -name AGENTS.md -print` returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 16:13:50 CST] - US-015
+- What was implemented: Added the `0004_daily_summaries` SQLite migration in `src/lib/storage/migrations.ts` to create the `daily_summaries` table with the approved day, file path, status, generation timestamp, sample-count, and raw-model fields. Extended the storage bootstrap test to verify the table exists, key column nullability is preserved, and the new migration ID is still recorded exactly once on reopen.
+- Files changed: `docs/plans/2026-03-12-us-015-daily-summaries-migration.md`, `src/lib/storage/migrations.ts`, `tests/unit/storage/db.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/db.test.ts` (red: `daily_summaries` table and `0004_daily_summaries` migration missing), `npm test -- --run tests/unit/storage/db.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: `feat: add daily summaries table migration`
+- Learnings for future iterations:
+  - Patterns discovered: Summary-tracking tables can encode one-row-per-day behavior with a unique `day` column while keeping file-output fields nullable to represent `pending` and `failed` states before a successful write.
+  - Gotchas encountered: The v1 design doc lists `daily_summaries` fields but not the status enum, so reuse the existing pipeline lifecycle values `pending`, `success`, and `failed` instead of inventing a story-specific status vocabulary.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
