@@ -39,6 +39,39 @@ describe('openDatabase', () => {
     db.close();
   });
 
+  it('creates the samples table with capture and analysis fields', () => {
+    const db = openDatabase(':memory:');
+
+    const row = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='samples'")
+      .get() as { name: string } | undefined;
+    const columns = db
+      .prepare('PRAGMA table_info(samples)')
+      .all() as Array<{ name: string; notnull: 0 | 1 }>;
+
+    expect(row?.name).toBe('samples');
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'id', notnull: 0 }),
+        expect.objectContaining({ name: 'captured_at', notnull: 1 }),
+        expect.objectContaining({ name: 'image_path', notnull: 0 }),
+        expect.objectContaining({ name: 'image_sha256', notnull: 0 }),
+        expect.objectContaining({ name: 'frontmost_app', notnull: 0 }),
+        expect.objectContaining({ name: 'window_title', notnull: 0 }),
+        expect.objectContaining({ name: 'capture_source', notnull: 1 }),
+        expect.objectContaining({ name: 'status', notnull: 1 }),
+        expect.objectContaining({ name: 'skip_reason', notnull: 0 }),
+        expect.objectContaining({ name: 'analysis_status', notnull: 1 }),
+        expect.objectContaining({ name: 'analysis_attempts', notnull: 1 }),
+        expect.objectContaining({ name: 'error_message', notnull: 0 }),
+        expect.objectContaining({ name: 'created_at', notnull: 1 }),
+        expect.objectContaining({ name: 'updated_at', notnull: 1 }),
+      ]),
+    );
+
+    db.close();
+  });
+
   it('records each applied migration only once when reopening the same file', async () => {
     const tempDir = await mkdtemp(path.join(tmpdir(), 'activity-watch-db-'));
     tempDirs.push(tempDir);
@@ -56,6 +89,7 @@ describe('openDatabase', () => {
       expect.arrayContaining([
         { id: '0000_bootstrap', count: 1 },
         { id: '0001_app_settings', count: 1 },
+        { id: '0002_samples', count: 1 },
       ]),
     );
 

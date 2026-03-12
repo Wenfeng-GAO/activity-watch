@@ -20,6 +20,7 @@ Started: 2026-03-12
 - Node-only helpers that live under shared paths like `src/lib/**` must be explicitly excluded from `tsconfig.json` and included in `tsconfig.node.json`; otherwise filesystem or Electron imports can silently drift into the renderer compiler boundary.
 - Under `moduleResolution: NodeNext`, relative imports inside Node-side TypeScript modules must use the emitted `.js` extension (for example `./migrations.js`) even when the source file on disk is `.ts`.
 - Migration regression tests should assert that known migration IDs are recorded once, not that `aw_migrations` has a fixed total row count; later stories append new migrations and should not break idempotency coverage.
+- For schema stories, prefer asserting key columns with `PRAGMA table_info(<table>)` in addition to table existence so later migrations preserve required nullability and storage-shape contracts.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -149,5 +150,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Keep schema stories additive by appending one migration ID per table and letting `openDatabase()` drive verification through the real bootstrap path.
   - Gotchas encountered: Reopen/idempotency tests should pin per-ID uniqueness rather than the total number of applied migrations, because each new schema story legitimately increases that total.
+  - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
+---
+## [2026-03-12 16:07:54 CST] - US-013
+- What was implemented: Added the `0002_samples` SQLite migration in `src/lib/storage/migrations.ts` to create the `samples` table with the approved capture metadata, capture status, analysis status, attempt counter, and timestamp columns. Extended the storage bootstrap test to verify the table exists, key column nullability is preserved, and the new migration ID is still recorded exactly once on reopen.
+- Files changed: `src/lib/storage/migrations.ts`, `tests/unit/storage/db.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/storage/db.test.ts` (red: `samples` table missing), `npm test -- --run tests/unit/storage/db.test.ts` (red: `PRAGMA table_info` assertions needed `objectContaining` to ignore SQLite metadata columns), `npm test -- --run tests/unit/storage/db.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add samples table migration`
+- Learnings for future iterations:
+  - Patterns discovered: Schema migration stories should assert both table presence and a few key columns via `PRAGMA table_info(...)` so later repository work can rely on nullability and required status fields.
+  - Gotchas encountered: SQLite `PRAGMA table_info` returns extra metadata (`cid`, `type`, `pk`, `dflt_value`), so Vitest expectations should use `expect.objectContaining(...)` when only part of the column contract matters.
   - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
 ---

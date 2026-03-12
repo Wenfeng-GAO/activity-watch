@@ -22,6 +22,29 @@ const MIGRATIONS: readonly Migration[] = [
       `,
     ],
   },
+  {
+    id: '0002_samples',
+    statements: [
+      `
+        CREATE TABLE samples (
+          id TEXT PRIMARY KEY,
+          captured_at TEXT NOT NULL,
+          image_path TEXT,
+          image_sha256 TEXT,
+          frontmost_app TEXT,
+          window_title TEXT,
+          capture_source TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('captured', 'skipped', 'deleted')),
+          skip_reason TEXT,
+          analysis_status TEXT NOT NULL CHECK (analysis_status IN ('pending', 'success', 'failed')),
+          analysis_attempts INTEGER NOT NULL DEFAULT 0,
+          error_message TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `,
+    ],
+  },
 ];
 
 const CREATE_MIGRATIONS_TABLE_SQL = `
