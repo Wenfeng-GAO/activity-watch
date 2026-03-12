@@ -33,6 +33,7 @@ Started: 2026-03-12
 - Keep tray menu definitions as pure typed models with a handler-merging helper that defaults to no-op callbacks; later Electron wiring can map that structure into native menu templates without pulling `MenuItemConstructorOptions` into early business logic tests.
 - Capture guards should stay as pure decision helpers over explicit inputs, returning stable skip reasons and checking active pause windows before frontmost-app exclusions so later orchestration code can branch without re-encoding priority rules.
 - Wrap macOS shell integrations behind tiny async helpers that accept an injectable command runner in tests and throw dedicated typed errors on failure, so unit coverage stays side-effect free while orchestration code still gets a stable diagnostic contract.
+- macOS context collectors should normalize blank `osascript` stdout to `null` and return typed objects, so later window-title and capture-persistence code can share one stable optional-text contract.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -292,5 +293,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Command wrappers for macOS-only integrations are easiest to unit test when the public helper accepts a narrow injected runner while keeping the default implementation on top of `child_process`.
   - Gotchas encountered: Using `screencapture -x <path>` keeps the wrapper silent by default, which avoids unwanted UI noise when later orchestration code takes scheduled screenshots.
+  - Useful context: `find .. -name AGENTS.md -print` still only returns `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 16:56:07 CST] - US-026
+- What was implemented: Added `src/main/context.ts` with a `collectFrontmostAppName()` helper that runs macOS `osascript`, trims the returned app name, and normalizes blank or missing values to `null` inside a typed `{ frontmostApp }` result. Added a focused Vitest suite that locks the command contract and optional-text normalization behavior.
+- Files changed: `src/main/context.ts`, `tests/unit/main/context.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/context.test.ts` (red: missing `src/main/context` module), `npm test -- --run tests/unit/main/context.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add frontmost app collector`
+- Learnings for future iterations:
+  - Patterns discovered: Keep macOS context collection behind an injected `osascript` runner and return normalized typed objects instead of raw stdout strings.
+  - Gotchas encountered: `osascript` output includes trailing newlines, so trimming and collapsing blank text to `null` should happen inside the helper rather than in every caller.
   - Useful context: `find .. -name AGENTS.md -print` still only returns `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
