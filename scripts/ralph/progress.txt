@@ -1,0 +1,11 @@
+# Ralph Progress Log
+Started: 2026-03-12
+---
+
+## Codebase Patterns
+- The project is a macOS menubar app built with Electron and TypeScript, with most orchestration logic in the Electron main process.
+- Local durable state should use SQLite for metadata and the filesystem under the app data directory for screenshots, summaries, and logs.
+- Secrets such as model API keys should go to macOS Keychain rather than SQLite or checked-in config files.
+- The approved design lives in `docs/plans/2026-03-12-activity-watch-design.md` and the original larger implementation breakdown lives in `docs/plans/2026-03-12-activity-watch.md`.
+
+---

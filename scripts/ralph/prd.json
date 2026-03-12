@@ -1,0 +1,426 @@
+{
+  "project": "ActivityWatch",
+  "branchName": "ralph/activity-watch-v1",
+  "description": "将 Activity Watch v1 拆成适合 Ralph 单次迭代执行的可验证故事列表，覆盖脚手架、采集、分析、总结与运维能力。",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Initialize project manifests",
+      "description": "作为开发者，我需要先建立 Electron、Vite、TypeScript 和 React 的基础 package 与配置文件，这样后续故事都可以在统一脚手架上迭代。",
+      "acceptanceCriteria": [
+        "Create `package.json` with Electron, electron-vite, TypeScript, React, and test scripts",
+        "Create `tsconfig.json` and `tsconfig.node.json` for app and tooling code",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Create minimal Electron shell",
+      "description": "作为开发者，我需要最小可运行的主进程、preload 和 renderer 入口，确保仓库已经具备桌面应用骨架。",
+      "acceptanceCriteria": [
+        "Create `src/main/index.ts`, `src/preload/index.ts`, and renderer entry files",
+        "Export `buildAppShellConfig()` returning app name `Activity Watch`",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Add smoke test harness",
+      "description": "作为开发者，我需要先把 Vitest 和最小 smoke test 跑起来，后续每个故事都能基于可执行的测试闭环推进。",
+      "acceptanceCriteria": [
+        "Configure Vitest for TypeScript source and tests",
+        "Add `tests/smoke/app-shell.test.ts` covering `buildAppShellConfig()`",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Add application path helpers",
+      "description": "作为开发者，我需要统一管理数据库、截图、总结和日志目录路径，避免后续模块各自拼路径。",
+      "acceptanceCriteria": [
+        "Create path helpers for app data, screenshots, summaries, and logs",
+        "Add unit test covering generated path structure",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Define default settings model",
+      "description": "作为开发者，我需要固定首版默认配置，例如采样间隔、截图保留时间和日报时间，减少实现时反复猜默认值。",
+      "acceptanceCriteria": [
+        "Create a typed settings model with approved defaults",
+        "Add unit test covering capture interval, retention days, and summary time defaults",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Add file logger",
+      "description": "作为开发者，我需要一个简单稳定的本地日志模块，便于排查后台调度、模型调用和清理任务中的问题。",
+      "acceptanceCriteria": [
+        "Create a logger that appends plain-text entries to the app log file",
+        "Add unit test covering log file creation or append behavior",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Create database bootstrap",
+      "description": "作为开发者，我需要先打通 SQLite 打开与迁移入口，这样后面新增表和仓储都能建立在同一条链路上。",
+      "acceptanceCriteria": [
+        "Create a database open function that runs migrations on startup",
+        "Create the `app_settings` table in the first migration set",
+        "Add migration test using in-memory SQLite",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Add samples repository",
+      "description": "作为开发者，我需要先落地 `samples` 表和基础读写接口，承接所有采样与跳过事件。",
+      "acceptanceCriteria": [
+        "Create the `samples` table with capture, skip, and analysis status fields",
+        "Implement insert and update helpers for sample records",
+        "Add repository tests covering captured and skipped sample writes",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Add activities repository",
+      "description": "作为开发者，我需要 `activities` 表和仓储接口，用来保存模型分析后的结构化活动记录。",
+      "acceptanceCriteria": [
+        "Create the `activities` table with category, subject, summary, confidence, and raw model fields",
+        "Implement create and lookup helpers for activity rows",
+        "Add repository tests for activity persistence",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Add daily summaries repository",
+      "description": "作为开发者，我需要 `daily_summaries` 表和对应仓储，为日报生成结果提供持久化入口。",
+      "acceptanceCriteria": [
+        "Create the `daily_summaries` table with day, markdown path, status, and raw model fields",
+        "Implement create and update helpers for summary rows",
+        "Add repository tests for summary persistence",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Add scheduler timing helpers",
+      "description": "作为开发者，我需要先把下一次采样时间和基本调度状态计算清楚，后续 tray 和任务编排才能依赖稳定的时间逻辑。",
+      "acceptanceCriteria": [
+        "Implement next-capture time calculation from a given timestamp and interval",
+        "Add unit test for 10-minute scheduling behavior",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Create tray menu skeleton",
+      "description": "作为开发者，我需要一个最小菜单栏结构，先把状态展示和手动动作挂出来，再逐步接入真实逻辑。",
+      "acceptanceCriteria": [
+        "Create tray menu entries for status, capture now, generate summary now, pause, resume, settings, and quit",
+        "Wire manual actions to placeholder handlers without crashing",
+        "Typecheck passes"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Implement capture skip guard",
+      "description": "作为开发者，我需要先处理暂停状态和排除应用命中逻辑，避免敏感场景下发生不必要的截图。",
+      "acceptanceCriteria": [
+        "Implement skip decision logic for pause-until timestamps",
+        "Implement skip decision logic for excluded frontmost apps",
+        "Add unit tests for paused and excluded-app outcomes",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Add screenshot command wrapper",
+      "description": "作为开发者，我需要一个独立的 macOS 截图命令封装和文件命名规则，保证采样流程可以稳定保存原始图片。",
+      "acceptanceCriteria": [
+        "Create screenshot filename and directory helpers based on capture timestamp",
+        "Implement a macOS screenshot command wrapper returning the saved file path",
+        "Add unit tests for path and filename generation",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Collect frontmost context",
+      "description": "作为开发者，我需要补充前台应用名和窗口标题采集，给后续多模态分析提供更强的上下文信号。",
+      "acceptanceCriteria": [
+        "Implement frontmost app collection with a typed return shape",
+        "Implement best-effort window title collection that can safely return empty values",
+        "Add unit tests for normalization or fallback behavior",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Persist capture pipeline results",
+      "description": "作为开发者，我需要把截图结果、跳过原因和上下文写进 `samples`，让采样链路形成闭环。",
+      "acceptanceCriteria": [
+        "Write captured samples with screenshot path and collected context",
+        "Write skipped samples with skip reason and no screenshot path",
+        "Add integration-style test covering one captured sample and one skipped sample",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Validate analysis schema",
+      "description": "作为开发者，我需要先把模型返回 JSON 的 schema 固定下来，避免后面把脏数据直接写进活动记录。",
+      "acceptanceCriteria": [
+        "Create Zod schema for primary activity, category, summary, subject, confidence, and evidence",
+        "Reject categories outside the approved enum set",
+        "Add unit tests for valid and invalid payloads",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Create vision provider client",
+      "description": "作为开发者，我需要一个独立的云端视觉模型客户端，屏蔽具体供应商的请求格式，避免分析逻辑直接耦合到 SDK。",
+      "acceptanceCriteria": [
+        "Create a provider interface for screenshot analysis requests",
+        "Implement one OpenAI-compatible client using screenshot plus context input",
+        "Add tests for request payload construction or provider mapping",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "Add analysis queue and retry flow",
+      "description": "作为开发者，我需要把待分析 sample 的处理、失败重试和 activity 落库串起来，形成稳定的后台分析队列。",
+      "acceptanceCriteria": [
+        "Process pending samples through the provider and schema validator",
+        "Create activity rows on success and update sample analysis status",
+        "Retry failed analyses up to 3 times with recorded attempt counts",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-020",
+      "title": "Aggregate daily activity segments",
+      "description": "作为开发者，我需要把相邻且主题一致的活动片段合并成时间段，并统计分类时长，为日报生成准备结构化输入。",
+      "acceptanceCriteria": [
+        "Merge consecutive records with the same category and subject into one timeline segment",
+        "Compute per-category duration totals using 10-minute sample units",
+        "Add unit tests for segment merging and duration totals",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-021",
+      "title": "Render Markdown daily summary",
+      "description": "作为开发者，我需要先把程序聚合结果渲染成稳定的 Markdown 格式，这样即使后续文本模型未接入，也能输出可读日报。",
+      "acceptanceCriteria": [
+        "Render overview, timeline, category totals, and follow-up sections to Markdown",
+        "Add unit test verifying the expected Markdown sections and key fields",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-022",
+      "title": "Create summary generation job",
+      "description": "作为开发者，我需要把日报聚合、落盘和 summary 记录更新串成一个可手动和定时触发的任务。",
+      "acceptanceCriteria": [
+        "Generate one Markdown file per day under the summaries directory",
+        "Update the `daily_summaries` table with file path and status",
+        "Add test covering successful summary generation flow",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Add preload action bridge",
+      "description": "作为开发者，我需要用 preload 暴露状态读取、设置读写和手动动作接口，让 renderer 不直接依赖 Node 能力。",
+      "acceptanceCriteria": [
+        "Expose typed preload APIs for status, settings, capture-now, and generate-summary actions",
+        "Prevent direct renderer access to raw Node modules",
+        "Typecheck passes"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-024",
+      "title": "Build status page",
+      "description": "作为用户，我需要在应用内看到当前运行状态、今日采样数和已分析数，这样能快速判断后台任务是否正常工作。",
+      "acceptanceCriteria": [
+        "Create a status page that shows current state, sample count, and analyzed count",
+        "Add renderer test covering the displayed counters",
+        "Typecheck passes",
+        "Tests pass",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-025",
+      "title": "Build settings page",
+      "description": "作为用户，我需要在设置页调整采样间隔、截图保留时间和日报时间，并保存这些配置供后台任务读取。",
+      "acceptanceCriteria": [
+        "Create a settings page for capture interval, retention days, summary time, and excluded apps",
+        "Wire save action through the preload API to persisted settings",
+        "Typecheck passes",
+        "Tests pass",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "Build recent timeline list",
+      "description": "作为用户，我需要看到最近活动时间线，方便快速核对模型分析结果是否有明显误判。",
+      "acceptanceCriteria": [
+        "Create a timeline component that renders recent activity segments with time range and summary",
+        "Add renderer test for timeline item rendering",
+        "Typecheck passes",
+        "Tests pass",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-027",
+      "title": "Add screenshot cleanup job",
+      "description": "作为开发者，我需要按照保留天数删除过期截图，同时保留结构化记录，避免本地存储无限增长。",
+      "acceptanceCriteria": [
+        "Delete screenshots older than the configured retention window",
+        "Mark sample rows as deleted without removing structured activity history",
+        "Add unit tests for cleanup eligibility and deletion bookkeeping",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-028",
+      "title": "Add notifications and launch settings",
+      "description": "作为用户，我需要基础通知和开机启动配置，确保日报生成和异常状态能被感知，且工具能在日常使用中自动运行。",
+      "acceptanceCriteria": [
+        "Add notification hooks for summary success or critical failures",
+        "Add launch-at-login setting wiring in the main process",
+        "Typecheck passes",
+        "Tests pass"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-029",
+      "title": "Document local workflow",
+      "description": "作为维护者，我需要一份清晰的本地开发与运行文档，包含权限、命令和 Ralph 使用方式，便于后续持续迭代。",
+      "acceptanceCriteria": [
+        "Create `README.md` with setup, permissions, dev commands, and Ralph usage notes",
+        "Add an integration test covering the local sample-to-summary workflow",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 29,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
