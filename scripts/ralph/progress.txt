@@ -42,6 +42,7 @@ Started: 2026-03-12
 - OpenAI-compatible vision clients should inject both `fetch` and `readFile`, convert local screenshot paths into image data URLs inside the provider layer, and return raw assistant text so later queue code owns JSON parsing, validation, and retries.
 - Analysis queue workers should query only `captured` + `pending` samples with non-null screenshot paths, process them sequentially in capture-time order, persist the raw parsed model JSON alongside normalized activity fields, and only then flip the sample to `analysis_status = success`.
 - Analysis retry bookkeeping should increment `analysis_attempts` on every real provider attempt, keep retry-eligible failures in the queue while `analysis_attempts < 3`, and persist the latest error message on the sample row instead of throwing the whole queue.
+- Summary timeline aggregation should sort daily activity records by `captured_at` with `created_at` as a stable tiebreaker, then merge only adjacent records that share the same `category` and `subject` while preserving `sampleCount` and the original activity rows for later totals and rendering.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -392,4 +393,14 @@ Started: 2026-03-12
   - Patterns discovered: Keep retry eligibility in the repository query layer and let the queue worker handle per-sample success/failure persistence, so later backoff logic can evolve without scattering retry filters across callers.
   - Gotchas encountered: If provider or schema failures escape the per-sample loop, one bad sample blocks the rest of the queue; failure paths must be caught and written back onto the sample row instead.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 17:32:04 CST] - US-035
+- What was implemented: Added `src/lib/summary/aggregate.ts` with a pure `aggregateDailyActivities()` helper that sorts daily activity records by capture time and merges adjacent records sharing the same `category` and `subject` into one timeline segment. Added a focused Vitest suite that locks the merged segment shape, including start/end timestamps, sample count, and preserved activity rows.
+- Files changed: `src/lib/summary/aggregate.ts`, `tests/unit/summary/aggregate.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/summary/aggregate.test.ts` (red: missing `src/lib/summary/aggregate` module), `npm test -- --run tests/unit/summary/aggregate.test.ts` (pass), `npm test` (pass, 62 tests), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: merge consecutive activity segments`
+- Learnings for future iterations:
+  - Patterns discovered: Keep summary aggregation pure over repository records so later markdown rendering and summary jobs can reuse the same merged timeline without SQLite or filesystem dependencies.
+  - Gotchas encountered: Merging should apply only to adjacent records after sorting; matching later records across an unrelated segment would distort the visible timeline.
+  - Useful context: `rg --files -g 'AGENTS.md'` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
