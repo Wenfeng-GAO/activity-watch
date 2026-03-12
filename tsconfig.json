@@ -15,5 +15,6 @@
     "src/**/*.tsx",
     "src/**/*.d.ts",
     "tests/typescript/package-manifest-smoke.ts"
-  ]
+  ],
+  "exclude": ["src/main/**/*", "src/preload/**/*"]
 }
