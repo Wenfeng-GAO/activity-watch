@@ -10,6 +10,15 @@ export type ActivityWatchSingleInstanceLock = {
   abort?: ActivityWatchLifecycleHook;
 };
 
+export type ActivityWatchSecondInstanceHandler = {
+  register: (onSecondInstance: ActivityWatchLifecycleHook) => void | Promise<void>;
+  unregister?: ActivityWatchLifecycleHook;
+};
+
+export type ActivityWatchExistingAppSurface = {
+  reveal: ActivityWatchLifecycleHook;
+};
+
 export type ActivityWatchAppBootstrapDependencies = {
   windows: ActivityWatchBootstrapParticipant;
   tray: ActivityWatchBootstrapParticipant;
@@ -20,6 +29,8 @@ export type ActivityWatchAppDependencyContainer = {
   appName: string;
   services: ActivityWatchAppBootstrapDependencies;
   singleInstance?: ActivityWatchSingleInstanceLock;
+  secondInstance?: ActivityWatchSecondInstanceHandler;
+  appSurface?: ActivityWatchExistingAppSurface;
 };
 
 export type ActivityWatchAppRuntime = {
@@ -64,6 +75,13 @@ export function createActivityWatchAppBootstrap(
       await container.services.windows.start();
       await container.services.tray.start();
       await container.services.backgroundServices.start();
+      await container.secondInstance?.register(async () => {
+        if (!runtime) {
+          return;
+        }
+
+        await container.appSurface?.reveal();
+      });
 
       runtime = { appName: container.appName, started: true };
       return runtime;
@@ -73,6 +91,7 @@ export function createActivityWatchAppBootstrap(
         return;
       }
 
+      await container.secondInstance?.unregister?.();
       await container.services.backgroundServices.stop?.();
       await container.services.tray.stop?.();
       await container.services.windows.stop?.();

@@ -12,10 +12,19 @@ type LifecycleHarness = {
     acquire(): boolean;
     abort(): Promise<void>;
   };
+  secondInstance: {
+    register(handler: () => void | Promise<void>): void;
+    unregister(): Promise<void>;
+    trigger(): Promise<void>;
+  };
+  appSurface: {
+    reveal(): Promise<void>;
+  };
 };
 
 function createLifecycleHarness(lockGranted = true): LifecycleHarness {
   const events: string[] = [];
+  let secondInstanceHandler: (() => void | Promise<void>) | undefined;
   const createLifecycleService = (name: string) => ({
     async start() {
       events.push(`start:${name}`);
@@ -41,6 +50,25 @@ function createLifecycleHarness(lockGranted = true): LifecycleHarness {
         events.push('lock:abort');
       },
     },
+    secondInstance: {
+      register(handler) {
+        events.push('second-instance:register');
+        secondInstanceHandler = handler;
+      },
+      async unregister() {
+        events.push('second-instance:unregister');
+        secondInstanceHandler = undefined;
+      },
+      async trigger() {
+        events.push('second-instance:trigger');
+        await secondInstanceHandler?.();
+      },
+    },
+    appSurface: {
+      async reveal() {
+        events.push('surface:reveal');
+      },
+    },
   };
 }
 
@@ -60,11 +88,14 @@ describe('app bootstrap contract', () => {
   });
 
   it('requests a single-instance lock before starting runtime services', async () => {
-    const { events, services, singleInstance } = createLifecycleHarness();
+    const { events, services, singleInstance, secondInstance, appSurface } =
+      createLifecycleHarness();
     const bootstrap = createActivityWatchAppBootstrap(
       createActivityWatchDependencyContainer({
         services,
         singleInstance,
+        secondInstance,
+        appSurface,
       }),
     );
 
@@ -79,6 +110,7 @@ describe('app bootstrap contract', () => {
       'start:windows',
       'start:tray',
       'start:background-services',
+      'second-instance:register',
     ]);
 
     await bootstrap.beforeQuit();
@@ -88,18 +120,49 @@ describe('app bootstrap contract', () => {
       'start:windows',
       'start:tray',
       'start:background-services',
+      'second-instance:register',
+      'second-instance:unregister',
       'stop:background-services',
       'stop:tray',
       'stop:windows',
     ]);
   });
 
-  it('aborts startup cleanly when another instance already holds the lock', async () => {
-    const { events, services, singleInstance } = createLifecycleHarness(false);
+  it('reveals the existing app surface when a second instance is opened', async () => {
+    const { events, services, singleInstance, secondInstance, appSurface } =
+      createLifecycleHarness();
     const bootstrap = createActivityWatchAppBootstrap(
       createActivityWatchDependencyContainer({
         services,
         singleInstance,
+        secondInstance,
+        appSurface,
+      }),
+    );
+
+    await bootstrap.ready();
+    await secondInstance.trigger();
+
+    expect(events).toEqual([
+      'lock:acquire',
+      'start:windows',
+      'start:tray',
+      'start:background-services',
+      'second-instance:register',
+      'second-instance:trigger',
+      'surface:reveal',
+    ]);
+  });
+
+  it('aborts startup cleanly when another instance already holds the lock', async () => {
+    const { events, services, singleInstance, secondInstance, appSurface } =
+      createLifecycleHarness(false);
+    const bootstrap = createActivityWatchAppBootstrap(
+      createActivityWatchDependencyContainer({
+        services,
+        singleInstance,
+        secondInstance,
+        appSurface,
       }),
     );
 

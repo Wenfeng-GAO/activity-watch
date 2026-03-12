@@ -6,7 +6,9 @@ export {
   type ActivityWatchAppRuntime,
   type ActivityWatchAppStartupAborted,
   type ActivityWatchBootstrapParticipant,
+  type ActivityWatchExistingAppSurface,
   type ActivityWatchLifecycleHook,
+  type ActivityWatchSecondInstanceHandler,
   type ActivityWatchSingleInstanceLock,
 } from './bootstrap.js';
 export {
@@ -17,3 +19,7 @@ export {
   createElectronSingleInstanceLock,
   type ElectronSingleInstanceLockDependencies,
 } from './single-instance.js';
+export {
+  createElectronSecondInstanceHandler,
+  type ElectronSecondInstanceDependencies,
+} from './second-instance.js';
