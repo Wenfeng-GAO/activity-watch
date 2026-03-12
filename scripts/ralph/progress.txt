@@ -14,6 +14,7 @@ Started: 2026-03-12
 - When a real Electron entry file lands under `src/main` or `src/preload`, move that subtree into `tsconfig.node.json` and explicitly exclude it from `tsconfig.json` so main/preload code does not silently typecheck under browser-oriented compiler settings.
 - Electron-side config files should stay ESM-safe: resolve absolute entry paths from `import.meta.url` instead of relying on `__dirname`, then point `rollupOptions.input` at future `src/main`, `src/preload`, and `src/renderer` entry files even before those files land.
 - Vitest is now the default test runner; keep Node-oriented bootstrap checks under `tests/**/*.test.ts` with `environment: 'node'`, using direct TS imports for smoke coverage and file-content assertions for scaffold contracts.
+- Renderer page stories can stay in the existing Node-only Vitest setup by keeping pages props-driven and asserting `react-dom/server` output, avoiding a `jsdom` dependency until user interaction really requires DOM events.
 - Filesystem path helpers should stay pure and side-effect free: return normalized directory strings from a caller-provided app-data root, and leave directory creation to later modules that own I/O.
 - Screenshot path helpers should derive per-day directories from the capture timestamp's ISO date and use a colon-safe ISO timestamp filename (for example `2026-03-12T09-15-30.456Z.png`) so later capture and cleanup stories share deterministic disk layout rules.
 - Default settings factories should return fresh copies for mutable fields like arrays so later stories can serialize and mutate settings safely without sharing module-level state.
@@ -467,5 +468,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Manual renderer actions fit best as promise-returning `actions` methods that forward to one IPC channel each, with structured payloads only where a command truly needs parameters such as pause mode.
   - Gotchas encountered: Dynamic `import()` destructuring in Vitest cannot include `type` specifiers; keep runtime imports and type-only imports separate when extending preload tests.
+  - Useful context: `find . -name AGENTS.md -print` still returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 18:00:12 CST] - US-042
+- What was implemented: Added a renderer `StatusPage` component under `src/renderer/pages/` and updated `App` to render it with a minimal default status view model. Added a focused renderer test that verifies the page heading plus the current state, today's sample count, and analyzed count using `react-dom/server` in the existing Node-only Vitest setup.
+- Files changed: `docs/plans/2026-03-12-us-042-status-page.md`, `src/renderer/App.tsx`, `src/renderer/pages/StatusPage.tsx`, `tests/unit/renderer/status-page.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/renderer/status-page.test.ts` (red: missing `src/renderer/pages/StatusPage` module), `npm test -- --run tests/unit/renderer/status-page.test.ts` (failed once: HTML escaping made the original apostrophe-based label assertion too brittle), `npm test -- --run tests/unit/renderer/status-page.test.ts` (pass), `npm test` (failed once: `tests/preload-renderer-entry.test.ts` still expected `Activity Watch` to appear directly in `src/renderer/App.tsx`), `npm test -- --run tests/unit/renderer/status-page.test.ts tests/preload-renderer-entry.test.ts` (pass), `npm test` (pass, 34 files / 73 tests), `npm run typecheck` (pass). Browser verification was not run because the requested `dev-browser` skill / browser tooling is unavailable in this Codex environment; manual browser verification is still required.
+- Commit created: local commit `feat: add status page`
+- Learnings for future iterations:
+  - Patterns discovered: Keep early renderer pages as small props-driven components so UI stories can be tested in the existing Node Vitest environment with server-side rendering instead of adding DOM test infrastructure prematurely.
+  - Gotchas encountered: Some scaffold tests assert file contents directly rather than rendered output, so moving all user-facing strings out of `src/renderer/App.tsx` can break bootstrap coverage unless `App` still carries the top-level app identity.
   - Useful context: `find . -name AGENTS.md -print` still returned no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---

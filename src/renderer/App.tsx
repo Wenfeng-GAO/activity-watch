@@ -1,8 +1,14 @@
+import { StatusPage, type StatusPageProps } from './pages/StatusPage';
+
+const appName = 'Activity Watch';
+
+const defaultStatusPageProps: StatusPageProps = {
+  appName,
+  stateLabel: 'Running',
+  todaySampleCount: 0,
+  todayAnalyzedCount: 0,
+};
+
 export function App() {
-  return (
-    <main>
-      <h1>Activity Watch</h1>
-      <p>Desktop activity tracking is initializing.</p>
-    </main>
-  );
+  return <StatusPage {...defaultStatusPageProps} />;
 }
