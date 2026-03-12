@@ -1,0 +1,31 @@
+import { readFile } from 'node:fs/promises';
+import { describe, expect, it } from 'vitest';
+
+const REQUIRED_SCRIPTS = ['dev', 'build', 'preview', 'typecheck', 'test'];
+const REQUIRED_DEPENDENCIES = ['electron', 'react', 'react-dom'];
+const REQUIRED_DEV_DEPENDENCIES = ['electron-vite', 'typescript', 'vitest'];
+
+describe('package manifest', () => {
+  it('exposes the desktop app toolchain entrypoints', async () => {
+    const manifestText = await readFile(new URL('../package.json', import.meta.url), 'utf8');
+    const manifest = JSON.parse(manifestText) as {
+      scripts?: Record<string, string>;
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+
+    for (const script of REQUIRED_SCRIPTS) {
+      expect(typeof manifest.scripts?.[script]).toBe('string');
+    }
+
+    expect(manifest.scripts?.test).toBe('vitest run');
+
+    for (const dependency of REQUIRED_DEPENDENCIES) {
+      expect(typeof manifest.dependencies?.[dependency]).toBe('string');
+    }
+
+    for (const dependency of REQUIRED_DEV_DEPENDENCIES) {
+      expect(typeof manifest.devDependencies?.[dependency]).toBe('string');
+    }
+  });
+});

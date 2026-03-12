@@ -13,7 +13,7 @@ Started: 2026-03-12
 - Keep TypeScript split between `tsconfig.json` for bundled app code (`moduleResolution: bundler`) and `tsconfig.node.json` for Node/Electron config files (`moduleResolution: NodeNext`); before those Node-side entry files exist, include a tiny smoke file under `tests/typescript/` so `tsc -p tsconfig.node.json` does not fail with an empty project.
 - When a real Electron entry file lands under `src/main` or `src/preload`, move that subtree into `tsconfig.node.json` and explicitly exclude it from `tsconfig.json` so main/preload code does not silently typecheck under browser-oriented compiler settings.
 - Electron-side config files should stay ESM-safe: resolve absolute entry paths from `import.meta.url` instead of relying on `__dirname`, then point `rollupOptions.input` at future `src/main`, `src/preload`, and `src/renderer` entry files even before those files land.
-- Before Vitest and browser-oriented test tooling land, validate early renderer bootstrap with a small Node test that asserts the entry files and root-mount strings exist, then rely on `npm run typecheck` for TSX correctness.
+- Vitest is now the default test runner; keep Node-oriented bootstrap checks under `tests/**/*.test.ts` with `environment: 'node'`, using direct TS imports for smoke coverage and file-content assertions for scaffold contracts.
 
 ---
 ## [2026-03-12 15:10:43 CST] - US-001
@@ -74,4 +74,14 @@ Started: 2026-03-12
   - Patterns discovered: Early renderer stories can stay lightweight by asserting file presence and root mount wiring in a plain Node test instead of introducing full DOM test infrastructure too soon.
   - Gotchas encountered: `src/preload` must live in `tsconfig.node.json`; otherwise preload code silently misses the stricter Node/Electron compiler boundary already established for `src/main`.
   - Useful context: There is still no repo-local `AGENTS.md` under `/Users/hengzhuo/code/tools/activity-watch`, so no nearby agent guidance needed an update in this iteration.
+---
+## [2026-03-12 15:45:34 CST] - US-006
+- What was implemented: Switched the project test runner to Vitest, added a dedicated `vitest.config.ts` with a Node test environment, migrated the existing scaffold contract tests from `.mjs` to `.test.ts`, and added `tests/smoke/app-shell.test.ts` covering `buildAppShellConfig()`.
+- Files changed: `package.json`, `tsconfig.node.json`, `vitest.config.ts`, `tests/package-manifest.test.ts`, `tests/electron-vite-config.test.ts`, `tests/preload-renderer-entry.test.ts`, `tests/typescript-config.test.ts`, `tests/vitest-config.test.ts`, `tests/smoke/app-shell.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `node --test tests/vitest-bootstrap.test.mjs` (red: `package.json` still used `node --test` and Vitest files were missing), `npx vitest run tests/smoke/app-shell.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: `chore: add vitest smoke harness`
+- Learnings for future iterations:
+  - Patterns discovered: Keep bootstrap and contract tests in Vitest under `tests/**/*.test.ts`, and prefer `environment: 'node'` until renderer stories actually need a DOM harness.
+  - Gotchas encountered: `vitest.config.ts` should be included in `tsconfig.node.json`; otherwise project-level typecheck skips the test-runner config even though `npm test` relies on it.
+  - Useful context: The legacy `.mjs` Node tests were fully replaced, so future stories should extend the Vitest suite instead of reintroducing `node --test` as the default path.
 ---
