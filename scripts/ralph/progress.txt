@@ -14,6 +14,7 @@ Started: 2026-03-12
 - When a real Electron entry file lands under `src/main` or `src/preload`, move that subtree into `tsconfig.node.json` and explicitly exclude it from `tsconfig.json` so main/preload code does not silently typecheck under browser-oriented compiler settings.
 - Electron-side config files should stay ESM-safe: resolve absolute entry paths from `import.meta.url` instead of relying on `__dirname`, then point `rollupOptions.input` at future `src/main`, `src/preload`, and `src/renderer` entry files even before those files land.
 - Vitest is now the default test runner; keep Node-oriented bootstrap checks under `tests/**/*.test.ts` with `environment: 'node'`, using direct TS imports for smoke coverage and file-content assertions for scaffold contracts.
+- Documentation stories can stay verifiable with lightweight Vitest file-content tests that assert required commands or sections, so README wording can evolve without losing acceptance coverage.
 - Renderer page stories can stay in the existing Node-only Vitest setup by keeping pages props-driven and asserting `react-dom/server` output, avoiding a `jsdom` dependency until user interaction really requires DOM events.
 - Renderer settings flows should keep preload-facing load/save adapters as pure helpers that translate between typed domain settings and string form state, so API wiring stays unit-testable without jsdom while React components remain presentation-focused.
 - Renderer timeline views should derive deterministic UTC `HH:MM-HH:MM` labels from ISO timestamps inside pure components, keeping server-rendered tests stable without locale-sensitive browser APIs.
@@ -544,5 +545,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Main-process OS integrations can stay testable when the Electron `app` dependency is reduced to a tiny injected surface like `setLoginItemSettings()`, while persistence remains in the existing repository layer.
   - Gotchas encountered: The shared settings form was string-only before this story; adding a boolean toggle requires widening the form-state contract and using `checked` / `event.target.checked` in the renderer instead of forcing booleans through string fields.
+  - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
+---
+## [2026-03-12 19:29:51 CST] - US-049
+- What was implemented: Added a root `README.md` that documents local setup, npm development commands, macOS permissions, the planned model-configuration contract, and how to run Ralph from `scripts/ralph/ralph.sh`. Added a focused Vitest contract test that locks those README requirements without pinning the exact prose.
+- Files changed: `README.md`, `tests/readme.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/readme.test.ts` (red: missing `README.md`), `npm test -- --run tests/readme.test.ts` (pass), `npm test` (pass, 39 files / 85 tests), `npm run typecheck` (pass)
+- Commit created: local commit message `docs: add local setup readme`
+- Learnings for future iterations:
+  - Patterns discovered: Documentation stories can still follow TDD by asserting required README sections and commands through a lightweight file-content test instead of snapshotting the whole document.
+  - Gotchas encountered: Keep repository links in README files relative rather than absolute filesystem paths so the same document works in the local checkout and in code hosting UIs.
   - Useful context: `find .. -name AGENTS.md -print` still only returned `../ralph-codex/AGENTS.md`, so there was no project-local `AGENTS.md` to update in this iteration.
 ---
