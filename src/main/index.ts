@@ -81,7 +81,10 @@ export {
 } from './settings-window.js';
 export {
   createOnboardingWindowFactory,
+  createReusableOnboardingWindowController,
   type ActivityWatchOnboardingWindow,
   type ActivityWatchOnboardingWindowFactory,
+  type ActivityWatchOnboardingWindowReuseController,
+  type OnboardingWindowReuseControllerDependencies,
   type OnboardingWindowFactoryDependencies,
 } from './onboarding-window.js';

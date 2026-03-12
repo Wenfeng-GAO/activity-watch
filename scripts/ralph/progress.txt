@@ -145,3 +145,13 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Gotchas encountered: Onboarding can reuse the same secure BrowserWindow defaults as settings, so future changes to window hardening should be applied consistently across both modules rather than reintroduced ad hoc.
   - Useful context: There is still no nearby project `AGENTS.md`; browser tooling was not available in this environment, so live Electron/macOS verification of the onboarding window is still required later even though Vitest and typecheck passed.
 ---
+## [2026-03-12 23:47:42 CST] - US-014
+- What was implemented: Added `createReusableOnboardingWindowController`, a dedicated reuse/focus layer for onboarding windows that caches one window instance, reuses it on repeated opens, reuses the in-flight creation promise during concurrent opens, reveals it with `show()` and `focus()`, and clears the cache after `closed`.
+- Files changed: `src/main/index.ts`, `src/main/onboarding-window.ts`, `tests/unit/main/onboarding-window.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/onboarding-window.test.ts` (red), `npm test -- --run tests/unit/main/onboarding-window.test.ts` (green), `npm test -- --run tests/unit/main/onboarding-window.test.ts tests/unit/main/settings-window.test.ts`, `npm run typecheck`, `npm test`
+- Commit created: `feat: reuse onboarding window`
+- Learnings for future iterations:
+  - Patterns discovered: Reuse each BrowserWindow surface with a thin controller that wraps its factory, caches both the live window and any pending creation promise, and centralizes reveal behavior in a local helper.
+  - Gotchas encountered: Even for onboarding, duplicate opens can race before the first `createWindow()` resolves, so concurrent-open coverage is needed in addition to simple reopen-after-close coverage.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser tooling was not available here, so live Electron/macOS verification of actual onboarding window reuse and focus is still required later even though Vitest and typecheck passed.
+---
