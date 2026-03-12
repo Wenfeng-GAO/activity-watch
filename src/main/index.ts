@@ -23,3 +23,20 @@ export {
   createElectronSecondInstanceHandler,
   type ElectronSecondInstanceDependencies,
 } from './second-instance.js';
+export {
+  ACTIVITY_WATCH_MODEL_CONFIG_KEYS,
+  ACTIVITY_WATCH_RUNTIME_DEGRADED_REASONS,
+  ACTIVITY_WATCH_RUNTIME_PERMISSIONS,
+  ACTIVITY_WATCH_RUNTIME_STATE_KINDS,
+  type ActivityWatchDegradedState,
+  type ActivityWatchModelConfigKey,
+  type ActivityWatchNeedsModelConfigState,
+  type ActivityWatchNeedsPermissionState,
+  type ActivityWatchOnboardingState,
+  type ActivityWatchPausedState,
+  type ActivityWatchRunningState,
+  type ActivityWatchRuntimeDegradedReason,
+  type ActivityWatchRuntimePermission,
+  type ActivityWatchRuntimeState,
+  type ActivityWatchRuntimeStateKind,
+} from './runtime-state.js';
