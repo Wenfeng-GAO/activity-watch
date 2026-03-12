@@ -28,6 +28,7 @@ Started: 2026-03-12
 - Activity day-lookup repositories should join back to `samples` and filter on a UTC ISO day range derived from `samples.captured_at`, returning rows ordered by `captured_at` so downstream summary code receives timeline-ready records without re-sorting.
 - For nullable JSON columns in SQLite-backed repositories, keep the public contract typed as `unknown | null`, serialize inside the repository, and let partial updates treat `undefined` as no-op while `null` explicitly clears persisted JSON.
 - Scheduler timing helpers should stay as pure `Date`-in/`Date`-out functions so capture cadence rules can be unit tested without timers or Electron lifecycle setup.
+- Pause expiration helpers should also stay as pure `Date`-in/`Date`-out functions; compute "until end of day" against the runtime's local calendar boundary so tray actions and pause guards share one consistent contract.
 - Keep tray menu definitions as pure typed models with a handler-merging helper that defaults to no-op callbacks; later Electron wiring can map that structure into native menu templates without pulling `MenuItemConstructorOptions` into early business logic tests.
 
 ---
@@ -248,5 +249,15 @@ Started: 2026-03-12
 - Learnings for future iterations:
   - Patterns discovered: Keep tray menu structure separate from Electron runtime types so later lifecycle stories can map the typed model into native menus without weakening unit-test coverage.
   - Gotchas encountered: Default no-op handlers are enough to satisfy early menu-shell stories, but keeping the handler merge helper exported makes later tray wiring and focused action tests straightforward.
+  - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
+---
+## [2026-03-12 16:42:43 CST] - US-022
+- What was implemented: Added `src/main/pause.ts` with pure helpers to compute pause expiration timestamps for 30 minutes, 1 hour, and the end of the current local day. Added a focused Vitest unit test that locks those expiration calculations and verifies the end-of-day helper returns a new `Date`.
+- Files changed: `src/main/pause.ts`, `tests/unit/main/pause.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/pause.test.ts` (red: missing `src/main/pause` module), `npm test -- --run tests/unit/main/pause.test.ts` (pass), `npm test` (pass), `npm run typecheck` (pass)
+- Commit created: planned local commit message `feat: add pause state helpers`
+- Learnings for future iterations:
+  - Patterns discovered: Pause expiration math belongs in tiny pure helpers so tray actions and capture guards can share one source of truth without pulling in menu state or timers.
+  - Gotchas encountered: Use `setHours(23, 59, 59, 999)` on a cloned `Date` for the end-of-day case, otherwise callers can accidentally mutate the original timestamp or drift off the local calendar boundary.
   - Useful context: `find . -name AGENTS.md -print` still returns no project-local `AGENTS.md`, so there was no nearby agent file to update in this iteration.
 ---
