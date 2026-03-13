@@ -10,6 +10,7 @@ describe('settings IPC wiring', () => {
       screenshotRetentionDays: 7,
       summaryGenerateTime: '21:30',
       excludedApps: ['Slack'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: false,
     };
     const nextSettings = {

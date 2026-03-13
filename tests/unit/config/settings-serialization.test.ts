@@ -14,6 +14,7 @@ describe('app settings serialization helpers', () => {
         screenshotRetentionDays: 30,
         summaryGenerateTime: '08:45',
         excludedApps: ['Slack', 'Calendar'],
+        modelProvider: 'openai-compatible',
         launchAtLogin: true,
       }),
     ).toEqual({
@@ -21,6 +22,7 @@ describe('app settings serialization helpers', () => {
       screenshotRetentionDays: '30',
       summaryGenerateTime: '08:45',
       excludedApps: '["Slack","Calendar"]',
+      modelProvider: 'openai-compatible',
       launchAtLogin: 'true',
     });
   });
@@ -32,6 +34,7 @@ describe('app settings serialization helpers', () => {
         screenshotRetentionDays: '14',
         summaryGenerateTime: '20:05',
         excludedApps: '["Linear","Slack"]',
+        modelProvider: 'openai-compatible',
         launchAtLogin: 'true',
       }),
     ).toEqual({
@@ -39,6 +42,7 @@ describe('app settings serialization helpers', () => {
       screenshotRetentionDays: 14,
       summaryGenerateTime: '20:05',
       excludedApps: ['Linear', 'Slack'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     });
   });

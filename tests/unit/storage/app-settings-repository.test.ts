@@ -33,6 +33,7 @@ describe('app settings repository', () => {
       screenshotRetentionDays: 30,
       summaryGenerateTime: '08:45',
       excludedApps: ['Slack', 'Calendar'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     });
 
@@ -41,6 +42,7 @@ describe('app settings repository', () => {
       screenshotRetentionDays: 30,
       summaryGenerateTime: '08:45',
       excludedApps: ['Slack', 'Calendar'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     });
 
@@ -52,6 +54,7 @@ describe('app settings repository', () => {
       { key: 'captureIntervalMinutes', value: '5' },
       { key: 'excludedApps', value: '["Slack","Calendar"]' },
       { key: 'launchAtLogin', value: 'true' },
+      { key: 'modelProvider', value: 'openai-compatible' },
       { key: 'screenshotRetentionDays', value: '30' },
       { key: 'summaryGenerateTime', value: '08:45' },
     ]);
@@ -68,6 +71,7 @@ describe('app settings repository', () => {
       screenshotRetentionDays: 7,
       summaryGenerateTime: '21:30',
       excludedApps: [],
+      modelProvider: 'openai-compatible',
       launchAtLogin: false,
     });
     repository.set({
@@ -75,6 +79,7 @@ describe('app settings repository', () => {
       screenshotRetentionDays: 14,
       summaryGenerateTime: '19:15',
       excludedApps: ['Terminal'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     });
 
@@ -83,6 +88,7 @@ describe('app settings repository', () => {
       screenshotRetentionDays: 14,
       summaryGenerateTime: '19:15',
       excludedApps: ['Terminal'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     });
 
@@ -90,6 +96,6 @@ describe('app settings repository', () => {
       .prepare('SELECT COUNT(*) AS count FROM app_settings')
       .get() as { count: number };
 
-    expect(rowCount.count).toBe(5);
+    expect(rowCount.count).toBe(6);
   });
 });

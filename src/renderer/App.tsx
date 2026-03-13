@@ -30,6 +30,7 @@ export function toSettingsFormState(settings: AppSettings): SettingsFormState {
     screenshotRetentionDays: String(settings.screenshotRetentionDays),
     summaryGenerateTime: settings.summaryGenerateTime,
     excludedApps: settings.excludedApps.join('\n'),
+    modelProvider: settings.modelProvider,
     launchAtLogin: settings.launchAtLogin,
   };
 }
@@ -49,6 +50,10 @@ export function toAppSettings(formState: SettingsFormState): AppSettings {
     summaryGenerateTime:
       formState.summaryGenerateTime || defaults.summaryGenerateTime,
     excludedApps: parseExcludedApps(formState.excludedApps),
+    modelProvider: parseModelProviderField(
+      formState.modelProvider,
+      defaults.modelProvider,
+    ),
     launchAtLogin: formState.launchAtLogin,
   };
 }
@@ -163,4 +168,11 @@ function parseExcludedApps(value: string): string[] {
     .split(/\r?\n/u)
     .map((app) => app.trim())
     .filter((app) => app.length > 0);
+}
+
+function parseModelProviderField(
+  value: string,
+  fallback: AppSettings['modelProvider'],
+): AppSettings['modelProvider'] {
+  return value === 'openai-compatible' ? value : fallback;
 }

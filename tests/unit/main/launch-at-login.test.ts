@@ -9,6 +9,7 @@ describe('launch at login wiring', () => {
       screenshotRetentionDays: 7,
       summaryGenerateTime: '21:30',
       excludedApps: [],
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     };
     const settingsRepository = {
@@ -35,6 +36,7 @@ describe('launch at login wiring', () => {
       screenshotRetentionDays: 7,
       summaryGenerateTime: '21:30',
       excludedApps: ['Slack'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: false,
     };
     const settingsRepository = {

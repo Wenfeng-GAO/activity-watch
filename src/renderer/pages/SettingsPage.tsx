@@ -5,6 +5,7 @@ export type SettingsFormState = {
   screenshotRetentionDays: string;
   summaryGenerateTime: string;
   excludedApps: string;
+  modelProvider: string;
   launchAtLogin: boolean;
 };
 

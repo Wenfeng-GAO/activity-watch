@@ -1,8 +1,13 @@
+export const APP_MODEL_PROVIDERS = ['openai-compatible'] as const;
+
+export type AppModelProvider = (typeof APP_MODEL_PROVIDERS)[number];
+
 export type AppSettings = {
   captureIntervalMinutes: number;
   screenshotRetentionDays: number;
   summaryGenerateTime: string;
   excludedApps: string[];
+  modelProvider: AppModelProvider;
   launchAtLogin: boolean;
 };
 
@@ -15,6 +20,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   screenshotRetentionDays: 7,
   summaryGenerateTime: '21:30',
   excludedApps: [],
+  modelProvider: 'openai-compatible',
   launchAtLogin: false,
 };
 
@@ -33,6 +39,7 @@ export function serializeAppSettings(
     screenshotRetentionDays: String(settings.screenshotRetentionDays),
     summaryGenerateTime: settings.summaryGenerateTime,
     excludedApps: JSON.stringify(settings.excludedApps),
+    modelProvider: settings.modelProvider,
     launchAtLogin: String(settings.launchAtLogin),
   };
 }
@@ -56,6 +63,10 @@ export function deserializeAppSettings(
     excludedApps: parseStringArraySetting(
       settings.excludedApps,
       defaults.excludedApps,
+    ),
+    modelProvider: parseModelProviderSetting(
+      settings.modelProvider,
+      defaults.modelProvider,
     ),
     launchAtLogin: parseBooleanSetting(
       settings.launchAtLogin,
@@ -114,4 +125,17 @@ function parseStringArraySetting(
   }
 
   return [...fallback];
+}
+
+function parseModelProviderSetting(
+  value: string | undefined,
+  fallback: AppModelProvider,
+): AppModelProvider {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  return APP_MODEL_PROVIDERS.includes(value as AppModelProvider)
+    ? (value as AppModelProvider)
+    : fallback;
 }

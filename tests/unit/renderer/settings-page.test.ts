@@ -20,6 +20,7 @@ describe('settings page', () => {
       screenshotRetentionDays: '30',
       summaryGenerateTime: '20:45',
       excludedApps: 'Slack\n1Password',
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     };
     const html = renderToStaticMarkup(
@@ -52,6 +53,7 @@ describe('settings page', () => {
       screenshotRetentionDays: 14,
       summaryGenerateTime: '22:15',
       excludedApps: ['Slack', '1Password'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     };
     const savedSettings: AppSettings = {
@@ -59,6 +61,7 @@ describe('settings page', () => {
       screenshotRetentionDays: 60,
       summaryGenerateTime: '19:30',
       excludedApps: ['Calendar', 'Mail'],
+      modelProvider: 'openai-compatible',
       launchAtLogin: false,
     };
     const settingsApi = {
@@ -71,6 +74,7 @@ describe('settings page', () => {
       screenshotRetentionDays: '14',
       summaryGenerateTime: '22:15',
       excludedApps: 'Slack\n1Password',
+      modelProvider: 'openai-compatible',
       launchAtLogin: true,
     });
 
@@ -80,6 +84,7 @@ describe('settings page', () => {
         screenshotRetentionDays: '60',
         summaryGenerateTime: '19:30',
         excludedApps: 'Calendar\n\n Mail ',
+        modelProvider: 'openai-compatible',
         launchAtLogin: false,
       }),
     ).resolves.toEqual({
@@ -87,6 +92,7 @@ describe('settings page', () => {
       screenshotRetentionDays: '60',
       summaryGenerateTime: '19:30',
       excludedApps: 'Calendar\nMail',
+      modelProvider: 'openai-compatible',
       launchAtLogin: false,
     });
 
