@@ -82,6 +82,16 @@ describe('onboarding welcome page', () => {
     const html = renderToStaticMarkup(
       createElement(OnboardingPage, {
         currentStep: 'review',
+        permissionSnapshot: {
+          screenRecording: 'granted',
+          notifications: 'granted',
+        },
+        modelConfig: {
+          modelBaseUrl: 'https://api.openai.com/v1',
+          visionModel: 'gpt-4.1-mini',
+          summaryModel: 'o4-mini',
+          modelApiKey: 'sk-live-123',
+        },
         reviewSettings: {
           captureIntervalMinutes: 10,
           summaryGenerateTime: '21:30',
@@ -105,6 +115,31 @@ describe('onboarding welcome page', () => {
     expect(html).toContain('Off');
     expect(html).toContain('Back');
     expect(html).toContain('Complete setup');
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it('disables onboarding completion on the review step until readiness requirements are met', () => {
+    const html = renderToStaticMarkup(
+      createElement(OnboardingPage, {
+        currentStep: 'review',
+        permissionSnapshot: {
+          screenRecording: 'not-determined',
+          notifications: 'denied',
+        },
+        modelConfig: {
+          modelBaseUrl: '',
+          visionModel: 'gpt-4.1-mini',
+          summaryModel: '',
+          modelApiKey: '',
+        },
+      }),
+    );
+
+    expect(html).toContain('Complete the remaining onboarding requirements before finishing setup.');
+    expect(html).toContain('Permissions needed: Screen Recording, Notifications');
+    expect(html).toContain('Model setup needed: Base URL, Summary Model, API Key');
+    expect(html).toContain('Complete setup');
+    expect(html).toContain('disabled=""');
   });
 
   it('loads onboarding permissions through the preload onboarding facade', async () => {

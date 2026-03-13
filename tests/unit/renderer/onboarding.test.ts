@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createDefaultOnboardingStep,
+  getOnboardingCompletionReadiness,
   getNextOnboardingStep,
   getPreviousOnboardingStep,
   reduceOnboardingStep,
@@ -30,5 +31,47 @@ describe('renderer onboarding navigation', () => {
     expect(reduceOnboardingStep('permissions', { type: 'go-to', step: 'review' })).toBe(
       'review',
     );
+  });
+
+  it('blocks onboarding completion until permissions and model config are ready', () => {
+    expect(
+      getOnboardingCompletionReadiness(
+        {
+          screenRecording: 'granted',
+          notifications: 'denied',
+        },
+        {
+          modelBaseUrl: '',
+          visionModel: 'gpt-4.1-mini',
+          summaryModel: '',
+          modelApiKey: '',
+        },
+      ),
+    ).toEqual({
+      status: 'blocked',
+      missingPermissions: ['notifications'],
+      missingModelFields: ['modelBaseUrl', 'summaryModel', 'modelApiKey'],
+    });
+  });
+
+  it('marks onboarding completion as ready once permissions and model config are satisfied', () => {
+    expect(
+      getOnboardingCompletionReadiness(
+        {
+          screenRecording: 'granted',
+          notifications: 'granted',
+        },
+        {
+          modelBaseUrl: 'https://api.openai.com/v1',
+          visionModel: 'gpt-4.1-mini',
+          summaryModel: 'o4-mini',
+          modelApiKey: 'sk-live-123',
+        },
+      ),
+    ).toEqual({
+      status: 'ready',
+      missingPermissions: [],
+      missingModelFields: [],
+    });
   });
 });

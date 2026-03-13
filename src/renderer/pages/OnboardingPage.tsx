@@ -9,6 +9,7 @@ import {
 import {
   createDefaultOnboardingModelConfig,
   createDefaultOnboardingReviewSettings,
+  getOnboardingCompletionReadiness,
   getOnboardingModelValidation,
 } from '../onboarding.js';
 
@@ -257,6 +258,11 @@ function renderOnboardingStep(
       );
     }
     case 'review':
+      const completionReadiness = getOnboardingCompletionReadiness(
+        permissionSnapshot,
+        modelConfig,
+      );
+
       return (
         <section aria-label={ONBOARDING_STEP_LABELS[currentStep]}>
           <h2>{ONBOARDING_STEP_LABELS[currentStep]}</h2>
@@ -265,6 +271,30 @@ function renderOnboardingStep(
             summaries, and startup behavior. You can adjust them later in
             Settings.
           </p>
+          {completionReadiness.status === 'blocked' ? (
+            <div>
+              <p>
+                Complete the remaining onboarding requirements before finishing
+                setup.
+              </p>
+              {completionReadiness.missingPermissions.length > 0 ? (
+                <p>
+                  Permissions needed:{' '}
+                  {completionReadiness.missingPermissions
+                    .map(formatPermissionLabel)
+                    .join(', ')}
+                </p>
+              ) : null}
+              {completionReadiness.missingModelFields.length > 0 ? (
+                <p>
+                  Model setup needed:{' '}
+                  {completionReadiness.missingModelFields
+                    .map(formatModelFieldLabel)
+                    .join(', ')}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <dl>
             <div>
               <dt>Capture interval</dt>
@@ -290,7 +320,11 @@ function renderOnboardingStep(
           <button type="button" onClick={onPreviousStep}>
             Back
           </button>
-          <button type="button" onClick={onComplete}>
+          <button
+            type="button"
+            onClick={onComplete}
+            disabled={completionReadiness.status === 'blocked'}
+          >
             Complete setup
           </button>
         </section>
@@ -309,4 +343,28 @@ function getValidationMessage(
 
 function formatExcludedApps(excludedApps: string[]) {
   return excludedApps.length > 0 ? excludedApps.join(', ') : 'None';
+}
+
+function formatPermissionLabel(
+  permission: keyof ActivityWatchPermissionSnapshot,
+) {
+  switch (permission) {
+    case 'screenRecording':
+      return 'Screen Recording';
+    case 'notifications':
+      return 'Notifications';
+  }
+}
+
+function formatModelFieldLabel(field: ActivityWatchOnboardingModelField) {
+  switch (field) {
+    case 'modelBaseUrl':
+      return 'Base URL';
+    case 'visionModel':
+      return 'Vision Model';
+    case 'summaryModel':
+      return 'Summary Model';
+    case 'modelApiKey':
+      return 'API Key';
+  }
 }
