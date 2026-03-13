@@ -5,6 +5,10 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import {
+  runScreenshotCleanup as runScreenshotCleanupFromIndex,
+  shouldDeleteScreenshot as shouldDeleteScreenshotFromIndex,
+} from '../../../src/main/index.js';
 import { openDatabase } from '../../../src/lib/storage/db';
 import { createSamplesRepository } from '../../../src/lib/storage/samples-repository';
 import {
@@ -96,5 +100,10 @@ describe('cleanup policy', () => {
       imagePath: retainedScreenshotPath,
       updatedAt: '2026-03-05T12:00:00.000Z',
     });
+  });
+
+  it('re-exports the cleanup contract from the public main-process surface', () => {
+    expect(shouldDeleteScreenshotFromIndex).toBe(shouldDeleteScreenshot);
+    expect(runScreenshotCleanupFromIndex).toBe(runScreenshotCleanup);
   });
 });

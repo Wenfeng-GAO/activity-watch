@@ -246,6 +246,13 @@ export {
   type OpenSummariesFolderResult,
 } from './open-summaries-folder.js';
 export {
+  runScreenshotCleanup,
+  shouldDeleteScreenshot,
+  type DeleteScreenshotFile,
+  type ScreenshotCleanupDependencies,
+  type ScreenshotCleanupResult,
+} from './cleanup.js';
+export {
   computeNextSummaryAt,
   createScheduledSummaryStarter,
   type ActivityWatchScheduledSummaryWriter,

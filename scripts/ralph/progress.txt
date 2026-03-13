@@ -11,6 +11,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Wire cadence-driven capture as a dedicated scheduler starter that injects its interval seam and composes `runScheduledCaptureWork()` -> `runScheduledCapturePipeline()` -> `persistCaptureResult()`, so timer wiring stays plain-Node testable while scheduled/manual capture keep sharing one pipeline contract.
 - For daily-time background work like summary generation, use a self-rescheduling timeout helper over the shared service contract instead of a 24-hour interval; inject the clock and timeout seam so tests can lock same-day/next-day rollover without depending on real timers or timezone-unsafe ISO formatting.
 - Keep main-process public contracts in `src/main/index.ts`, and lock bootstrap-level behavior with `tests/smoke/*.test.ts` so early stories stay independent from real Electron runtime wiring.
+- When a main-process helper becomes part of an accepted story contract, re-export its runtime functions and types from `src/main/index.ts` and lock that public surface with a focused unit test; this keeps later PRD/story reshuffles from leaving working modules hidden behind private file paths.
 - When extracting main-process implementation into sibling modules, keep `src/main/index.ts` as the re-export surface and use explicit `.js` relative specifiers so NodeNext typecheck and Vitest imports both keep working.
 - Keep capture-decision predicates like excluded-app checks in dedicated pure main-process helpers that normalize their own inputs, then have `capture.ts` compose those helpers; this keeps later scheduler/pipeline stories from re-encoding app-name matching rules inline.
 - Wrap Electron `app` integrations in small adapter modules that depend on `Pick<App, ...>` and inject them through the bootstrap dependency container, so smoke tests stay Electron-free while unit tests cover the native wiring.
@@ -778,5 +779,15 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Learnings for future iterations:
   - Patterns discovered: Shared background workflow services can own secondary observability seams like notifications, logs, and degraded-state recovery so both scheduled and manual callers inherit the same completion contract.
   - Gotchas encountered: Restoring runtime state after a successful retry should only clear the degraded marker that the same workflow previously set; otherwise unrelated paused/onboarding states get overwritten.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI main-process story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 16:33:10 CST] - US-072
+- What was implemented: Re-exposed the existing screenshot cleanup executor contract through `src/main/index.ts` and added a regression test that locks `runScreenshotCleanup()` and `shouldDeleteScreenshot()` on the public main-process surface, so the current PRD story stays aligned with the already-present retention cleanup behavior after story reshuffling.
+- Files changed: `src/main/index.ts`, `tests/unit/main/cleanup.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/unit/main/cleanup.test.ts` (red: cleanup contract was not exported from `src/main/index.ts`), `npm test -- --run tests/unit/main/cleanup.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 75 files / 239 tests)
+- Commit created: `feat: export screenshot cleanup contract`
+- Learnings for future iterations:
+  - Patterns discovered: Once a main-process helper becomes a story-level contract, export it from `src/main/index.ts` and verify the re-export directly so tests and future stories stay on the supported surface.
+  - Gotchas encountered: This workspace already contained the cleanup implementation from earlier pre-reshuffle stories, so the real gap for US-072 was contract visibility and Ralph state synchronization, not new cleanup logic.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI main-process story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---
