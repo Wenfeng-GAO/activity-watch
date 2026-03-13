@@ -161,6 +161,13 @@ export {
   type SampleAnalysisWorkItem,
 } from './analysis-executor.js';
 export {
+  ACTIVITY_WATCH_ANALYSIS_MAX_RETRY_ATTEMPTS,
+  ACTIVITY_WATCH_ANALYSIS_RETRY_BACKOFF_MS,
+  evaluateAnalysisRetryPolicy,
+  type ActivityWatchAnalysisRetryPolicyResult,
+  type EvaluateAnalysisRetryPolicyInput,
+} from './analysis-retry-policy.js';
+export {
   persistAnalyzedActivity,
   type PersistAnalyzedActivityDependencies,
 } from './activity-persistence.js';
