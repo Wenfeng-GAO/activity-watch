@@ -113,6 +113,12 @@ export {
   type KeychainModelApiKeyWriterDependencies,
 } from './keychain-model-api-key.js';
 export {
+  createActivityWatchSettingsService,
+  type ActivityWatchSettingsSaveInput,
+  type ActivityWatchSettingsService,
+  type ActivityWatchSettingsServiceDependencies,
+} from './settings-service.js';
+export {
   createSettingsIpcParticipant,
   type SettingsIpcDependencies,
 } from './settings-ipc.js';

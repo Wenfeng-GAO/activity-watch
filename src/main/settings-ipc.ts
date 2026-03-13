@@ -1,10 +1,9 @@
 import type { App, IpcMainInvokeEvent } from 'electron';
 
 import type { AppSettings } from '../lib/domain/config.js';
-import type { AppSettingsRepository } from '../lib/storage/app-settings-repository.js';
 import { SETTINGS_IPC_CHANNELS } from '../shared/ipc.js';
-import type { ActivityWatchSettingsViewModel } from '../shared/settings.js';
 import type { ActivityWatchBootstrapParticipant } from './bootstrap.js';
+import type { ActivityWatchSettingsService } from './settings-service.js';
 import { syncLaunchAtLoginSetting } from './launch-at-login.js';
 
 type SettingsIpcMain = Pick<
@@ -14,8 +13,7 @@ type SettingsIpcMain = Pick<
 
 export interface SettingsIpcDependencies {
   ipcMain: SettingsIpcMain;
-  settingsRepository: Pick<AppSettingsRepository, 'get' | 'set'>;
-  loadModelApiKeyPresence: () => boolean | Promise<boolean>;
+  settingsService: Pick<ActivityWatchSettingsService, 'load' | 'save'>;
   electronApp: Pick<App, 'setLoginItemSettings'>;
 }
 
@@ -31,24 +29,20 @@ export function createSettingsIpcParticipant(
       }
 
       dependencies.ipcMain.handle(SETTINGS_IPC_CHANNELS.load, async () =>
-        createSettingsViewModel(
-          dependencies.settingsRepository.get(),
-          await dependencies.loadModelApiKeyPresence(),
-        ),
+        dependencies.settingsService.load(),
       );
       dependencies.ipcMain.handle(
         SETTINGS_IPC_CHANNELS.save,
         async (_event: IpcMainInvokeEvent, settings: AppSettings) => {
-          dependencies.settingsRepository.set(settings);
+          const viewModel = await dependencies.settingsService.save({
+            settings,
+          });
           syncLaunchAtLoginSetting(
             dependencies.electronApp,
             settings.launchAtLogin,
           );
 
-          return createSettingsViewModel(
-            settings,
-            await dependencies.loadModelApiKeyPresence(),
-          );
+          return viewModel;
         },
       );
       registered = true;
@@ -62,15 +56,5 @@ export function createSettingsIpcParticipant(
       dependencies.ipcMain.removeHandler(SETTINGS_IPC_CHANNELS.save);
       registered = false;
     },
-  };
-}
-
-function createSettingsViewModel(
-  settings: AppSettings,
-  hasModelApiKey: boolean,
-): ActivityWatchSettingsViewModel {
-  return {
-    settings,
-    hasModelApiKey,
   };
 }

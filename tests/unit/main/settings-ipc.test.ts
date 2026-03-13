@@ -5,7 +5,7 @@ import type { ActivityWatchSettingsViewModel } from '../../../src/shared/setting
 import { createSettingsIpcParticipant } from '../../../src/main/settings-ipc.js';
 
 describe('settings IPC wiring', () => {
-  it('registers load and save handlers that round-trip settings through the repository without exposing secrets', async () => {
+  it('registers load and save handlers that delegate to the settings service without exposing secrets', async () => {
     const storedSettings = {
       captureIntervalMinutes: 10,
       screenshotRetentionDays: 7,
@@ -30,18 +30,19 @@ describe('settings IPC wiring', () => {
       handle: vi.fn(),
       removeHandler: vi.fn(),
     };
-    const settingsRepository = {
-      get: vi.fn(() => storedSettings),
-      set: vi.fn(),
+    const settingsService = {
+      load: vi.fn(async () => storedSettingsViewModel),
+      save: vi.fn(async () => ({
+        settings: nextSettings,
+        hasModelApiKey: true,
+      } satisfies ActivityWatchSettingsViewModel)),
     };
-    const loadModelApiKeyPresence = vi.fn(async () => true);
     const electronApp = {
       setLoginItemSettings: vi.fn(),
     };
     const settingsIpc = createSettingsIpcParticipant({
       ipcMain,
-      settingsRepository,
-      loadModelApiKeyPresence,
+      settingsService,
       electronApp,
     });
 
@@ -71,9 +72,10 @@ describe('settings IPC wiring', () => {
       settings: nextSettings,
       hasModelApiKey: true,
     } satisfies ActivityWatchSettingsViewModel);
-    expect(settingsRepository.get).toHaveBeenCalledTimes(1);
-    expect(settingsRepository.set).toHaveBeenCalledWith(nextSettings);
-    expect(loadModelApiKeyPresence).toHaveBeenCalledTimes(2);
+    expect(settingsService.load).toHaveBeenCalledTimes(1);
+    expect(settingsService.save).toHaveBeenCalledWith({
+      settings: nextSettings,
+    });
     expect(electronApp.setLoginItemSettings).toHaveBeenCalledWith({
       openAtLogin: true,
     });
@@ -86,11 +88,10 @@ describe('settings IPC wiring', () => {
     };
     const settingsIpc = createSettingsIpcParticipant({
       ipcMain,
-      settingsRepository: {
-        get: vi.fn(),
-        set: vi.fn(),
+      settingsService: {
+        load: vi.fn(),
+        save: vi.fn(),
       },
-      loadModelApiKeyPresence: vi.fn(async () => false),
       electronApp: {
         setLoginItemSettings: vi.fn(),
       },

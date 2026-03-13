@@ -23,6 +23,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Keep Keychain secret adapters in dedicated main-process modules with injected primitive read/write/delete functions plus shared service/account constants; return explicit union states for missing secrets so later settings services can distinguish absence from real failures without touching native APIs in unit tests.
 - For Keychain mutation adapters, mirror the shared service/account constants and injected primitive seams, but return explicit success/failure unions with UI-safe messages instead of throwing raw native errors, so later settings services can surface actionable persistence failures directly.
 - For Keychain delete adapters backed by `deletePassword`, treat the provider's missing-entry signal as a successful `{ status: 'deleted' }` result, and reserve failure unions for real Keychain access errors so reset/reconfigure flows stay idempotent.
+- For settings surfaces backed by both SQLite and Keychain, hide persistence behind one main-process settings service that accepts secret-free `AppSettings` plus an optional secret field, then have IPC consume that service instead of composing repository and Keychain reads inline.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -263,4 +264,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keychain delete flows should stay idempotent by mapping missing-entry results to the same success union as real deletions, while still reusing the shared service/account constants and injected primitive seams.
   - Gotchas encountered: `git ls-files` expands to newline-delimited paths, so the branch-level Vitest command must normalize them to a single space-delimited argument list (for example with `tr '\n' ' '`) or the shell will try to execute test files as commands.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI story, and branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes `npm test`.
+---
+## [2026-03-13 12:27:24 CST] - US-025
+- What was implemented: Added `createActivityWatchSettingsService` to merge SQLite-backed settings with Keychain-backed model API key presence and secret persistence, then rewired settings IPC to delegate load/save through that service instead of composing repository and Keychain logic inline.
+- Files changed: `src/main/settings-service.ts`, `src/main/settings-ipc.ts`, `src/main/index.ts`, `tests/unit/main/settings-service.test.ts`, `tests/unit/main/settings-ipc.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/settings-service.test.ts tests/unit/main/settings-ipc.test.ts` (red: missing `settings-service` module and IPC still depended on `settingsRepository`), `npx vitest run tests/unit/main/settings-service.test.ts tests/unit/main/settings-ipc.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 53 files / 127 tests)
+- Commit created: `feat: add settings service merge layer`
+- Learnings for future iterations:
+  - Patterns discovered: Keep shared settings view-model creation inside the settings service, then let IPC stay thin and focus only on transport and adjacent side effects such as launch-at-login sync.
+  - Gotchas encountered: Save calls that omit the secret field must preserve the existing Keychain entry; treating `undefined` like an empty string would silently delete credentials during settings-only updates.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI story, and branch-level verification can continue using the tracked-file Vitest run because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes bare `npm test`.
 ---
