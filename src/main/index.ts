@@ -165,8 +165,13 @@ export {
   type PersistAnalyzedActivityDependencies,
 } from './activity-persistence.js';
 export {
+  createAnalysisQueueLoop,
+  type ActivityWatchAnalysisQueueHandle,
+  type ActivityWatchAnalysisQueueIntervalStarter,
+  type ActivityWatchAnalysisQueueLoop,
   processPendingAnalyses,
   type AnalysisQueueDependencies,
+  type AnalysisQueueLoopDependencies,
   type BuildScreenshotAnalysisProviderInput,
   type ProcessPendingAnalysesResult,
 } from './analysis-queue.js';

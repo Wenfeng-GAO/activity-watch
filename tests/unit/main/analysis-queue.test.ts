@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createActivitiesRepository } from '../../../src/lib/storage/activities-repository';
 import { openDatabase } from '../../../src/lib/storage/db';
 import { createSamplesRepository } from '../../../src/lib/storage/samples-repository';
-import { processPendingAnalyses } from '../../../src/main/analysis-queue';
+import {
+  createAnalysisQueueLoop,
+  processPendingAnalyses,
+} from '../../../src/main/analysis-queue';
 import type { ScreenshotAnalysisProviderInput } from '../../../src/lib/analysis/provider';
 
 describe('processPendingAnalyses', () => {
@@ -249,6 +252,225 @@ describe('processPendingAnalyses', () => {
         analysisStatus: 'failed',
         analysisAttempts: 3,
         errorMessage: 'vision request timed out',
+      }),
+    );
+  });
+});
+
+describe('createAnalysisQueueLoop', () => {
+  const openDatabases: Array<ReturnType<typeof openDatabase>> = [];
+
+  afterEach(() => {
+    for (const db of openDatabases.splice(0)) {
+      db.close();
+    }
+  });
+
+  function createDeferred<T>() {
+    let resolve!: (value: T | PromiseLike<T>) => void;
+    const promise = new Promise<T>((nextResolve) => {
+      resolve = nextResolve;
+    });
+
+    return { promise, resolve };
+  }
+
+  it('registers polling once and stops the active interval handle explicitly', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const stop = vi.fn();
+    const startInterval = vi.fn(() => ({ stop }));
+    const loop = createAnalysisQueueLoop({
+      samplesRepository: createSamplesRepository(db),
+      activitiesRepository: createActivitiesRepository(db),
+      provider: {
+        analyzeScreenshot: vi.fn(),
+      },
+      pollIntervalMs: 15_000,
+      startInterval,
+    });
+
+    await loop.start();
+    await loop.start();
+    await loop.stop();
+    await loop.stop();
+
+    expect(startInterval).toHaveBeenCalledTimes(1);
+    expect(startInterval).toHaveBeenCalledWith(expect.any(Function), 15_000);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('polls pending analysis work through the existing queue processor', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const activitiesRepository = createActivitiesRepository(db);
+
+    samplesRepository.insertCapturedSample({
+      id: 'sample-loop-1',
+      capturedAt: '2026-03-13T01:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-13/sample-loop-1.png',
+      imageSha256: 'loop-sha-1',
+      frontmostApp: 'Code',
+      windowTitle: 'analysis-loop.ts',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-13T01:00:01.000Z',
+      updatedAt: '2026-03-13T01:00:01.000Z',
+    });
+
+    let scheduledTick: (() => void | Promise<void>) | undefined;
+    const providerInput: ScreenshotAnalysisProviderInput = {
+      system: 'Return JSON only.',
+      user: 'Frontmost app: Code',
+      screenshot: {
+        path: '/tmp/screenshots/2026-03-13/sample-loop-1.png',
+        mediaType: 'image/png',
+        bytes: Buffer.from('sample-loop'),
+      },
+      context: {
+        capturedAt: '2026-03-13T01:00:00.000Z',
+        frontmostApp: 'Code',
+        windowTitle: 'analysis-loop.ts',
+      },
+    };
+    const buildProviderInput = vi.fn(async () => providerInput);
+    const provider = {
+      analyzeScreenshot: vi.fn(async () => ({
+        provider: 'openai-compatible',
+        model: 'gpt-4.1-mini',
+        rawText: JSON.stringify({
+          primary_activity: 'Code review',
+          category: 'coding',
+          secondary_activity: null,
+          subject: 'analysis queue loop',
+          summary: 'Processing pending queue work on a polling interval.',
+          confidence: 0.9,
+          evidence: ['VS Code window'],
+        }),
+      })),
+    };
+    const loop = createAnalysisQueueLoop({
+      samplesRepository,
+      activitiesRepository,
+      provider,
+      createActivityId: () => 'activity-loop-1',
+      buildProviderInput,
+      pollIntervalMs: 30_000,
+      startInterval: vi.fn((callback) => {
+        scheduledTick = callback;
+        return { stop: vi.fn() };
+      }),
+    });
+
+    await loop.start();
+    await scheduledTick?.();
+
+    expect(buildProviderInput).toHaveBeenCalledWith({
+      screenshotPath: '/tmp/screenshots/2026-03-13/sample-loop-1.png',
+      capturedAt: '2026-03-13T01:00:00.000Z',
+      frontmostApp: 'Code',
+      windowTitle: 'analysis-loop.ts',
+    });
+    expect(provider.analyzeScreenshot).toHaveBeenCalledTimes(1);
+    expect(activitiesRepository.listByDay('2026-03-13')).toEqual([
+      expect.objectContaining({
+        id: 'activity-loop-1',
+        sampleId: 'sample-loop-1',
+        category: 'coding',
+      }),
+    ]);
+    expect(samplesRepository.getById('sample-loop-1')).toEqual(
+      expect.objectContaining({
+        analysisStatus: 'success',
+        analysisAttempts: 1,
+      }),
+    );
+  });
+
+  it('skips overlapping ticks while an analysis run is still in flight', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const activitiesRepository = createActivitiesRepository(db);
+
+    samplesRepository.insertCapturedSample({
+      id: 'sample-overlap-1',
+      capturedAt: '2026-03-13T02:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-13/sample-overlap-1.png',
+      imageSha256: 'overlap-sha-1',
+      frontmostApp: 'Code',
+      windowTitle: 'analysis-overlap.ts',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-13T02:00:01.000Z',
+      updatedAt: '2026-03-13T02:00:01.000Z',
+    });
+
+    let scheduledTick: (() => void | Promise<void>) | undefined;
+    const providerDeferred = createDeferred<{
+      provider: 'openai-compatible';
+      model: string;
+      rawText: string;
+    }>();
+    const provider = {
+      analyzeScreenshot: vi.fn(async () => providerDeferred.promise),
+    };
+    const loop = createAnalysisQueueLoop({
+      samplesRepository,
+      activitiesRepository,
+      provider,
+      buildProviderInput: vi.fn(async () => ({
+        system: 'Return JSON only.',
+        user: 'Frontmost app: Code',
+        screenshot: {
+          path: '/tmp/screenshots/2026-03-13/sample-overlap-1.png',
+          mediaType: 'image/png',
+          bytes: Buffer.from('sample-overlap'),
+        },
+        context: {
+          capturedAt: '2026-03-13T02:00:00.000Z',
+          frontmostApp: 'Code',
+          windowTitle: 'analysis-overlap.ts',
+        },
+      })),
+      pollIntervalMs: 30_000,
+      startInterval: vi.fn((callback) => {
+        scheduledTick = callback;
+        return { stop: vi.fn() };
+      }),
+    });
+
+    await loop.start();
+
+    const firstTick = scheduledTick?.();
+    const secondTick = scheduledTick?.();
+    await Promise.resolve();
+
+    expect(provider.analyzeScreenshot).toHaveBeenCalledTimes(1);
+
+    providerDeferred.resolve({
+      provider: 'openai-compatible',
+      model: 'gpt-4.1-mini',
+      rawText: JSON.stringify({
+        primary_activity: 'Coding',
+        category: 'coding',
+        secondary_activity: null,
+        subject: 'analysis queue',
+        summary: 'Avoid duplicate in-flight analysis work.',
+        confidence: 0.82,
+        evidence: ['One pending sample'],
+      }),
+    });
+
+    await firstTick;
+    await secondTick;
+
+    expect(samplesRepository.getById('sample-overlap-1')).toEqual(
+      expect.objectContaining({
+        analysisStatus: 'success',
+        analysisAttempts: 1,
       }),
     );
   });

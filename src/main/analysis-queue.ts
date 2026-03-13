@@ -19,6 +19,28 @@ export interface AnalysisQueueDependencies {
   buildProviderInput?: BuildScreenshotAnalysisProviderInput;
 }
 
+export type ActivityWatchAnalysisQueueHandle = {
+  stop: () => void | Promise<void>;
+};
+
+export type ActivityWatchAnalysisQueueIntervalStarter = (
+  callback: () => void | Promise<void>,
+  intervalMs: number,
+) =>
+  | ActivityWatchAnalysisQueueHandle
+  | Promise<ActivityWatchAnalysisQueueHandle>;
+
+export interface AnalysisQueueLoopDependencies extends AnalysisQueueDependencies {
+  pollIntervalMs: number;
+  startInterval?: ActivityWatchAnalysisQueueIntervalStarter;
+  onError?: (error: unknown) => void | Promise<void>;
+}
+
+export interface ActivityWatchAnalysisQueueLoop {
+  start: () => Promise<void>;
+  stop: () => Promise<void>;
+}
+
 export interface ProcessPendingAnalysesResult {
   processedSampleIds: string[];
 }
@@ -52,4 +74,64 @@ export async function processPendingAnalyses(
   }
 
   return { processedSampleIds };
+}
+
+export function createAnalysisQueueLoop(
+  dependencies: AnalysisQueueLoopDependencies,
+): ActivityWatchAnalysisQueueLoop {
+  const startInterval = dependencies.startInterval ?? startAnalysisQueueInterval;
+  let activeHandle: ActivityWatchAnalysisQueueHandle | undefined;
+  let inFlightRun: Promise<void> | undefined;
+
+  const runTick = async () => {
+    if (inFlightRun) {
+      return inFlightRun;
+    }
+
+    inFlightRun = (async () => {
+      try {
+        await processPendingAnalyses(dependencies);
+      } catch (error) {
+        await dependencies.onError?.(error);
+      } finally {
+        inFlightRun = undefined;
+      }
+    })();
+
+    return inFlightRun;
+  };
+
+  return {
+    async start() {
+      if (activeHandle) {
+        return;
+      }
+
+      activeHandle = await startInterval(runTick, dependencies.pollIntervalMs);
+    },
+    async stop() {
+      if (!activeHandle) {
+        return;
+      }
+
+      const handle = activeHandle;
+      activeHandle = undefined;
+      await handle.stop();
+    },
+  };
+}
+
+function startAnalysisQueueInterval(
+  callback: () => void | Promise<void>,
+  intervalMs: number,
+): ActivityWatchAnalysisQueueHandle {
+  const interval = setInterval(() => {
+    void callback();
+  }, intervalMs);
+
+  return {
+    stop: () => {
+      clearInterval(interval);
+    },
+  };
 }
