@@ -21,9 +21,23 @@ export type ActivityWatchKeychainWritePassword = (
   password: string,
 ) => Promise<void>;
 
+export type ActivityWatchKeychainDeletePassword = (
+  service: string,
+  account: string,
+) => Promise<boolean>;
+
 export type ActivityWatchModelApiKeyWriteResult =
   | {
       status: 'saved';
+    }
+  | {
+      status: 'failed';
+      message: string;
+    };
+
+export type ActivityWatchModelApiKeyDeleteResult =
+  | {
+      status: 'deleted';
     }
   | {
       status: 'failed';
@@ -38,6 +52,10 @@ export interface KeychainModelApiKeyWriter {
   write(apiKey: string): Promise<ActivityWatchModelApiKeyWriteResult>;
 }
 
+export interface KeychainModelApiKeyDeleter {
+  delete(): Promise<ActivityWatchModelApiKeyDeleteResult>;
+}
+
 export interface KeychainModelApiKeyReaderDependencies {
   readPassword: ActivityWatchKeychainReadPassword;
   service?: string;
@@ -46,6 +64,12 @@ export interface KeychainModelApiKeyReaderDependencies {
 
 export interface KeychainModelApiKeyWriterDependencies {
   writePassword: ActivityWatchKeychainWritePassword;
+  service?: string;
+  account?: string;
+}
+
+export interface KeychainModelApiKeyDeleterDependencies {
+  deletePassword: ActivityWatchKeychainDeletePassword;
   service?: string;
   account?: string;
 }
@@ -95,6 +119,34 @@ export function createKeychainModelApiKeyWriter(
           status: 'failed',
           message:
             'Unable to save the model API key to Keychain. Check macOS Keychain access and try again. Details: ' +
+            getErrorMessage(error),
+        };
+      }
+    },
+  };
+}
+
+export function createKeychainModelApiKeyDeleter(
+  dependencies: KeychainModelApiKeyDeleterDependencies,
+): KeychainModelApiKeyDeleter {
+  const service =
+    dependencies.service ?? ACTIVITY_WATCH_KEYCHAIN_SERVICE;
+  const account =
+    dependencies.account ?? ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT;
+
+  return {
+    async delete() {
+      try {
+        await dependencies.deletePassword(service, account);
+
+        return {
+          status: 'deleted',
+        };
+      } catch (error) {
+        return {
+          status: 'failed',
+          message:
+            'Unable to delete the model API key from Keychain. Check macOS Keychain access and try again. Details: ' +
             getErrorMessage(error),
         };
       }

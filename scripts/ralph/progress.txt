@@ -22,6 +22,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - For settings that mix SQLite-backed config with future Keychain secrets, keep `AppSettings` secret-free and expose renderer/preload load results through a shared `{ settings, hasModelApiKey }` view model, so IPC contracts can indicate stored credentials without returning raw secrets.
 - Keep Keychain secret adapters in dedicated main-process modules with injected primitive read/write/delete functions plus shared service/account constants; return explicit union states for missing secrets so later settings services can distinguish absence from real failures without touching native APIs in unit tests.
 - For Keychain mutation adapters, mirror the shared service/account constants and injected primitive seams, but return explicit success/failure unions with UI-safe messages instead of throwing raw native errors, so later settings services can surface actionable persistence failures directly.
+- For Keychain delete adapters backed by `deletePassword`, treat the provider's missing-entry signal as a successful `{ status: 'deleted' }` result, and reserve failure unions for real Keychain access errors so reset/reconfigure flows stay idempotent.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -251,5 +252,15 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Learnings for future iterations:
   - Patterns discovered: Keychain mutation adapters can follow the same injected-primitive pattern as read adapters while returning explicit result unions for renderer-safe error handling.
   - Gotchas encountered: Keep the failure payload message user-display-safe and append the native error text as detail, otherwise later settings flows must choose between swallowing actionable context or leaking raw exceptions.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI story, and branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes `npm test`.
+---
+## [2026-03-13 12:23:25 CST] - US-024
+- What was implemented: Added a dedicated Keychain model API key delete adapter with shared service/account defaults, an injected delete primitive, and an explicit `{ status: 'deleted' | 'failed' }` result contract that treats missing entries as a safe no-op while surfacing actionable Keychain access failures.
+- Files changed: `src/main/keychain-model-api-key.ts`, `src/main/index.ts`, `tests/unit/main/keychain-model-api-key.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/keychain-model-api-key.test.ts` (red: `createKeychainModelApiKeyDeleter` missing before implementation), `npx vitest run tests/unit/main/keychain-model-api-key.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 53 files / 127 tests)
+- Commit created: `feat: add keychain model api key deleter`
+- Learnings for future iterations:
+  - Patterns discovered: Keychain delete flows should stay idempotent by mapping missing-entry results to the same success union as real deletions, while still reusing the shared service/account constants and injected primitive seams.
+  - Gotchas encountered: `git ls-files` expands to newline-delimited paths, so the branch-level Vitest command must normalize them to a single space-delimited argument list (for example with `tr '\n' ' '`) or the shell will try to execute test files as commands.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI story, and branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes `npm test`.
 ---

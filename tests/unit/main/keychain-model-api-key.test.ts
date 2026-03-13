@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   ACTIVITY_WATCH_KEYCHAIN_SERVICE,
   ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT,
+  createKeychainModelApiKeyDeleter,
   createKeychainModelApiKeyWriter,
   createKeychainModelApiKeyReader,
 } from '../../../src/main/keychain-model-api-key.js';
@@ -69,6 +70,47 @@ describe('Keychain model API key writer', () => {
       status: 'failed',
       message:
         'Unable to save the model API key to Keychain. Check macOS Keychain access and try again. Details: User interaction is not allowed.',
+    });
+  });
+});
+
+describe('Keychain model API key deleter', () => {
+  it('deletes the model API key from the default Keychain entry', async () => {
+    const deletePassword = vi.fn(async () => true);
+    const deleter = createKeychainModelApiKeyDeleter({
+      deletePassword,
+    });
+
+    await expect(deleter.delete()).resolves.toEqual({
+      status: 'deleted',
+    });
+    expect(deletePassword).toHaveBeenCalledWith(
+      ACTIVITY_WATCH_KEYCHAIN_SERVICE,
+      ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT,
+    );
+  });
+
+  it('treats a missing Keychain entry as a safe delete result', async () => {
+    const deleter = createKeychainModelApiKeyDeleter({
+      deletePassword: vi.fn(async () => false),
+    });
+
+    await expect(deleter.delete()).resolves.toEqual({
+      status: 'deleted',
+    });
+  });
+
+  it('returns an actionable failure message when Keychain deletion fails', async () => {
+    const deleter = createKeychainModelApiKeyDeleter({
+      deletePassword: vi.fn(async () => {
+        throw new Error('The specified item could not be found in the keychain.');
+      }),
+    });
+
+    await expect(deleter.delete()).resolves.toEqual({
+      status: 'failed',
+      message:
+        'Unable to delete the model API key from Keychain. Check macOS Keychain access and try again. Details: The specified item could not be found in the keychain.',
     });
   });
 });
