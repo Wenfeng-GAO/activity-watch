@@ -158,3 +158,11 @@ export {
   createOnboardingIpcParticipant,
   type OnboardingIpcDependencies,
 } from './onboarding-ipc.js';
+export {
+  computeNextCaptureAt,
+  createSchedulerLifecycleController,
+  type ActivityWatchSchedulerHandle,
+  type ActivityWatchSchedulerLifecycleController,
+  type ActivityWatchSchedulerStarter,
+  type SchedulerLifecycleControllerDependencies,
+} from './scheduler.js';
