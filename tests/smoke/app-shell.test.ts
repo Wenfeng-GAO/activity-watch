@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createActivityWatchAppBootstrap,
   createActivityWatchDependencyContainer,
   createActivityWatchRuntimeStateController,
+  createElectronTrayParticipant,
+  createReusableSettingsWindowController,
+  createTrayRefreshHelper,
+  createRuntimeStateTrayRefreshParticipant,
+  createSettingsWindowFactory,
+  formatActivityWatchTrayStateLabel,
   type ActivityWatchAppBootstrapDependencies,
 } from '../../src/main/index';
 
@@ -256,4 +262,131 @@ describe('app bootstrap contract', () => {
 
     expect(events).toEqual(['lock:acquire', 'lock:abort']);
   });
+
+  it('reveals the existing settings surface through one reusable window controller', async () => {
+    const {
+      services,
+      singleInstance,
+      secondInstance,
+      windowClosePolicy,
+      appSurface,
+    } = createLifecycleHarness();
+    const window = createMockBrowserWindow();
+    const createBrowserWindow = vi.fn(() => window);
+    const settingsController = createReusableSettingsWindowController({
+      factory: createSettingsWindowFactory({
+        appName: 'Activity Watch',
+        createBrowserWindow,
+        preloadPath: '/tmp/activity-watch-preload.js',
+        rendererTarget: {
+          kind: 'url',
+          url: 'http://127.0.0.1:5173',
+          route: '/settings',
+        },
+      }),
+    });
+
+    appSurface.reveal = async () => {
+      await settingsController.openWindow();
+    };
+
+    const bootstrap = createActivityWatchAppBootstrap(
+      createActivityWatchDependencyContainer({
+        services,
+        runtimeState: createRuntimeState(),
+        singleInstance,
+        secondInstance,
+        windowClosePolicy,
+        appSurface,
+      }),
+    );
+
+    await bootstrap.ready();
+    await secondInstance.trigger();
+    await secondInstance.trigger();
+
+    expect(createBrowserWindow).toHaveBeenCalledTimes(1);
+    expect(window.loadURL).toHaveBeenCalledTimes(1);
+    expect(window.loadURL).toHaveBeenCalledWith('http://127.0.0.1:5173/#/settings');
+    expect(window.show).toHaveBeenCalledTimes(2);
+    expect(window.focus).toHaveBeenCalledTimes(2);
+  });
+
+  it('wires tray startup and runtime-state refreshes through one native tray instance', () => {
+    const tray = {
+      destroy: vi.fn(),
+      setContextMenu: vi.fn(),
+      setToolTip: vi.fn(),
+    };
+    const createTray = vi.fn(() => tray);
+    const nativeTray = createElectronTrayParticipant({
+      createTray,
+      icon: '/tmp/activity-watch/iconTemplate.png',
+      tooltip: 'Activity Watch',
+    });
+    const buildContextMenu = vi.fn((template) => ({ template }));
+    const runtimeState = createActivityWatchRuntimeStateController({
+      kind: 'running',
+    });
+    const trayRuntimeState = createRuntimeStateTrayRefreshParticipant({
+      runtimeState,
+      refreshTray: createTrayRefreshHelper({
+        nativeTray,
+        formatStateLabel: formatActivityWatchTrayStateLabel,
+        buildContextMenu,
+      }),
+      getSnapshot: () => ({
+        nextCaptureLabel: 'Next capture at 09:10',
+        todaySampleCount: 3,
+        todayAnalyzedCount: 2,
+      }),
+    });
+
+    nativeTray.start();
+    trayRuntimeState.start();
+    runtimeState.setState({
+      kind: 'paused',
+      resumeAt: new Date('2026-03-13T09:40:00.000Z'),
+    });
+
+    expect(createTray).toHaveBeenCalledTimes(1);
+    expect(tray.setToolTip).toHaveBeenCalledWith('Activity Watch');
+    expect(buildContextMenu).toHaveBeenCalledTimes(2);
+    expect(tray.setContextMenu).toHaveBeenCalledTimes(2);
+    expect(buildContextMenu).toHaveBeenNthCalledWith(
+      1,
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'status.state',
+          label: 'Running',
+        }),
+      ]),
+    );
+    expect(buildContextMenu).toHaveBeenNthCalledWith(
+      2,
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'status.state',
+          label: 'Paused until 09:40 UTC',
+        }),
+      ]),
+    );
+    expect(tray.setContextMenu).toHaveBeenNthCalledWith(1, {
+      template: buildContextMenu.mock.calls[0]?.[0],
+    });
+    expect(tray.setContextMenu).toHaveBeenNthCalledWith(2, {
+      template: buildContextMenu.mock.calls[1]?.[0],
+    });
+  });
 });
+
+function createMockBrowserWindow() {
+  return {
+    focus: vi.fn(),
+    isDestroyed: vi.fn(() => false),
+    loadFile: vi.fn(),
+    loadURL: vi.fn(),
+    on: vi.fn(),
+    show: vi.fn(),
+  };
+}

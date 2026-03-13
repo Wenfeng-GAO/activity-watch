@@ -17,6 +17,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - For macOS menubar persistence, keep last-window-close behavior in a dedicated app adapter that pairs `window-all-closed` with `before-quit`; inject it through bootstrap so explicit quit can bypass the keep-alive rule without leaking `App` events into window modules.
 - Register renderer-facing IPC groups as dedicated bootstrap participants backed by shared channel constants, and start those IPC participants before windows so preload invocations never race the app shell startup sequence.
 - Model renderer-triggered runtime actions as a dedicated IPC participant that only delegates to injected shared callbacks and shared payload types, so preload and tray can reuse one action surface without coupling Electron `ipcMain.handle` wiring to the action implementations themselves.
+- Compose app-shell smoke coverage from `src/main/index.ts` exports plus injected fakes, so bootstrap, reusable windows, and tray refresh wiring can be verified together without importing module internals or launching Electron.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -187,4 +188,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep renderer-visible action routes as a thin IPC participant over injected callbacks; this keeps later tray wiring free to reuse the same callbacks without importing preload or Electron IPC details.
   - Gotchas encountered: Extracting shared action payload types into `src/shared/ipc.ts` avoids preload/main string-literal drift while keeping the main-process participant free of preload-layer imports.
   - Useful context: `npm test` currently picks up an unrelated untracked `tests/integration/ralph-runner.test.ts`; for branch-level verification in this workspace, prefer an explicit Vitest file list based on `git ls-files` until that user-side WIP test is either committed or excluded.
+---
+## [2026-03-13 12:03:33 CST] - US-018
+- What was implemented: Expanded `tests/smoke/app-shell.test.ts` with focused app-shell smoke scenarios that compose bootstrap second-instance reveal through the reusable settings window controller and verify tray startup plus runtime-state-driven menu refreshes on a single native tray instance.
+- Files changed: `tests/smoke/app-shell.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/smoke/app-shell.test.ts` (red: missing `vi`/`createTrayRefreshHelper` imports in the new smoke coverage), `npm test -- --run tests/smoke/app-shell.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 52 files / 120 tests)
+- Commit created: `feat: add app shell smoke tests`
+- Learnings for future iterations:
+  - Patterns discovered: Keep smoke tests at the public main-process surface by composing `src/main/index.ts` exports with fake BrowserWindow and Tray seams; this gives integration-level confidence without needing a live Electron runtime.
+  - Gotchas encountered: For this workspace, `npm test` is still polluted by the user's untracked `tests/integration/ralph-runner.test.ts`, so branch verification should continue using a `git ls-files`-backed Vitest file list until that WIP file is either committed or excluded.
+  - Useful context: There is still no nearby project `AGENTS.md`; this story only extends Vitest smoke coverage, so browser verification was not required.
 ---
