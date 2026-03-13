@@ -11,7 +11,8 @@ import { createDailySummariesRepository } from '../../src/lib/storage/daily-summ
 import { createSamplesRepository } from '../../src/lib/storage/samples-repository';
 import { processPendingAnalyses } from '../../src/main/analysis-queue';
 import { persistCaptureResult } from '../../src/main/capture';
-import { generateDailySummary } from '../../src/main/summary-job';
+import type { ScreenshotAnalysisProviderInput } from '../../src/lib/analysis/provider';
+import { createActivityWatchSummaryWriterService } from '../../src/main/summary-writer.js';
 
 describe('daily workflow integration', () => {
   const openDatabases: Array<ReturnType<typeof openDatabase>> = [];
@@ -75,6 +76,21 @@ describe('daily workflow integration', () => {
         }),
       })),
     };
+    const providerInput: ScreenshotAnalysisProviderInput = {
+      system: 'Return JSON only.',
+      user: 'Frontmost app: Code',
+      screenshot: {
+        path: screenshotPath,
+        mediaType: 'image/png',
+        bytes: Buffer.from('workflow-image'),
+      },
+      context: {
+        capturedAt: '2026-03-12T09:00:00.000Z',
+        frontmostApp: 'Code',
+        windowTitle: 'activity-watch',
+      },
+    };
+    const buildProviderInput = vi.fn(async () => providerInput);
 
     await expect(
       processPendingAnalyses({
@@ -82,28 +98,31 @@ describe('daily workflow integration', () => {
         activitiesRepository,
         provider,
         createActivityId: () => 'activity-workflow-1',
+        buildProviderInput,
       }),
     ).resolves.toEqual({
       processedSampleIds: ['sample-workflow-1'],
     });
 
-    const summaryResult = await generateDailySummary(
-      {
-        activitiesRepository,
-        dailySummariesRepository,
-        summariesDir,
-        now: () => new Date('2026-03-12T21:30:00.000Z'),
-      },
-      { day: '2026-03-12' },
-    );
+    const summaryWriter = createActivityWatchSummaryWriterService({
+      activitiesRepository,
+      dailySummariesRepository,
+      summariesDir,
+      now: () => new Date('2026-03-12T21:30:00.000Z'),
+    });
+    const summaryResult = await summaryWriter.writeDailySummary({
+      day: '2026-03-12',
+    });
 
     expect(existsSync(databasePath)).toBe(true);
     expect(existsSync(summaryResult.markdownPath)).toBe(true);
-    expect(provider.analyzeScreenshot).toHaveBeenCalledWith(
-      expect.objectContaining({
-        imagePath: screenshotPath,
-      }),
-    );
+    expect(buildProviderInput).toHaveBeenCalledWith({
+      screenshotPath,
+      capturedAt: '2026-03-12T09:00:00.000Z',
+      frontmostApp: 'Code',
+      windowTitle: 'activity-watch',
+    });
+    expect(provider.analyzeScreenshot).toHaveBeenCalledWith(providerInput);
     expect(samplesRepository.getById('sample-workflow-1')).toEqual(
       expect.objectContaining({
         id: 'sample-workflow-1',

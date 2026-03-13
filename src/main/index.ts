@@ -226,6 +226,14 @@ export {
   type RuntimeActionsIpcDependencies,
 } from './runtime-actions-ipc.js';
 export {
+  createActivityWatchSummaryWriterService,
+  type ActivityWatchSummaryWriterService,
+  type ActivityWatchSummaryWriterServiceDependencies,
+  type SummaryFileWriter,
+  type WriteDailySummaryInput,
+  type WriteDailySummaryResult,
+} from './summary-writer.js';
+export {
   createActivityWatchPermissionChecker,
   createActivityWatchNotificationPermissionRequester,
   createActivityWatchPermissionReadinessEvaluator,
