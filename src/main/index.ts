@@ -161,6 +161,10 @@ export {
   type SampleAnalysisWorkItem,
 } from './analysis-executor.js';
 export {
+  persistAnalyzedActivity,
+  type PersistAnalyzedActivityDependencies,
+} from './activity-persistence.js';
+export {
   processPendingAnalyses,
   type AnalysisQueueDependencies,
   type BuildScreenshotAnalysisProviderInput,

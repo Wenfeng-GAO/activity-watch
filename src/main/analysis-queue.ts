@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { ScreenshotAnalysisProvider } from '../lib/analysis/provider.js';
 import { type ActivitiesRepository } from '../lib/storage/activities-repository.js';
 import { type SamplesRepository } from '../lib/storage/samples-repository.js';
+import { persistAnalyzedActivity } from './activity-persistence.js';
 import {
   executeSampleAnalysis,
   type BuildScreenshotAnalysisProviderInput,
@@ -39,18 +40,13 @@ export async function processPendingAnalyses(
     );
 
     if (execution.status === 'success') {
-      dependencies.activitiesRepository.create({
-        id: createActivityId(),
-        sampleId: sample.id,
-        primaryActivity: execution.normalized.primaryActivity,
-        category: execution.normalized.category,
-        secondaryActivity: execution.normalized.secondaryActivity,
-        subject: execution.normalized.subject,
-        summary: execution.normalized.summary,
-        confidence: execution.normalized.confidence,
-        evidence: execution.normalized.evidence,
-        rawModel: execution.rawModel,
-      });
+      persistAnalyzedActivity(
+        {
+          activitiesRepository: dependencies.activitiesRepository,
+          createActivityId,
+        },
+        execution,
+      );
       processedSampleIds.push(sample.id);
     }
   }
