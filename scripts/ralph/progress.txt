@@ -20,6 +20,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Compose app-shell smoke coverage from `src/main/index.ts` exports plus injected fakes, so bootstrap, reusable windows, and tray refresh wiring can be verified together without importing module internals or launching Electron.
 - When extending `AppSettings`, update `src/lib/domain/config.ts`, repository serialization, and renderer `SettingsFormState` in the same change, even if no UI control exists yet; otherwise a settings load/save cycle can silently drop the new persisted field.
 - For settings that mix SQLite-backed config with future Keychain secrets, keep `AppSettings` secret-free and expose renderer/preload load results through a shared `{ settings, hasModelApiKey }` view model, so IPC contracts can indicate stored credentials without returning raw secrets.
+- Keep Keychain secret adapters in dedicated main-process modules with injected primitive read/write/delete functions plus shared service/account constants; return explicit union states for missing secrets so later settings services can distinguish absence from real failures without touching native APIs in unit tests.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -230,4 +231,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Secret-aware settings flows work best when the shared contract wraps persisted settings plus presence metadata, instead of polluting `AppSettings` with secret placeholders or returning raw secret values over IPC.
   - Gotchas encountered: Even if the settings page does not render the key section yet, `SettingsFormState` still needs the presence flag once preload/main `load()` changes shape; otherwise renderer normalization breaks immediately.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this contract story, and branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes `npm test`.
+---
+## [2026-03-13 12:18:21 CST] - US-022
+- What was implemented: Added a dedicated Keychain model API key read adapter with shared service/account constants and an explicit `{ status: 'found' | 'missing' }` result contract so empty or whitespace secrets resolve to a missing state instead of leaking empty data.
+- Files changed: `src/main/keychain-model-api-key.ts`, `src/main/index.ts`, `tests/unit/main/keychain-model-api-key.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/keychain-model-api-key.test.ts` (red: module missing before implementation), `npx vitest run tests/unit/main/keychain-model-api-key.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 52 files / 120 tests)
+- Commit created: `feat: add keychain model api key reader`
+- Learnings for future iterations:
+  - Patterns discovered: Keep Keychain access behind injected primitive functions plus shared entry-name constants, then export the adapter from `src/main/index.ts` so later settings-service stories can compose it without importing Electron- or native-specific details.
+  - Gotchas encountered: Treat whitespace-only secret payloads as missing, but preserve non-empty strings exactly as returned; trimming the stored value itself would silently mutate credentials.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI story, and branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes `npm test`.
 ---

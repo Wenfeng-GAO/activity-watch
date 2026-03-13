@@ -94,6 +94,15 @@ export {
   type OnboardingWindowFactoryDependencies,
 } from './onboarding-window.js';
 export {
+  ACTIVITY_WATCH_KEYCHAIN_SERVICE,
+  ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT,
+  createKeychainModelApiKeyReader,
+  type ActivityWatchKeychainReadPassword,
+  type ActivityWatchModelApiKeyReadResult,
+  type KeychainModelApiKeyReader,
+  type KeychainModelApiKeyReaderDependencies,
+} from './keychain-model-api-key.js';
+export {
   createSettingsIpcParticipant,
   type SettingsIpcDependencies,
 } from './settings-ipc.js';
