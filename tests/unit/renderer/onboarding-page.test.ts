@@ -78,6 +78,35 @@ describe('onboarding welcome page', () => {
     expect(html).toContain('aria-invalid="true"');
   });
 
+  it('renders the defaults review step with a visible complete action', () => {
+    const html = renderToStaticMarkup(
+      createElement(OnboardingPage, {
+        currentStep: 'review',
+        reviewSettings: {
+          captureIntervalMinutes: 10,
+          summaryGenerateTime: '21:30',
+          screenshotRetentionDays: 7,
+          excludedApps: ['1Password', 'Messages'],
+          launchAtLogin: false,
+        },
+      }),
+    );
+
+    expect(html).toContain('Review');
+    expect(html).toContain('Capture interval');
+    expect(html).toContain('Every 10 minutes');
+    expect(html).toContain('Daily summary time');
+    expect(html).toContain('21:30');
+    expect(html).toContain('Screenshot retention');
+    expect(html).toContain('Keep for 7 days');
+    expect(html).toContain('Excluded apps');
+    expect(html).toContain('1Password, Messages');
+    expect(html).toContain('Launch at login');
+    expect(html).toContain('Off');
+    expect(html).toContain('Back');
+    expect(html).toContain('Complete setup');
+  });
+
   it('loads onboarding permissions through the preload onboarding facade', async () => {
     const permissionSnapshot = {
       screenRecording: 'granted',

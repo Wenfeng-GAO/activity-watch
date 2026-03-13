@@ -3,10 +3,12 @@ import {
   type ActivityWatchOnboardingModelConfig,
   type ActivityWatchOnboardingModelField,
   type ActivityWatchPermissionSnapshot,
+  type ActivityWatchOnboardingReviewSettings,
   type ActivityWatchOnboardingStep,
 } from '../../shared/onboarding.js';
 import {
   createDefaultOnboardingModelConfig,
+  createDefaultOnboardingReviewSettings,
   getOnboardingModelValidation,
 } from '../onboarding.js';
 
@@ -18,10 +20,12 @@ export type OnboardingPageProps = {
   onRecheckPermissions?: () => void;
   permissionSnapshot?: ActivityWatchPermissionSnapshot;
   modelConfig?: ActivityWatchOnboardingModelConfig;
+  reviewSettings?: ActivityWatchOnboardingReviewSettings;
   onModelConfigChange?: (
     field: ActivityWatchOnboardingModelField,
     value: string,
   ) => void;
+  onComplete?: () => void;
 };
 
 const ONBOARDING_STEP_LABELS: Record<ActivityWatchOnboardingStep, string> = {
@@ -39,7 +43,9 @@ export function OnboardingPage({
   onRecheckPermissions,
   permissionSnapshot = DEFAULT_PERMISSION_SNAPSHOT,
   modelConfig = createDefaultOnboardingModelConfig(),
+  reviewSettings = createDefaultOnboardingReviewSettings(),
   onModelConfigChange,
+  onComplete,
 }: OnboardingPageProps) {
   return (
     <main>
@@ -67,7 +73,9 @@ export function OnboardingPage({
         onRecheckPermissions,
         permissionSnapshot,
         modelConfig,
+        reviewSettings,
         onModelConfigChange,
+        onComplete,
       )}
     </main>
   );
@@ -94,10 +102,12 @@ function renderOnboardingStep(
   onRecheckPermissions?: () => void,
   permissionSnapshot: ActivityWatchPermissionSnapshot = DEFAULT_PERMISSION_SNAPSHOT,
   modelConfig: ActivityWatchOnboardingModelConfig = createDefaultOnboardingModelConfig(),
+  reviewSettings: ActivityWatchOnboardingReviewSettings = createDefaultOnboardingReviewSettings(),
   onModelConfigChange?: (
     field: ActivityWatchOnboardingModelField,
     value: string,
   ) => void,
+  onComplete?: () => void,
 ) {
   switch (currentStep) {
     case 'welcome':
@@ -250,7 +260,39 @@ function renderOnboardingStep(
       return (
         <section aria-label={ONBOARDING_STEP_LABELS[currentStep]}>
           <h2>{ONBOARDING_STEP_LABELS[currentStep]}</h2>
-          <p>This step will be implemented in a later onboarding story.</p>
+          <p>
+            Confirm the defaults Activity Watch will use for captures,
+            summaries, and startup behavior. You can adjust them later in
+            Settings.
+          </p>
+          <dl>
+            <div>
+              <dt>Capture interval</dt>
+              <dd>Every {reviewSettings.captureIntervalMinutes} minutes</dd>
+            </div>
+            <div>
+              <dt>Daily summary time</dt>
+              <dd>{reviewSettings.summaryGenerateTime}</dd>
+            </div>
+            <div>
+              <dt>Screenshot retention</dt>
+              <dd>Keep for {reviewSettings.screenshotRetentionDays} days</dd>
+            </div>
+            <div>
+              <dt>Excluded apps</dt>
+              <dd>{formatExcludedApps(reviewSettings.excludedApps)}</dd>
+            </div>
+            <div>
+              <dt>Launch at login</dt>
+              <dd>{reviewSettings.launchAtLogin ? 'On' : 'Off'}</dd>
+            </div>
+          </dl>
+          <button type="button" onClick={onPreviousStep}>
+            Back
+          </button>
+          <button type="button" onClick={onComplete}>
+            Complete setup
+          </button>
         </section>
       );
   }
@@ -263,4 +305,8 @@ function getValidationMessage(
   return validationState === 'required'
     ? `${label} is required.`
     : `${label} looks ready.`;
+}
+
+function formatExcludedApps(excludedApps: string[]) {
+  return excludedApps.length > 0 ? excludedApps.join(', ') : 'None';
 }

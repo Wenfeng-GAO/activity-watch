@@ -11,6 +11,7 @@ import type {
 } from '../shared/settings.js';
 import {
   createDefaultOnboardingModelConfig,
+  createDefaultOnboardingReviewSettings,
   createDefaultOnboardingStep,
   reduceOnboardingStep,
 } from './onboarding.js';
@@ -141,6 +142,7 @@ function OnboardingApp() {
   const [modelConfig, setModelConfig] = useState<ActivityWatchOnboardingModelConfig>(
     createDefaultOnboardingModelConfig,
   );
+  const [reviewSettings] = useState(createDefaultOnboardingReviewSettings);
 
   useEffect(() => {
     let isActive = true;
@@ -168,6 +170,7 @@ function OnboardingApp() {
       }}
       permissionSnapshot={permissionSnapshot}
       modelConfig={modelConfig}
+      reviewSettings={reviewSettings}
       onModelConfigChange={(field, value) => {
         setModelConfig((currentModelConfig) => ({
           ...currentModelConfig,

@@ -31,6 +31,15 @@ export type ActivityWatchOnboardingModelConfig = Pick<
   modelApiKey: string;
 };
 
+export type ActivityWatchOnboardingReviewSettings = Pick<
+  ActivityWatchSettingsSaveInput['settings'],
+  | 'captureIntervalMinutes'
+  | 'summaryGenerateTime'
+  | 'screenshotRetentionDays'
+  | 'excludedApps'
+  | 'launchAtLogin'
+>;
+
 export const ACTIVITY_WATCH_ONBOARDING_MODEL_FIELDS = [
   'modelBaseUrl',
   'visionModel',

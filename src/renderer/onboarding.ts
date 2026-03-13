@@ -3,6 +3,7 @@ import {
   ACTIVITY_WATCH_ONBOARDING_STEPS,
   type ActivityWatchOnboardingModelConfig,
   type ActivityWatchOnboardingModelField,
+  type ActivityWatchOnboardingReviewSettings,
   type ActivityWatchOnboardingStep,
 } from '../shared/onboarding.js';
 
@@ -28,6 +29,18 @@ export function createDefaultOnboardingModelConfig(): ActivityWatchOnboardingMod
     visionModel: defaults.visionModel,
     summaryModel: defaults.summaryModel,
     modelApiKey: '',
+  };
+}
+
+export function createDefaultOnboardingReviewSettings(): ActivityWatchOnboardingReviewSettings {
+  const defaults = createDefaultSettings();
+
+  return {
+    captureIntervalMinutes: defaults.captureIntervalMinutes,
+    summaryGenerateTime: defaults.summaryGenerateTime,
+    screenshotRetentionDays: defaults.screenshotRetentionDays,
+    excludedApps: defaults.excludedApps,
+    launchAtLogin: defaults.launchAtLogin,
   };
 }
 
