@@ -153,6 +153,11 @@ export {
   type WindowTitleCollector,
 } from './capture.js';
 export {
+  createActivityWatchManualCaptureAction,
+  type ActivityWatchManualCaptureAction,
+  type ActivityWatchManualCaptureActionDependencies,
+} from './manual-capture.js';
+export {
   MACOS_SCREENSHOT_COMMAND,
   MacOsScreenshotError,
   captureMacOsScreenshot,
