@@ -199,13 +199,16 @@ export {
 } from './onboarding-ipc.js';
 export {
   computeNextCaptureAt,
+  createScheduledCaptureStarter,
   createSchedulerLifecycleController,
   runScheduledCaptureWork,
+  type ActivityWatchScheduleIntervalStarter,
   type ActivityWatchScheduledCaptureResult,
   type ActivityWatchScheduledCaptureWork,
   type ActivityWatchSchedulerHandle,
   type ActivityWatchSchedulerLifecycleController,
   type ActivityWatchSchedulerStarter,
   type RunScheduledCaptureWorkDependencies,
+  type ScheduledCaptureStarterDependencies,
   type SchedulerLifecycleControllerDependencies,
 } from './scheduler.js';

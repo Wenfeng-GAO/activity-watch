@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   computeNextCaptureAt,
+  createScheduledCaptureStarter,
   createSchedulerLifecycleController,
   runScheduledCaptureWork,
 } from '../../../src/main/scheduler';
@@ -152,4 +153,66 @@ describe('scheduler runtime-state gate', () => {
       expect(runCaptureWork).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('scheduled capture starter', () => {
+  it('starts capture cadence work and persists scheduler pipeline results', async () => {
+    let scheduledTick: (() => void | Promise<void>) | undefined;
+    const stop = vi.fn();
+    const startInterval = vi.fn((callback: () => void | Promise<void>, intervalMs: number) => {
+      scheduledTick = callback;
+      expect(intervalMs).toBe(15 * 60_000);
+      return { stop };
+    });
+    const pipelineResult = {
+      status: 'captured' as const,
+      id: 'capture-scheduled-1',
+      capturedAt: '2026-03-13T08:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-13/capture-scheduled-1.png',
+      imageSha256: 'sha-scheduled-1',
+      frontmostApp: 'Code',
+      windowTitle: 'activity-watch',
+      captureSource: 'scheduler' as const,
+      createdAt: '2026-03-13T08:00:01.000Z',
+      updatedAt: '2026-03-13T08:00:01.000Z',
+    };
+    const pipeline = {
+      run: vi.fn(async () => pipelineResult),
+    };
+    const samplesRepository = {
+      insertCapturedSample: vi.fn(),
+      insertSkippedSample: vi.fn(),
+    };
+
+    const starter = createScheduledCaptureStarter({
+      runtimeState: {
+        getState: () => ({ kind: 'running' }),
+      },
+      pipeline,
+      samplesRepository,
+      getCaptureIntervalMinutes: () => 15,
+      startInterval,
+      now: () => new Date('2026-03-13T08:00:00.000Z'),
+    });
+
+    const handle = await starter();
+
+    expect(startInterval).toHaveBeenCalledTimes(1);
+    expect(scheduledTick).toBeTypeOf('function');
+
+    await scheduledTick?.();
+
+    expect(pipeline.run).toHaveBeenCalledWith({
+      captureSource: 'scheduler',
+      requestedAt: new Date('2026-03-13T08:00:00.000Z'),
+    });
+    expect(samplesRepository.insertCapturedSample).toHaveBeenCalledWith(
+      pipelineResult,
+    );
+    expect(samplesRepository.insertSkippedSample).not.toHaveBeenCalled();
+
+    await handle.stop();
+
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
 });

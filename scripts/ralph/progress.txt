@@ -1,6 +1,7 @@
 # Ralph Progress Log
 Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
+- Wire cadence-driven capture as a dedicated scheduler starter that injects its interval seam and composes `runScheduledCaptureWork()` -> `runScheduledCapturePipeline()` -> `persistCaptureResult()`, so timer wiring stays plain-Node testable while scheduled/manual capture keep sharing one pipeline contract.
 - Keep main-process public contracts in `src/main/index.ts`, and lock bootstrap-level behavior with `tests/smoke/*.test.ts` so early stories stay independent from real Electron runtime wiring.
 - When extracting main-process implementation into sibling modules, keep `src/main/index.ts` as the re-export surface and use explicit `.js` relative specifiers so NodeNext typecheck and Vitest imports both keep working.
 - Keep capture-decision predicates like excluded-app checks in dedicated pure main-process helpers that normalize their own inputs, then have `capture.ts` compose those helpers; this keeps later scheduler/pipeline stories from re-encoding app-name matching rules inline.
@@ -559,4 +560,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep optional capture metadata like window titles behind their own injected collectors and resolve them independently inside the pipeline, so one context source failing does not suppress other metadata or the screenshot itself.
   - Gotchas encountered: Once a new capture seam becomes part of `CreateMacOsCapturePipelineDependencies`, mirror that type through `src/main/index.ts` if it is part of the public main-process surface; otherwise later stories can compile against a stale export set.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story, and `npm test` now passes in this workspace including `tests/integration/ralph-runner.test.ts`.
+---
+## [2026-03-13 14:56:23 CST] - US-052
+- What was implemented: Added `createScheduledCaptureStarter()` in `src/main/scheduler.ts` to wire the configured capture cadence into the shared scheduler runtime-state gate, invoke `runScheduledCapturePipeline()` on each tick, and persist the resulting scheduler sample through the existing capture persistence helper.
+- Files changed: `src/main/index.ts`, `src/main/scheduler.ts`, `tests/unit/main/scheduler.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/scheduler.test.ts` (red: missing `createScheduledCaptureStarter` export), `npx vitest run tests/unit/main/scheduler.test.ts` (green), `npx vitest run tests/unit/main/scheduler.test.ts tests/unit/main/capture.test.ts tests/unit/main/capture-persistence.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 63 files / 197 tests)
+- Commit created: `feat: wire scheduled capture execution`
+- Learnings for future iterations:
+  - Patterns discovered: Build each scheduled background worker as a dedicated starter that accepts an injected interval seam and composes shared runtime gates plus shared persistence helpers, so timer behavior stays unit-testable without real clocks.
+  - Gotchas encountered: Export new scheduler starter contracts through `src/main/index.ts` immediately; otherwise smoke/integration stories that only import the public main-process surface will lag behind the implementation module.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story, and `npm test` currently passes in this workspace including `tests/integration/ralph-runner.test.ts`.
 ---

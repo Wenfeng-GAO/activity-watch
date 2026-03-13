@@ -1,3 +1,9 @@
+import type { SamplesRepository } from '../lib/storage/samples-repository.js';
+import {
+  persistCaptureResult,
+  runScheduledCapturePipeline,
+  type ActivityWatchCapturePipeline,
+} from './capture.js';
 import type { ActivityWatchRuntimeStateController } from './runtime-state-controller.js';
 import type { ActivityWatchRuntimeState } from './runtime-state.js';
 
@@ -20,6 +26,11 @@ export interface ActivityWatchSchedulerLifecycleController {
   stop: () => Promise<void>;
 }
 
+export type ActivityWatchScheduleIntervalStarter = (
+  callback: () => void | Promise<void>,
+  intervalMs: number,
+) => ActivityWatchSchedulerHandle | Promise<ActivityWatchSchedulerHandle>;
+
 export type ActivityWatchScheduledCaptureWork = () => void | Promise<void>;
 
 export type ActivityWatchScheduledCaptureResult =
@@ -37,11 +48,46 @@ export interface RunScheduledCaptureWorkDependencies {
   runCaptureWork: ActivityWatchScheduledCaptureWork;
 }
 
+export interface ScheduledCaptureStarterDependencies {
+  runtimeState: Pick<ActivityWatchRuntimeStateController, 'getState'>;
+  pipeline: Pick<ActivityWatchCapturePipeline, 'run'>;
+  samplesRepository: SamplesRepository;
+  getCaptureIntervalMinutes: () => number;
+  startInterval?: ActivityWatchScheduleIntervalStarter;
+  now?: () => Date;
+  onError?: (error: unknown) => void | Promise<void>;
+}
+
 export function computeNextCaptureAt(
   now: Date,
   intervalMinutes: number,
 ): Date {
   return new Date(now.getTime() + intervalMinutes * 60_000);
+}
+
+export function createScheduledCaptureStarter(
+  dependencies: ScheduledCaptureStarterDependencies,
+): ActivityWatchSchedulerStarter {
+  const startInterval = dependencies.startInterval ?? startSchedulerInterval;
+
+  return async () =>
+    startInterval(async () => {
+      try {
+        await runScheduledCaptureWork({
+          runtimeState: dependencies.runtimeState,
+          runCaptureWork: async () => {
+            const result = await runScheduledCapturePipeline({
+              pipeline: dependencies.pipeline,
+              now: dependencies.now,
+            });
+
+            persistCaptureResult(dependencies.samplesRepository, result);
+          },
+        });
+      } catch (error) {
+        await dependencies.onError?.(error);
+      }
+    }, dependencies.getCaptureIntervalMinutes() * 60_000);
 }
 
 export function createSchedulerLifecycleController(
@@ -106,4 +152,19 @@ function allowsScheduledCapture(runtimeState: ActivityWatchRuntimeState): boolea
     case 'paused':
       return false;
   }
+}
+
+function startSchedulerInterval(
+  callback: () => void | Promise<void>,
+  intervalMs: number,
+): ActivityWatchSchedulerHandle {
+  const interval = setInterval(() => {
+    void callback();
+  }, intervalMs);
+
+  return {
+    stop: () => {
+      clearInterval(interval);
+    },
+  };
 }
