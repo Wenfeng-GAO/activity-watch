@@ -41,6 +41,12 @@ describe('tray runtime state presentation', () => {
     expect(
       formatActivityWatchTrayStateLabel({
         kind: 'degraded',
+        reason: 'analysis-failures',
+      }),
+    ).toBe('Degraded: Analysis failures');
+    expect(
+      formatActivityWatchTrayStateLabel({
+        kind: 'degraded',
         reason: 'capture-failures',
       }),
     ).toBe('Degraded: Capture failures');

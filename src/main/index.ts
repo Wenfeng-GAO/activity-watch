@@ -168,6 +168,16 @@ export {
   type EvaluateAnalysisRetryPolicyInput,
 } from './analysis-retry-policy.js';
 export {
+  ACTIVITY_WATCH_ANALYSIS_BACKLOG_DEGRADED_THRESHOLD,
+  ACTIVITY_WATCH_ANALYSIS_FAILURE_DEGRADED_THRESHOLD,
+  resolveAnalysisRuntimeState,
+  syncAnalysisRuntimeState,
+  type ActivityWatchAnalysisHealthSnapshot,
+  type ResolveAnalysisRuntimeStateInput,
+  type SyncAnalysisRuntimeStateDependencies,
+  type SyncAnalysisRuntimeStateResult,
+} from './analysis-runtime-state.js';
+export {
   persistAnalyzedActivity,
   type PersistAnalyzedActivityDependencies,
 } from './activity-persistence.js';

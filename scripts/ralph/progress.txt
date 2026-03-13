@@ -59,6 +59,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Keep pending-analysis sample selection in `SamplesRepository` as a dedicated ordered query consumed by queue workers, instead of letting queue code rebuild `status`/`analysis_status` filters inline; this keeps capture persistence, retry eligibility, and queue ordering semantics shared behind one storage contract.
 - Build polling background loops as small start/stop controllers over an existing one-shot worker, with an injected interval starter and an in-flight promise guard; this keeps timer wiring testable and prevents overlapping runs from reprocessing the same pending work.
 - Keep retry/backoff decisions in a dedicated pure helper that returns both retry eligibility and the next eligible timestamp from explicit schedule constants; this lets repository queries, queue bookkeeping, and degraded-state thresholds reuse one policy instead of duplicating attempt math.
+- Keep analysis-driven degraded-state thresholds in a dedicated helper that derives unresolved and terminal sample counts from `SamplesRepository`, then let queue ticks call that helper instead of embedding threshold math inline; this keeps analysis degradation recoverable without overwriting unrelated states like `capture-failures`.
 - Persist analysis retry bookkeeping directly on sample rows as `analysis_last_failed_at` plus `analysis_next_retry_at`, and let pending-work queries accept an injected `now` timestamp; this keeps retry backoff testable without pushing date math into queue loops.
 
 ## [2026-03-12 22:59:48 CST] - US-001
@@ -680,4 +681,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep model-output validation split into a permissive ingestion schema and a stricter normalization step when a bad field can safely degrade to a known fallback instead of requiring a retry.
   - Gotchas encountered: If `analysisResultSchema` stays enum-strict for `category`, invalid-but-otherwise-usable provider output is treated as a hard failure and loops through retry/backoff instead of being downgraded to `unknown`.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure analysis-domain story, and `npm test` is currently green in this workspace including the user's untracked `tests/integration/ralph-runner.test.ts`.
+---
+## [2026-03-13 15:52:16 CST] - US-063
+- What was implemented: Added `src/main/analysis-runtime-state.ts` as a dedicated analysis-health helper that derives unresolved backlog and terminal failure counts from `SamplesRepository`, preserves unrelated degraded reasons such as `capture-failures`, and lets `processPendingAnalyses()` update runtime state to `analysis-backlog` or `analysis-failures`; tray label coverage now explicitly includes the analysis-failures text.
+- Files changed: `src/main/analysis-runtime-state.ts`, `src/main/analysis-queue.ts`, `src/main/index.ts`, `tests/unit/main/analysis-runtime-state.test.ts`, `tests/unit/main/analysis-queue.test.ts`, `tests/unit/main/tray-runtime-state.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/analysis-runtime-state.test.ts tests/unit/main/analysis-queue.test.ts tests/unit/main/tray-runtime-state.test.ts` (red: missing analysis runtime-state helper exports and queue wiring), `npx vitest run tests/unit/main/analysis-runtime-state.test.ts tests/unit/main/analysis-queue.test.ts tests/unit/main/tray-runtime-state.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 67 files / 215 tests)
+- Commit created: `feat: reflect degraded analysis state`
+- Learnings for future iterations:
+  - Patterns discovered: Keep queue-driven runtime degradation in a separate helper that computes repository health snapshots and returns the next runtime state, then have the queue call that helper after each tick instead of embedding threshold math inline.
+  - Gotchas encountered: Analysis recovery should only own `running` and analysis-derived degraded reasons; if the current state is `capture-failures`, the queue must leave it untouched or later analysis ticks will hide a more critical capture problem.
+  - Useful context: Browser verification was not applicable because this story only changes main-process state wiring and tray-label formatting coverage; branch-level verification used the tracked-file `vitest` list because the workspace still contains user-side WIP tests.
 ---

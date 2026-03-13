@@ -4,10 +4,12 @@ import type { ScreenshotAnalysisProvider } from '../lib/analysis/provider.js';
 import { type ActivitiesRepository } from '../lib/storage/activities-repository.js';
 import { type SamplesRepository } from '../lib/storage/samples-repository.js';
 import { persistAnalyzedActivity } from './activity-persistence.js';
+import { syncAnalysisRuntimeState } from './analysis-runtime-state.js';
 import {
   executeSampleAnalysis,
   type BuildScreenshotAnalysisProviderInput,
 } from './analysis-executor.js';
+import type { ActivityWatchRuntimeStateController } from './runtime-state-controller.js';
 
 export type { BuildScreenshotAnalysisProviderInput } from './analysis-executor.js';
 
@@ -17,6 +19,7 @@ export interface AnalysisQueueDependencies {
   provider: ScreenshotAnalysisProvider;
   createActivityId?: () => string;
   buildProviderInput?: BuildScreenshotAnalysisProviderInput;
+  runtimeState?: Pick<ActivityWatchRuntimeStateController, 'getState' | 'setState'>;
   now?: () => Date;
 }
 
@@ -74,6 +77,14 @@ export async function processPendingAnalyses(
       );
       processedSampleIds.push(sample.id);
     }
+  }
+
+  if (dependencies.runtimeState) {
+    syncAnalysisRuntimeState({
+      samplesRepository: dependencies.samplesRepository,
+      runtimeState: dependencies.runtimeState,
+      now: () => now,
+    });
   }
 
   return { processedSampleIds };

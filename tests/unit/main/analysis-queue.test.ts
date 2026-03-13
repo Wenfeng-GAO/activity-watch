@@ -4,6 +4,11 @@ import { createActivitiesRepository } from '../../../src/lib/storage/activities-
 import { openDatabase } from '../../../src/lib/storage/db';
 import { createSamplesRepository } from '../../../src/lib/storage/samples-repository';
 import {
+  ACTIVITY_WATCH_ANALYSIS_BACKLOG_DEGRADED_THRESHOLD,
+  ACTIVITY_WATCH_ANALYSIS_FAILURE_DEGRADED_THRESHOLD,
+  createActivityWatchRuntimeStateController,
+} from '../../../src/main/index';
+import {
   createAnalysisQueueLoop,
   processPendingAnalyses,
 } from '../../../src/main/analysis-queue';
@@ -301,6 +306,127 @@ describe('processPendingAnalyses', () => {
     });
 
     expect(provider.analyzeScreenshot).toHaveBeenCalledTimes(3);
+  });
+
+  it('moves runtime state to degraded when unresolved analysis backlog reaches the threshold', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const activitiesRepository = createActivitiesRepository(db);
+    const runtimeState = createActivityWatchRuntimeStateController({
+      kind: 'running',
+    });
+
+    for (
+      let index = 0;
+      index < ACTIVITY_WATCH_ANALYSIS_BACKLOG_DEGRADED_THRESHOLD;
+      index += 1
+    ) {
+      samplesRepository.insertCapturedSample({
+        id: `sample-backlog-${index + 1}`,
+        capturedAt: `2026-03-13T03:0${index}:00.000Z`,
+        imagePath: `/tmp/screenshots/2026-03-13/sample-backlog-${index + 1}.png`,
+        imageSha256: `backlog-sha-${index + 1}`,
+        frontmostApp: 'Code',
+        windowTitle: 'analysis-backlog.ts',
+        captureSource: 'scheduler',
+        createdAt: `2026-03-13T03:0${index}:01.000Z`,
+        updatedAt: `2026-03-13T03:0${index}:01.000Z`,
+      });
+    }
+
+    await expect(
+      processPendingAnalyses({
+        samplesRepository,
+        activitiesRepository,
+        provider: {
+          analyzeScreenshot: vi.fn(async () => {
+            throw new Error('provider unavailable');
+          }),
+        },
+        buildProviderInput: vi.fn(async (input) =>
+          createProviderInput({
+            screenshot: {
+              path: input.screenshotPath,
+              mediaType: 'image/png',
+              bytes: Buffer.from(input.screenshotPath),
+            },
+            context: {
+              capturedAt: input.capturedAt,
+              frontmostApp: input.frontmostApp,
+              windowTitle: input.windowTitle,
+            },
+          }),
+        ),
+        runtimeState,
+        now: () => new Date('2026-03-13T03:30:00.000Z'),
+      }),
+    ).resolves.toEqual({
+      processedSampleIds: [],
+    });
+
+    expect(runtimeState.getState()).toEqual({
+      kind: 'degraded',
+      reason: 'analysis-backlog',
+    });
+  });
+
+  it('moves runtime state to degraded when exhausted analysis failures reach the threshold', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const activitiesRepository = createActivitiesRepository(db);
+    const runtimeState = createActivityWatchRuntimeStateController({
+      kind: 'running',
+    });
+
+    for (
+      let index = 0;
+      index < ACTIVITY_WATCH_ANALYSIS_FAILURE_DEGRADED_THRESHOLD;
+      index += 1
+    ) {
+      const sampleId = `sample-failure-${index + 1}`;
+      samplesRepository.insertCapturedSample({
+        id: sampleId,
+        capturedAt: `2026-03-13T04:0${index}:00.000Z`,
+        imagePath: `/tmp/screenshots/2026-03-13/${sampleId}.png`,
+        imageSha256: `failure-sha-${index + 1}`,
+        frontmostApp: 'Code',
+        windowTitle: 'analysis-failures.ts',
+        captureSource: 'scheduler',
+        createdAt: `2026-03-13T04:0${index}:01.000Z`,
+        updatedAt: `2026-03-13T04:0${index}:01.000Z`,
+      });
+      samplesRepository.update(sampleId, {
+        analysisStatus: 'failed',
+        analysisAttempts: 3,
+        analysisLastFailedAt: `2026-03-13T04:1${index}:00.000Z`,
+        analysisNextRetryAt: null,
+        errorMessage: 'provider unavailable',
+        updatedAt: `2026-03-13T04:1${index}:01.000Z`,
+      });
+    }
+
+    await expect(
+      processPendingAnalyses({
+        samplesRepository,
+        activitiesRepository,
+        provider: {
+          analyzeScreenshot: vi.fn(),
+        },
+        runtimeState,
+        now: () => new Date('2026-03-13T04:30:00.000Z'),
+      }),
+    ).resolves.toEqual({
+      processedSampleIds: [],
+    });
+
+    expect(runtimeState.getState()).toEqual({
+      kind: 'degraded',
+      reason: 'analysis-failures',
+    });
   });
 });
 
