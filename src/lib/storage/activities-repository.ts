@@ -93,7 +93,10 @@ const SELECT_BY_DAY_SQL = `
     activities.created_at
   FROM activities
   INNER JOIN samples ON samples.id = activities.sample_id
-  WHERE samples.captured_at >= ? AND samples.captured_at < ?
+  WHERE samples.captured_at >= ?
+    AND samples.captured_at < ?
+    AND samples.status = 'captured'
+    AND samples.analysis_status = 'success'
   ORDER BY samples.captured_at ASC, activities.created_at ASC
 `;
 

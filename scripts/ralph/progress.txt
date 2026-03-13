@@ -62,6 +62,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Keep analysis-driven degraded-state thresholds in a dedicated helper that derives unresolved and terminal sample counts from `SamplesRepository`, then let queue ticks call that helper instead of embedding threshold math inline; this keeps analysis degradation recoverable without overwriting unrelated states like `capture-failures`.
 - Persist analysis retry bookkeeping directly on sample rows as `analysis_last_failed_at` plus `analysis_next_retry_at`, and let pending-work queries accept an injected `now` timestamp; this keeps retry backoff testable without pushing date math into queue loops.
 - For repository-backed workflow integration coverage, prefer real SQLite repositories with injected external seams like provider inputs and clocks, and assert both processed and non-runnable records; this locks orchestration contracts without coupling the test to later downstream jobs.
+- Treat summary-input eligibility as a repository concern by filtering daily activity queries through the linked sample state (`status = 'captured'` and `analysis_status = 'success'`); this keeps summary writers and tests from re-encoding which activities are safe to aggregate.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -702,4 +703,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Add focused pipeline integration tests alongside the narrower unit seams once repository selection, executor logic, and persistence are all present; this locks the composed workflow without broadening a later summary/end-to-end spec.
   - Gotchas encountered: `git ls-files` does not include a new untracked test yet, so branch-level verification must prepend the new file explicitly until it is staged or committed.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, `tests/integration/daily-workflow.test.ts`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 16:00:37 CST] - US-065
+- What was implemented: Tightened `ActivitiesRepository.listByDay()` so the daily summary query returns sample timestamps only for activities linked to summary-eligible samples, excluding rows whose source samples were deleted or never reached successful analysis; updated storage and summary tests to reflect that activity rows are only reportable after the linked sample is marked `analysisStatus: success`.
+- Files changed: `src/lib/storage/activities-repository.ts`, `tests/unit/storage/activities-repository.test.ts`, `tests/unit/main/summary-job.test.ts`, `tests/unit/main/activity-persistence.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/storage/activities-repository.test.ts` (red: daily query still returned deleted and failed-analysis samples), `npx vitest run tests/unit/storage/activities-repository.test.ts tests/unit/main/summary-job.test.ts tests/integration/daily-workflow.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 70 files / 223 tests)
+- Commit created: `feat: add daily activity query`
+- Learnings for future iterations:
+  - Patterns discovered: Keep summary-input eligibility inside the activities repository query instead of making summary writers or aggregators filter sample state on their own.
+  - Gotchas encountered: Tests that seed activity rows directly now need to mark the linked sample as `analysisStatus: success`; otherwise `listByDay()` correctly returns an empty set even though the activity row exists.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI storage/query story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, `tests/integration/daily-workflow.test.ts`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched outside this focused change.
 ---

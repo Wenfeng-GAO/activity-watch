@@ -302,6 +302,10 @@ function insertActivity(input: InsertActivityInput): void {
     createdAt: input.createdAt,
     updatedAt: input.createdAt,
   });
+  input.samplesRepository.update(input.sampleId, {
+    analysisStatus: 'success',
+    updatedAt: input.createdAt,
+  });
 
   input.activitiesRepository.create({
     id: input.activityId,

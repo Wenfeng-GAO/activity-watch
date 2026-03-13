@@ -32,6 +32,10 @@ describe('persistAnalyzedActivity', () => {
       createdAt: '2026-03-13T08:00:05.000Z',
       updatedAt: '2026-03-13T08:00:05.000Z',
     });
+    samplesRepository.update('sample-activity-persist-1', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-13T08:00:10.000Z',
+    });
 
     persistAnalyzedActivity(
       {

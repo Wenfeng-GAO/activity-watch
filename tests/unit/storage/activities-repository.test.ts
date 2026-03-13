@@ -53,6 +53,18 @@ describe('activities repository', () => {
       createdAt: '2026-03-13T09:00:05.000Z',
       updatedAt: '2026-03-13T09:00:05.000Z',
     });
+    samplesRepository.update('sample-activity-1', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-12T09:10:10.000Z',
+    });
+    samplesRepository.update('sample-activity-2', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-12T09:00:10.000Z',
+    });
+    samplesRepository.update('sample-activity-3', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-13T09:00:10.000Z',
+    });
 
     repository.create({
       id: 'activity-1',
@@ -137,6 +149,111 @@ describe('activities repository', () => {
           confidence: 0.94,
         },
         createdAt: '2026-03-12T09:10:10.000Z',
+      },
+    ]);
+  });
+
+  it('excludes activities whose samples should not participate in summary generation', () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const repository = createActivitiesRepository(db);
+
+    samplesRepository.insertCapturedSample({
+      id: 'sample-summary-included',
+      capturedAt: '2026-03-12T10:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-summary-included.png',
+      imageSha256: 'sha-included',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T10:00:05.000Z',
+      updatedAt: '2026-03-12T10:00:05.000Z',
+    });
+    samplesRepository.update('sample-summary-included', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-12T10:00:10.000Z',
+    });
+    samplesRepository.insertCapturedSample({
+      id: 'sample-summary-deleted',
+      capturedAt: '2026-03-12T10:10:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-summary-deleted.png',
+      imageSha256: 'sha-deleted',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T10:10:05.000Z',
+      updatedAt: '2026-03-12T10:10:05.000Z',
+    });
+    samplesRepository.update('sample-summary-deleted', {
+      analysisStatus: 'success',
+      status: 'deleted',
+      updatedAt: '2026-03-12T10:10:10.000Z',
+    });
+    samplesRepository.insertCapturedSample({
+      id: 'sample-summary-failed',
+      capturedAt: '2026-03-12T10:20:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-summary-failed.png',
+      imageSha256: 'sha-failed',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T10:20:05.000Z',
+      updatedAt: '2026-03-12T10:20:05.000Z',
+    });
+    samplesRepository.update('sample-summary-failed', {
+      analysisStatus: 'failed',
+      analysisAttempts: 1,
+      errorMessage: 'provider timeout',
+      updatedAt: '2026-03-12T10:20:10.000Z',
+    });
+
+    repository.create({
+      id: 'activity-summary-included',
+      sampleId: 'sample-summary-included',
+      primaryActivity: 'coding',
+      category: 'coding',
+      subject: 'activity-watch',
+      summary: 'Included in the daily summary.',
+      confidence: 0.95,
+      rawModel: { category: 'coding', confidence: 0.95 },
+      createdAt: '2026-03-12T10:00:15.000Z',
+    });
+    repository.create({
+      id: 'activity-summary-deleted',
+      sampleId: 'sample-summary-deleted',
+      primaryActivity: 'reviewing',
+      category: 'review',
+      subject: 'cleanup',
+      summary: 'Should be excluded because the sample was deleted.',
+      confidence: 0.7,
+      rawModel: { category: 'review', confidence: 0.7 },
+      createdAt: '2026-03-12T10:10:15.000Z',
+    });
+    repository.create({
+      id: 'activity-summary-failed',
+      sampleId: 'sample-summary-failed',
+      primaryActivity: 'debugging',
+      category: 'ops',
+      subject: 'analysis',
+      summary: 'Should be excluded because analysis is not successful.',
+      confidence: 0.65,
+      rawModel: { category: 'ops', confidence: 0.65 },
+      createdAt: '2026-03-12T10:20:15.000Z',
+    });
+
+    expect(repository.listByDay('2026-03-12')).toEqual([
+      {
+        id: 'activity-summary-included',
+        sampleId: 'sample-summary-included',
+        capturedAt: '2026-03-12T10:00:00.000Z',
+        primaryActivity: 'coding',
+        category: 'coding',
+        secondaryActivity: null,
+        subject: 'activity-watch',
+        summary: 'Included in the daily summary.',
+        confidence: 0.95,
+        evidence: null,
+        rawModel: {
+          category: 'coding',
+          confidence: 0.95,
+        },
+        createdAt: '2026-03-12T10:00:15.000Z',
       },
     ]);
   });
