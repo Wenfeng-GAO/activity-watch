@@ -1,28 +1,16 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 import type { AppSettings } from '../lib/domain/config.js';
-
-export const SETTINGS_IPC_CHANNELS = {
-  load: 'settings:load',
-  save: 'settings:save',
-} as const;
-
-export const ACTION_IPC_CHANNELS = {
-  captureNow: 'action:capture-now',
-  generateSummary: 'action:generate-summary',
-  pause: 'action:pause',
-  resume: 'action:resume',
-} as const;
+import {
+  ACTION_IPC_CHANNELS,
+  SETTINGS_IPC_CHANNELS,
+  type ActivityWatchPauseAction,
+} from '../shared/ipc.js';
 
 export type ActivityWatchSettingsApi = {
   load(): Promise<AppSettings>;
   save(settings: AppSettings): Promise<AppSettings>;
 };
-
-export type ActivityWatchPauseAction =
-  | '30-minutes'
-  | '1-hour'
-  | 'until-end-of-day';
 
 export type ActivityWatchActionsApi = {
   captureNow(): Promise<void>;
@@ -35,6 +23,8 @@ export type ActivityWatchApi = {
   settings: ActivityWatchSettingsApi;
   actions: ActivityWatchActionsApi;
 };
+
+export { ACTION_IPC_CHANNELS, SETTINGS_IPC_CHANNELS };
 
 type ExposeInMainWorld = (apiKey: 'activityWatch', api: ActivityWatchApi) => void;
 type InvokeBridge = (channel: string, payload?: unknown) => Promise<unknown>;

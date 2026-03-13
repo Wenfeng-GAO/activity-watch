@@ -27,6 +27,7 @@ export type ActivityWatchExistingAppSurface = {
 };
 
 export type ActivityWatchAppBootstrapDependencies = {
+  ipc: ActivityWatchBootstrapParticipant;
   windows: ActivityWatchBootstrapParticipant;
   tray: ActivityWatchBootstrapParticipant;
   backgroundServices: ActivityWatchBootstrapParticipant;
@@ -81,6 +82,7 @@ export function createActivityWatchAppBootstrap(
         };
       }
 
+      await container.services.ipc.start();
       await container.services.windows.start();
       await container.services.tray.start();
       await container.services.backgroundServices.start();
@@ -106,6 +108,7 @@ export function createActivityWatchAppBootstrap(
       await container.services.backgroundServices.stop?.();
       await container.services.tray.stop?.();
       await container.services.windows.stop?.();
+      await container.services.ipc.stop?.();
 
       runtime = undefined;
     },

@@ -42,6 +42,7 @@ function createLifecycleHarness(lockGranted = true): LifecycleHarness {
   return {
     events,
     services: {
+      ipc: createLifecycleService('ipc'),
       windows: createLifecycleService('windows'),
       tray: createLifecycleService('tray'),
       backgroundServices: createLifecycleService('background-services'),
@@ -138,6 +139,7 @@ describe('app bootstrap contract', () => {
     });
     expect(events).toEqual([
       'lock:acquire',
+      'start:ipc',
       'start:windows',
       'start:tray',
       'start:background-services',
@@ -149,6 +151,7 @@ describe('app bootstrap contract', () => {
 
     expect(events).toEqual([
       'lock:acquire',
+      'start:ipc',
       'start:windows',
       'start:tray',
       'start:background-services',
@@ -159,6 +162,7 @@ describe('app bootstrap contract', () => {
       'stop:background-services',
       'stop:tray',
       'stop:windows',
+      'stop:ipc',
     ]);
   });
 
@@ -188,6 +192,7 @@ describe('app bootstrap contract', () => {
 
     expect(events).toEqual([
       'lock:acquire',
+      'start:ipc',
       'start:windows',
       'start:tray',
       'start:background-services',
@@ -195,6 +200,33 @@ describe('app bootstrap contract', () => {
       'window-close-policy:register',
       'second-instance:trigger',
       'surface:reveal',
+    ]);
+  });
+
+  it('starts bootstrap participants only once across repeated ready calls', async () => {
+    const { events, services, singleInstance } = createLifecycleHarness();
+    const bootstrap = createActivityWatchAppBootstrap(
+      createActivityWatchDependencyContainer({
+        services,
+        runtimeState: createRuntimeState(),
+        singleInstance,
+      }),
+    );
+
+    const firstRuntime = await bootstrap.ready();
+    const secondRuntime = await bootstrap.ready();
+
+    expect(firstRuntime).toEqual({
+      appName: 'Activity Watch',
+      started: true,
+    });
+    expect(secondRuntime).toBe(firstRuntime);
+    expect(events).toEqual([
+      'lock:acquire',
+      'start:ipc',
+      'start:windows',
+      'start:tray',
+      'start:background-services',
     ]);
   });
 

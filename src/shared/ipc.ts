@@ -1,0 +1,20 @@
+export const SETTINGS_IPC_CHANNELS = {
+  load: 'settings:load',
+  save: 'settings:save',
+} as const;
+
+export const ACTIVITY_WATCH_PAUSE_ACTIONS = [
+  '30-minutes',
+  '1-hour',
+  'until-end-of-day',
+] as const;
+
+export type ActivityWatchPauseAction =
+  (typeof ACTIVITY_WATCH_PAUSE_ACTIONS)[number];
+
+export const ACTION_IPC_CHANNELS = {
+  captureNow: 'action:capture-now',
+  generateSummary: 'action:generate-summary',
+  pause: 'action:pause',
+  resume: 'action:resume',
+} as const;

@@ -93,3 +93,12 @@ export {
   type OnboardingWindowReuseControllerDependencies,
   type OnboardingWindowFactoryDependencies,
 } from './onboarding-window.js';
+export {
+  createSettingsIpcParticipant,
+  type SettingsIpcDependencies,
+} from './settings-ipc.js';
+export {
+  createRuntimeActionsIpcParticipant,
+  type ActivityWatchRuntimeActions,
+  type RuntimeActionsIpcDependencies,
+} from './runtime-actions-ipc.js';
