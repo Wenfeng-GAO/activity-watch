@@ -77,6 +77,7 @@ describe('runtime state model', () => {
     expect(ACTIVITY_WATCH_RUNTIME_DEGRADED_REASONS).toEqual([
       'analysis-backlog',
       'analysis-failures',
+      'capture-failures',
     ]);
   });
 

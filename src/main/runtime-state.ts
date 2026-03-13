@@ -33,6 +33,7 @@ export type ActivityWatchModelConfigKey =
 export const ACTIVITY_WATCH_RUNTIME_DEGRADED_REASONS = [
   'analysis-backlog',
   'analysis-failures',
+  'capture-failures',
 ] as const;
 
 export type ActivityWatchRuntimeDegradedReason =

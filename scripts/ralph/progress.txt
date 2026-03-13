@@ -2,6 +2,7 @@
 Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
 - For tray-triggered runtime actions, keep a dedicated main-process action helper that composes the shared pipeline entrypoint, `persistCaptureResult()`, and an injected visible-state refresh seam; this keeps tray behavior unit-testable without coupling the action to native Tray ownership.
+- For user-triggered main-process actions that need operator feedback, inject notification, logger, and runtime-state seams into the action helper and swallow secondary reporting failures; this keeps the primary action result/error authoritative while still surfacing completion and degradation to the UI.
 - Wire cadence-driven capture as a dedicated scheduler starter that injects its interval seam and composes `runScheduledCaptureWork()` -> `runScheduledCapturePipeline()` -> `persistCaptureResult()`, so timer wiring stays plain-Node testable while scheduled/manual capture keep sharing one pipeline contract.
 - Keep main-process public contracts in `src/main/index.ts`, and lock bootstrap-level behavior with `tests/smoke/*.test.ts` so early stories stay independent from real Electron runtime wiring.
 - When extracting main-process implementation into sibling modules, keep `src/main/index.ts` as the re-export surface and use explicit `.js` relative specifiers so NodeNext typecheck and Vitest imports both keep working.
@@ -580,5 +581,15 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Learnings for future iterations:
   - Patterns discovered: Model user-triggered runtime actions as focused helpers that compose the shared pipeline contract with persistence and a post-action UI refresh callback, so tray/IPC surfaces can reuse one action without duplicating capture write logic.
   - Gotchas encountered: The manual action should stay UI-framework-agnostic; expose visible refresh as an injected callback rather than importing tray refresh modules directly, otherwise later notification/status stories pick up hidden Electron coupling.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story, and `npm test` now passes in this workspace including `tests/integration/ralph-runner.test.ts`.
+---
+## [2026-03-13 15:08:16 CST] - US-054
+- What was implemented: Extended the manual capture action to emit user-visible completion notifications, log capture pipeline failures, and push runtime state into a dedicated `capture-failures` degraded reason so tray-facing status can surface critical manual-capture problems.
+- Files changed: `src/main/manual-capture.ts`, `src/main/notifications.ts`, `src/main/runtime-state.ts`, `src/main/tray-runtime-state.ts`, `tests/unit/main/manual-capture.test.ts`, `tests/unit/main/notifications.test.ts`, `tests/unit/main/runtime-state.test.ts`, `tests/unit/main/tray-runtime-state.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/runtime-state.test.ts tests/unit/main/tray-runtime-state.test.ts tests/unit/main/notifications.test.ts tests/unit/main/manual-capture.test.ts` (red: missing capture-failures reason and manual-capture notification wiring), `npx vitest run tests/unit/main/runtime-state.test.ts tests/unit/main/tray-runtime-state.test.ts tests/unit/main/notifications.test.ts tests/unit/main/manual-capture.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 63 files / 199 tests), `npm test` (green, 64 files / 201 tests)
+- Commit created: `feat: notify manual capture outcomes`
+- Learnings for future iterations:
+  - Patterns discovered: Keep operator-facing success/failure reporting in the action helper with injected notification/logger/runtime-state seams, and treat those reporting paths as best-effort so they never overwrite the underlying capture result.
+  - Gotchas encountered: Adding a new degraded reason requires updating both the shared runtime-state constant list and the tray label formatter; otherwise tray status falls back to `undefined` text even when tests compile.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story, and `npm test` now passes in this workspace including `tests/integration/ralph-runner.test.ts`.
 ---

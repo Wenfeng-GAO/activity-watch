@@ -38,6 +38,12 @@ describe('tray runtime state presentation', () => {
         reason: 'analysis-backlog',
       }),
     ).toBe('Degraded: Analysis backlog');
+    expect(
+      formatActivityWatchTrayStateLabel({
+        kind: 'degraded',
+        reason: 'capture-failures',
+      }),
+    ).toBe('Degraded: Capture failures');
   });
 
   it('refreshes the tray immediately and on later runtime-state changes with live snapshot data', () => {

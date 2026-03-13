@@ -19,7 +19,15 @@ export type CriticalFailureNotificationInput = {
   error: unknown;
 };
 
+export type ManualCaptureResultNotificationInput = {
+  status: 'captured' | 'skipped';
+  capturedAt: string;
+};
+
 export type ActivityWatchNotifications = {
+  notifyManualCaptureResult(
+    input: ManualCaptureResultNotificationInput,
+  ): void | Promise<void>;
   notifySummarySuccess(
     input: SummarySuccessNotificationInput,
   ): void | Promise<void>;
@@ -48,6 +56,12 @@ export function createActivityWatchNotifications(
   const send = dependencies.send ?? defaultSend;
 
   return {
+    notifyManualCaptureResult(input) {
+      send?.({
+        title: input.status === 'captured' ? 'Capture Complete' : 'Capture Skipped',
+        body: `Manual capture finished at ${formatUtcTime(input.capturedAt)} UTC.`,
+      });
+    },
     notifySummarySuccess(input) {
       send?.({
         title: 'Daily Summary Ready',
@@ -69,4 +83,8 @@ function getErrorMessage(error: unknown): string {
   }
 
   return String(error);
+}
+
+function formatUtcTime(isoTimestamp: string): string {
+  return isoTimestamp.slice(11, 16);
 }

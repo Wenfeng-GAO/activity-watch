@@ -34,4 +34,19 @@ describe('activity watch notifications', () => {
       body: 'Summary generation failed for 2026-03-12.\ndisk full',
     });
   });
+
+  it('formats a manual capture completion notification', () => {
+    const send = vi.fn();
+    const notifications = createActivityWatchNotifications({ send });
+
+    notifications.notifyManualCaptureResult({
+      status: 'captured',
+      capturedAt: '2026-03-13T07:30:00.000Z',
+    });
+
+    expect(send).toHaveBeenCalledWith({
+      title: 'Capture Complete',
+      body: 'Manual capture finished at 07:30 UTC.',
+    });
+  });
 });
