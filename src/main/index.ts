@@ -146,6 +146,11 @@ export {
   type ActivityWatchPermissionReadinessEvaluatorDependencies,
 } from './permissions.js';
 export {
+  createActivityWatchOnboardingCompletionAction,
+  type ActivityWatchOnboardingCompletionAction,
+  type ActivityWatchOnboardingCompletionActionDependencies,
+} from './onboarding-completion.js';
+export {
   createOnboardingIpcParticipant,
   type OnboardingIpcDependencies,
 } from './onboarding-ipc.js';

@@ -4,7 +4,7 @@ import type { ActivityWatchWindowRouteTarget } from './settings-window.js';
 
 export type ActivityWatchOnboardingWindow = Pick<
   BrowserWindow,
-  'focus' | 'isDestroyed' | 'loadFile' | 'loadURL' | 'on' | 'show'
+  'close' | 'focus' | 'isDestroyed' | 'loadFile' | 'loadURL' | 'on' | 'show'
 >;
 
 export type ActivityWatchOnboardingWindowFactory = {

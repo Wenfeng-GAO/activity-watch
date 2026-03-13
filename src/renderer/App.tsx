@@ -2,8 +2,10 @@ import { useEffect, useReducer, useState } from 'react';
 
 import { createDefaultSettings, type AppSettings } from '../lib/domain/config';
 import type {
+  ActivityWatchOnboardingCompletionInput,
   ActivityWatchOnboardingModelConfig,
   ActivityWatchPermissionSnapshot,
+  ActivityWatchOnboardingReviewSettings,
 } from '../shared/onboarding.js';
 import type {
   ActivityWatchSettingsSaveInput,
@@ -31,6 +33,7 @@ type RendererSettingsApi = {
 
 type RendererOnboardingApi = {
   checkPermissions(): Promise<ActivityWatchPermissionSnapshot>;
+  complete(input: ActivityWatchOnboardingCompletionInput): Promise<void>;
 };
 
 type RendererGlobal = typeof globalThis & {
@@ -115,6 +118,16 @@ export async function loadOnboardingPermissionSnapshot(
   return onboardingApi.checkPermissions();
 }
 
+export async function completeOnboarding(
+  onboardingApi: RendererOnboardingApi,
+  modelConfig: ActivityWatchOnboardingModelConfig,
+  reviewSettings: ActivityWatchOnboardingReviewSettings,
+): Promise<void> {
+  await onboardingApi.complete(
+    createOnboardingCompletionInput(modelConfig, reviewSettings),
+  );
+}
+
 export function App() {
   const rendererSurface = resolveRendererSurfaceFromHash(
     globalThis.location?.hash ?? '',
@@ -160,6 +173,20 @@ function OnboardingApp() {
     };
   }, []);
 
+  async function handleComplete() {
+    const onboardingApi = getOnboardingApi();
+
+    if (!onboardingApi) {
+      return;
+    }
+
+    try {
+      await completeOnboarding(onboardingApi, modelConfig, reviewSettings);
+    } catch {
+      return;
+    }
+  }
+
   return (
     <OnboardingPage
       currentStep={currentStep}
@@ -176,6 +203,9 @@ function OnboardingApp() {
           ...currentModelConfig,
           [field]: value,
         }));
+      }}
+      onComplete={() => {
+        void handleComplete();
       }}
     />
   );
@@ -270,6 +300,24 @@ function getSettingsApi(): RendererSettingsApi | undefined {
 
 function getOnboardingApi(): RendererOnboardingApi | undefined {
   return (globalThis as RendererGlobal).activityWatch?.onboarding;
+}
+
+function createOnboardingCompletionInput(
+  modelConfig: ActivityWatchOnboardingModelConfig,
+  reviewSettings: ActivityWatchOnboardingReviewSettings,
+): ActivityWatchOnboardingCompletionInput {
+  const defaults = createDefaultSettings();
+
+  return {
+    settings: {
+      ...defaults,
+      ...reviewSettings,
+      modelBaseUrl: modelConfig.modelBaseUrl,
+      visionModel: modelConfig.visionModel,
+      summaryModel: modelConfig.summaryModel,
+    },
+    modelApiKey: modelConfig.modelApiKey,
+  };
 }
 
 function parseNumberField(value: string, fallback: number): number {

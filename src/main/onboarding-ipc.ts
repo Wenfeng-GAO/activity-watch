@@ -1,9 +1,11 @@
 import { ONBOARDING_IPC_CHANNELS } from '../shared/ipc.js';
+import type { ActivityWatchOnboardingCompletionInput } from '../shared/onboarding.js';
 import type { ActivityWatchBootstrapParticipant } from './bootstrap.js';
 import type {
   ActivityWatchNotificationPermissionRequester,
   ActivityWatchPermissionChecker,
 } from './permissions.js';
+import type { ActivityWatchOnboardingCompletionAction } from './onboarding-completion.js';
 
 type OnboardingIpcMain = Pick<Electron.IpcMain, 'handle' | 'removeHandler'>;
 
@@ -14,6 +16,7 @@ export interface OnboardingIpcDependencies {
     ActivityWatchNotificationPermissionRequester,
     'request'
   >;
+  completionAction: Pick<ActivityWatchOnboardingCompletionAction, 'complete'>;
 }
 
 export function createOnboardingIpcParticipant(
@@ -34,6 +37,11 @@ export function createOnboardingIpcParticipant(
         ONBOARDING_IPC_CHANNELS.requestNotificationPermission,
         () => dependencies.notificationPermissionRequester.request(),
       );
+      dependencies.ipcMain.handle(
+        ONBOARDING_IPC_CHANNELS.complete,
+        (_event, input: ActivityWatchOnboardingCompletionInput) =>
+          dependencies.completionAction.complete(input),
+      );
       registered = true;
     },
     stop() {
@@ -45,6 +53,7 @@ export function createOnboardingIpcParticipant(
       dependencies.ipcMain.removeHandler(
         ONBOARDING_IPC_CHANNELS.requestNotificationPermission,
       );
+      dependencies.ipcMain.removeHandler(ONBOARDING_IPC_CHANNELS.complete);
       registered = false;
     },
   };

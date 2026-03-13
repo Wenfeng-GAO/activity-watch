@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  completeOnboarding,
   loadOnboardingPermissionSnapshot,
   resolveRendererSurfaceFromHash,
 } from '../../../src/renderer/App';
@@ -155,5 +156,44 @@ describe('onboarding welcome page', () => {
       permissionSnapshot,
     );
     expect(onboardingApi.checkPermissions).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the reviewed onboarding settings through the preload completion facade', async () => {
+    const onboardingApi = {
+      checkPermissions: vi.fn(),
+      complete: vi.fn(async () => undefined),
+    };
+    const modelConfig = {
+      modelBaseUrl: 'https://models.example.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'o4-mini',
+      modelApiKey: 'sk-live-123',
+    };
+    const reviewSettings = {
+      captureIntervalMinutes: 15,
+      summaryGenerateTime: '22:15',
+      screenshotRetentionDays: 3,
+      excludedApps: ['1Password', 'Messages'],
+      launchAtLogin: true,
+    };
+
+    await expect(
+      completeOnboarding(onboardingApi, modelConfig, reviewSettings),
+    ).resolves.toBeUndefined();
+
+    expect(onboardingApi.complete).toHaveBeenCalledWith({
+      settings: {
+        captureIntervalMinutes: 15,
+        screenshotRetentionDays: 3,
+        summaryGenerateTime: '22:15',
+        excludedApps: ['1Password', 'Messages'],
+        modelProvider: 'openai-compatible',
+        modelBaseUrl: 'https://models.example.com/v1',
+        visionModel: 'gpt-4.1-mini',
+        summaryModel: 'o4-mini',
+        launchAtLogin: true,
+      },
+      modelApiKey: 'sk-live-123',
+    });
   });
 });
