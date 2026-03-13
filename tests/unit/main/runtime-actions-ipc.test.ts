@@ -14,6 +14,7 @@ describe('runtime actions IPC wiring', () => {
     const actions = {
       captureNow: vi.fn(async () => {}),
       generateSummary: vi.fn(async () => {}),
+      openSummariesFolder: vi.fn(async () => {}),
       pause: vi.fn(async () => {}),
       resume: vi.fn(async () => {}),
     };
@@ -24,7 +25,7 @@ describe('runtime actions IPC wiring', () => {
 
     await runtimeActionsIpc.start();
 
-    expect(ipcMain.handle).toHaveBeenCalledTimes(4);
+    expect(ipcMain.handle).toHaveBeenCalledTimes(5);
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       1,
       ACTION_IPC_CHANNELS.captureNow,
@@ -37,23 +38,30 @@ describe('runtime actions IPC wiring', () => {
     );
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       3,
-      ACTION_IPC_CHANNELS.pause,
+      ACTION_IPC_CHANNELS.openSummariesFolder,
       expect.any(Function),
     );
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       4,
+      ACTION_IPC_CHANNELS.pause,
+      expect.any(Function),
+    );
+    expect(ipcMain.handle).toHaveBeenNthCalledWith(
+      5,
       ACTION_IPC_CHANNELS.resume,
       expect.any(Function),
     );
 
     const captureHandler = ipcMain.handle.mock.calls[0]?.[1];
     const generateSummaryHandler = ipcMain.handle.mock.calls[1]?.[1];
-    const pauseHandler = ipcMain.handle.mock.calls[2]?.[1];
-    const resumeHandler = ipcMain.handle.mock.calls[3]?.[1];
+    const openSummariesFolderHandler = ipcMain.handle.mock.calls[2]?.[1];
+    const pauseHandler = ipcMain.handle.mock.calls[3]?.[1];
+    const resumeHandler = ipcMain.handle.mock.calls[4]?.[1];
 
     if (
       typeof captureHandler !== 'function' ||
       typeof generateSummaryHandler !== 'function' ||
+      typeof openSummariesFolderHandler !== 'function' ||
       typeof pauseHandler !== 'function' ||
       typeof resumeHandler !== 'function'
     ) {
@@ -62,6 +70,7 @@ describe('runtime actions IPC wiring', () => {
 
     await expect(captureHandler()).resolves.toEqual(undefined);
     await expect(generateSummaryHandler()).resolves.toEqual(undefined);
+    await expect(openSummariesFolderHandler()).resolves.toEqual(undefined);
     await expect(
       pauseHandler(undefined, { mode: 'until-end-of-day' }),
     ).resolves.toEqual(undefined);
@@ -69,6 +78,7 @@ describe('runtime actions IPC wiring', () => {
 
     expect(actions.captureNow).toHaveBeenCalledTimes(1);
     expect(actions.generateSummary).toHaveBeenCalledTimes(1);
+    expect(actions.openSummariesFolder).toHaveBeenCalledTimes(1);
     expect(actions.pause).toHaveBeenCalledWith('until-end-of-day');
     expect(actions.resume).toHaveBeenCalledTimes(1);
   });
@@ -83,6 +93,7 @@ describe('runtime actions IPC wiring', () => {
       actions: {
         captureNow: vi.fn(),
         generateSummary: vi.fn(),
+        openSummariesFolder: vi.fn(),
         pause: vi.fn(),
         resume: vi.fn(),
       },
@@ -92,8 +103,8 @@ describe('runtime actions IPC wiring', () => {
     await runtimeActionsIpc.start();
     await runtimeActionsIpc.stop();
 
-    expect(ipcMain.handle).toHaveBeenCalledTimes(4);
-    expect(ipcMain.removeHandler).toHaveBeenCalledTimes(4);
+    expect(ipcMain.handle).toHaveBeenCalledTimes(5);
+    expect(ipcMain.removeHandler).toHaveBeenCalledTimes(5);
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       1,
       ACTION_IPC_CHANNELS.captureNow,
@@ -104,10 +115,14 @@ describe('runtime actions IPC wiring', () => {
     );
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       3,
-      ACTION_IPC_CHANNELS.pause,
+      ACTION_IPC_CHANNELS.openSummariesFolder,
     );
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       4,
+      ACTION_IPC_CHANNELS.pause,
+    );
+    expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
+      5,
       ACTION_IPC_CHANNELS.resume,
     );
   });

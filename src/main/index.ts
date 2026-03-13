@@ -239,6 +239,13 @@ export {
   type ActivityWatchManualSummaryActionDependencies,
 } from './manual-summary.js';
 export {
+  createOpenSummariesFolderAction,
+  type ActivityWatchOpenSummariesFolderAction,
+  type ActivityWatchOpenSummariesFolderActionDependencies,
+  type OpenSummariesFolderPathOpener,
+  type OpenSummariesFolderResult,
+} from './open-summaries-folder.js';
+export {
   computeNextSummaryAt,
   createScheduledSummaryStarter,
   type ActivityWatchScheduledSummaryWriter,

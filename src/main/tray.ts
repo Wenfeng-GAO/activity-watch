@@ -1,6 +1,7 @@
 export type TrayActionId =
   | 'action.captureNow'
   | 'action.generateSummary'
+  | 'action.openSummariesFolder'
   | 'pause.30Minutes'
   | 'pause.1Hour'
   | 'pause.untilEndOfDay'
@@ -41,6 +42,7 @@ export type TrayMenuItem =
 export type TrayActionHandlers = {
   captureNow: () => void;
   generateSummary: () => void;
+  openSummariesFolder: () => void;
   pause30Minutes: () => void;
   pause1Hour: () => void;
   pauseUntilEndOfDay: () => void;
@@ -64,6 +66,7 @@ export function createTrayActionHandlers(
   return {
     captureNow: overrides.captureNow ?? noop,
     generateSummary: overrides.generateSummary ?? noop,
+    openSummariesFolder: overrides.openSummariesFolder ?? noop,
     pause30Minutes: overrides.pause30Minutes ?? noop,
     pause1Hour: overrides.pause1Hour ?? noop,
     pauseUntilEndOfDay: overrides.pauseUntilEndOfDay ?? noop,
@@ -108,6 +111,12 @@ export function createTrayMenuModel(
       id: 'action.generateSummary',
       label: 'Generate Summary Now',
       onSelect: handlers.generateSummary,
+    },
+    {
+      kind: 'action',
+      id: 'action.openSummariesFolder',
+      label: 'Open Summaries Folder',
+      onSelect: handlers.openSummariesFolder,
     },
     {
       kind: 'submenu',

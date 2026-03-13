@@ -7,6 +7,7 @@ describe('tray menu to Electron menu mapping', () => {
   it('maps labels, separators, actions, and nested pause submenu into Electron menu item templates', () => {
     const captureNow = vi.fn();
     const generateSummary = vi.fn();
+    const openSummariesFolder = vi.fn();
     const pause30Minutes = vi.fn();
     const pause1Hour = vi.fn();
     const pauseUntilEndOfDay = vi.fn();
@@ -21,6 +22,7 @@ describe('tray menu to Electron menu mapping', () => {
       handlers: {
         captureNow,
         generateSummary,
+        openSummariesFolder,
         pause30Minutes,
         pause1Hour,
         pauseUntilEndOfDay,
@@ -31,7 +33,7 @@ describe('tray menu to Electron menu mapping', () => {
 
     const template = mapTrayMenuToElectronMenuTemplate(trayMenu);
 
-    expect(template).toHaveLength(9);
+    expect(template).toHaveLength(10);
     expect(template[0]).toMatchObject({
       id: 'status.state',
       label: 'Running',
@@ -64,24 +66,29 @@ describe('tray menu to Electron menu mapping', () => {
       label: 'Generate Summary Now',
       type: 'normal',
     });
-    expect(template[7]).toMatchObject({
+    expect(template[6]).toMatchObject({
+      id: 'action.openSummariesFolder',
+      label: 'Open Summaries Folder',
+      type: 'normal',
+    });
+    expect(template[8]).toMatchObject({
       id: 'action.resume',
       label: 'Resume',
       type: 'normal',
     });
-    expect(template[8]).toMatchObject({
+    expect(template[9]).toMatchObject({
       id: 'action.quit',
       label: 'Quit Activity Watch',
       type: 'normal',
     });
 
-    expect(template[6]).toMatchObject({
+    expect(template[7]).toMatchObject({
       id: 'action.pause',
       label: 'Pause',
       type: 'submenu',
     });
 
-    const pauseMenu = template[6];
+    const pauseMenu = template[7];
 
     if (!pauseMenu || !('submenu' in pauseMenu) || !Array.isArray(pauseMenu.submenu)) {
       throw new Error('expected pause submenu');
@@ -107,14 +114,16 @@ describe('tray menu to Electron menu mapping', () => {
 
     template[4]?.click?.({} as never, {} as never, {} as never);
     template[5]?.click?.({} as never, {} as never, {} as never);
+    template[6]?.click?.({} as never, {} as never, {} as never);
     pauseMenu.submenu[0]?.click?.({} as never, {} as never, {} as never);
     pauseMenu.submenu[1]?.click?.({} as never, {} as never, {} as never);
     pauseMenu.submenu[2]?.click?.({} as never, {} as never, {} as never);
-    template[7]?.click?.({} as never, {} as never, {} as never);
     template[8]?.click?.({} as never, {} as never, {} as never);
+    template[9]?.click?.({} as never, {} as never, {} as never);
 
     expect(captureNow).toHaveBeenCalledOnce();
     expect(generateSummary).toHaveBeenCalledOnce();
+    expect(openSummariesFolder).toHaveBeenCalledOnce();
     expect(pause30Minutes).toHaveBeenCalledOnce();
     expect(pause1Hour).toHaveBeenCalledOnce();
     expect(pauseUntilEndOfDay).toHaveBeenCalledOnce();

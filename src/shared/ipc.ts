@@ -23,6 +23,7 @@ export type ActivityWatchPauseAction =
 export const ACTION_IPC_CHANNELS = {
   captureNow: 'action:capture-now',
   generateSummary: 'action:generate-summary',
+  openSummariesFolder: 'action:open-summaries-folder',
   pause: 'action:pause',
   resume: 'action:resume',
 } as const;

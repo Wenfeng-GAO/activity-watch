@@ -11,6 +11,7 @@ type RuntimeActionIpcMain = Pick<Electron.IpcMain, 'handle' | 'removeHandler'>;
 export type ActivityWatchRuntimeActions = {
   captureNow: () => void | Promise<void>;
   generateSummary: () => void | Promise<void>;
+  openSummariesFolder: () => void | Promise<void>;
   pause: (mode: ActivityWatchPauseAction) => void | Promise<void>;
   resume: () => void | Promise<void>;
 };
@@ -38,6 +39,10 @@ export function createRuntimeActionsIpcParticipant(
         dependencies.actions.generateSummary(),
       );
       dependencies.ipcMain.handle(
+        ACTION_IPC_CHANNELS.openSummariesFolder,
+        () => dependencies.actions.openSummariesFolder(),
+      );
+      dependencies.ipcMain.handle(
         ACTION_IPC_CHANNELS.pause,
         (
           _event: IpcMainInvokeEvent,
@@ -56,6 +61,9 @@ export function createRuntimeActionsIpcParticipant(
 
       dependencies.ipcMain.removeHandler(ACTION_IPC_CHANNELS.captureNow);
       dependencies.ipcMain.removeHandler(ACTION_IPC_CHANNELS.generateSummary);
+      dependencies.ipcMain.removeHandler(
+        ACTION_IPC_CHANNELS.openSummariesFolder,
+      );
       dependencies.ipcMain.removeHandler(ACTION_IPC_CHANNELS.pause);
       dependencies.ipcMain.removeHandler(ACTION_IPC_CHANNELS.resume);
       registered = false;
