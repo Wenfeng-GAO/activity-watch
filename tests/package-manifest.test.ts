@@ -2,8 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 const REQUIRED_SCRIPTS = ['dev', 'build', 'preview', 'typecheck', 'test'];
-const REQUIRED_DEPENDENCIES = ['electron', 'react', 'react-dom'];
-const REQUIRED_DEV_DEPENDENCIES = ['electron-vite', 'typescript', 'vitest'];
+const REQUIRED_DEPENDENCIES = ['better-sqlite3', 'react', 'react-dom', 'zod'];
+const REQUIRED_DEV_DEPENDENCIES = [
+  'electron',
+  'electron-builder',
+  'electron-vite',
+  'typescript',
+  'vitest',
+];
 
 describe('package manifest', () => {
   it('exposes the desktop app toolchain entrypoints', async () => {
@@ -23,6 +29,8 @@ describe('package manifest', () => {
     for (const dependency of REQUIRED_DEPENDENCIES) {
       expect(typeof manifest.dependencies?.[dependency]).toBe('string');
     }
+
+    expect(manifest.dependencies?.electron).toBeUndefined();
 
     for (const dependency of REQUIRED_DEV_DEPENDENCIES) {
       expect(typeof manifest.devDependencies?.[dependency]).toBe('string');
