@@ -1,6 +1,7 @@
 # Ralph Progress Log
 Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
+- For operator-facing manual acceptance stories, extend `docs/user-guide.md` with a dedicated checklist section and lock its required headings plus real commands, tray labels, and filesystem paths in a focused Vitest filesystem test instead of creating a separate free-form doc.
 - For repository-backed documentation stories, add a focused filesystem-based Vitest check that asserts the required headings plus real repo commands/paths instead of snapshotting prose; this keeps user-facing docs regressable without making wording changes brittle.
 - Keep top-level operator docs split between a concise `README.md` overview of the current product workflow and a deeper `docs/user-guide.md` runbook, then lock both with focused filesystem Vitest assertions against headings plus real repo commands and paths.
 - When a workflow accepts a `YYYY-MM-DD` local calendar day (for example from schedulers or “today” actions), derive repository timestamp bounds from local midnight `new Date(year, month - 1, day)` rather than `${day}T00:00:00.000Z`; otherwise activity queries and summary/cleanup jobs drift across timezones.
@@ -866,4 +867,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep `README.md` focused on the shortest operator path for build/install, first launch, and daily tray usage, and defer longer troubleshooting or retention details to `docs/user-guide.md`.
   - Gotchas encountered: README drift is easy once the repo starts carrying both prototype history and current behavior, so the test should explicitly require the prototype/current workflow distinction instead of only checking for commands.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this documentation story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 17:12:12 CST] - US-080
+- What was implemented: Added a dedicated manual acceptance checklist section to `docs/user-guide.md` that covers first run, tray visibility, permission recovery, manual capture, analysis output, summary generation, same-day cleanup, and launch-at-login verification using the repo's real UI labels, tray actions, commands, and filesystem paths. Added a focused Vitest document-contract test to lock that checklist structure and the referenced runtime affordances.
+- Files changed: `docs/user-guide.md`, `tests/manual-acceptance-checklist.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npm test -- --run tests/manual-acceptance-checklist.test.ts` (red: missing manual acceptance checklist section), `npm test -- --run tests/manual-acceptance-checklist.test.ts tests/user-guide.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 81 files / 250 tests)
+- Commit created: `docs: add manual acceptance checklist`
+- Learnings for future iterations:
+  - Patterns discovered: Manual acceptance content fits best as a dedicated section inside `docs/user-guide.md`, with one focused filesystem test that asserts the checklist headings and the real commands/actions/paths operators must follow.
+  - Gotchas encountered: To satisfy the story contract, the checklist needs concrete product labels such as onboarding step names, tray actions, and settings field names; generic prose is not enough.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required because this story only updated documentation, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---

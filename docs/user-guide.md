@@ -178,6 +178,67 @@ If you need to inspect generated files quickly, use these tray actions:
 - `Open Summaries Folder`
 - `Open Data Directory`
 
+## Manual Acceptance Checklist
+
+Use this checklist when you need a human pass over the current product workflow on macOS. Each item references the concrete commands, UI labels, tray actions, and filesystem paths that exist in this repository today.
+
+### 1. First Run And Onboarding
+
+- Start the app with `npm run dev`, or launch `dist/mac*/Activity Watch.app`.
+- Confirm the first-run flow opens onboarding instead of dropping straight into background capture.
+- Step through `Welcome` -> `Permissions` -> `Model Setup` -> `Review`.
+- In `Model Setup`, fill `Base URL`, `Vision Model`, `Summary Model`, and a valid `model_api_key`, then use `Test Connection`.
+- Finish the review step and confirm the app saves successfully instead of blocking on already-satisfied fields.
+
+### 2. Tray Presence And Runtime Status
+
+- After onboarding completes, close the renderer window and confirm the app stays alive in the macOS menubar.
+- Open the tray and confirm these actions are present: `Capture Now`, `Generate Summary Now`, `Delete Today's Data`, `Open Summaries Folder`, `Open Data Directory`, `Pause`, `Resume`, and `Quit Activity Watch`.
+- Confirm the tray also shows a live runtime label plus today's sample and analyzed counters.
+- Re-open the app and confirm it reveals the existing surface instead of creating a second instance.
+
+### 3. Permissions Recovery
+
+- From onboarding `Permissions`, verify `Screen Recording` and `Notifications` are shown as required checks.
+- If either permission is missing, open macOS `System Settings` -> `Privacy & Security` and grant the missing permission for Activity Watch.
+- Return to the app and trigger the onboarding permission recheck.
+- Confirm the permission state moves out of the blocked state once macOS grants access.
+
+### 4. Manual Capture
+
+- Use the tray action `Capture Now`.
+- Confirm the runtime does not error and that a new screenshot file appears under `<appDataDir>/screenshots/YYYY-MM-DD/`.
+- Use `Open Data Directory` if you need to inspect the application data root directly.
+- Confirm the tray sample count increases after the capture completes.
+
+### 5. Activity Analysis Output
+
+- After a successful capture, inspect the local outputs through `Open Data Directory`.
+- Confirm operational logs continue to write to `<appDataDir>/logs/activity-watch.log`.
+- Confirm the latest capture is represented in local activity data and the tray analyzed count eventually increases after analysis finishes.
+- If analysis does not complete, re-check the settings window `Model Configuration` section and run `Test Connection` again.
+
+### 6. Daily Summary Generation
+
+- Use the tray action `Generate Summary Now`.
+- Open the summaries directory through `Open Summaries Folder`.
+- Confirm today's Markdown file is written to `<appDataDir>/summaries/YYYY-MM-DD.md`.
+- Open the generated file and confirm it contains the current day's synthesized activity summary instead of an empty placeholder.
+
+### 7. Delete Today
+
+- Before cleanup, confirm today's screenshot and summary artifacts exist under `<appDataDir>/screenshots` and `<appDataDir>/summaries`.
+- Use the tray action `Delete Today's Data`.
+- Confirm today's screenshot files are removed, today's summary Markdown file is removed if it existed, and the tray counters drop to reflect the deleted local-day data.
+- Re-open `Open Data Directory` or `Open Summaries Folder` to verify the deletion happened on disk.
+
+### 8. Launch At Login
+
+- Open the settings surface and find the `Launch at Login` toggle near the bottom of the form.
+- Enable `Launch at Login`, click `Save Settings`, then reopen the settings surface and confirm the toggle stays enabled.
+- Disable `Launch at Login`, click `Save Settings`, then confirm the toggle stays disabled after reloading settings.
+- For a live macOS verification pass, log out or reboot and confirm Activity Watch follows the saved launch-at-login state.
+
 ## Troubleshooting
 
 ### Packaging fails
