@@ -25,6 +25,15 @@ export interface ActivityWatchPermissionCheckerDependencies {
   getNotificationPermissionStatus: ActivityWatchPermissionStatusReader;
 }
 
+export interface ActivityWatchNotificationPermissionRequester {
+  request(): Promise<ActivityWatchOnboardingPermissionStatus>;
+}
+
+export interface ActivityWatchNotificationPermissionRequesterDependencies {
+  requestNotificationPermission: () => void | Promise<void>;
+  getNotificationPermissionStatus: ActivityWatchPermissionStatusReader;
+}
+
 export type ActivityWatchPermissionReadiness =
   | {
       status: 'ready';
@@ -86,6 +95,20 @@ export function createActivityWatchPermissionReadinessEvaluator(
           missingPermissions,
         },
       };
+    },
+  };
+}
+
+export function createActivityWatchNotificationPermissionRequester(
+  dependencies: ActivityWatchNotificationPermissionRequesterDependencies,
+): ActivityWatchNotificationPermissionRequester {
+  return {
+    async request() {
+      await dependencies.requestNotificationPermission();
+
+      return normalizePermissionStatus(
+        await dependencies.getNotificationPermissionStatus(),
+      );
     },
   };
 }

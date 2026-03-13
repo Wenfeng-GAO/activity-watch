@@ -149,6 +149,10 @@ describe('preload bridge', () => {
         return permissions;
       }
 
+      if (channel === ONBOARDING_IPC_CHANNELS.requestNotificationPermission) {
+        return 'granted';
+      }
+
       if (channel === ONBOARDING_IPC_CHANNELS.testConnection) {
         return connectionResult;
       }
@@ -162,6 +166,9 @@ describe('preload bridge', () => {
     const api = createActivityWatchApi({ invoke });
 
     await expect(api.onboarding.checkPermissions()).resolves.toEqual(permissions);
+    await expect(api.onboarding.requestNotificationPermission()).resolves.toBe(
+      'granted',
+    );
     await expect(api.onboarding.testConnection(testConnectionInput)).resolves.toEqual(
       connectionResult,
     );
@@ -174,11 +181,15 @@ describe('preload bridge', () => {
     );
     expect(invoke).toHaveBeenNthCalledWith(
       2,
+      ONBOARDING_IPC_CHANNELS.requestNotificationPermission,
+    );
+    expect(invoke).toHaveBeenNthCalledWith(
+      3,
       ONBOARDING_IPC_CHANNELS.testConnection,
       testConnectionInput,
     );
     expect(invoke).toHaveBeenNthCalledWith(
-      3,
+      4,
       ONBOARDING_IPC_CHANNELS.complete,
       completionInput,
     );
@@ -204,6 +215,7 @@ describe('preload bridge', () => {
     ]);
     expect(Object.keys(api.onboarding)).toEqual([
       'checkPermissions',
+      'requestNotificationPermission',
       'testConnection',
       'complete',
     ]);

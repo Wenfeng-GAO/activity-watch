@@ -8,6 +8,7 @@ import {
 } from '../shared/ipc.js';
 import type {
   ActivityWatchOnboardingCompletionInput,
+  ActivityWatchOnboardingPermissionStatus,
   ActivityWatchPermissionSnapshot,
 } from '../shared/onboarding.js';
 import type {
@@ -31,6 +32,7 @@ export type ActivityWatchActionsApi = {
 
 export type ActivityWatchOnboardingApi = {
   checkPermissions(): Promise<ActivityWatchPermissionSnapshot>;
+  requestNotificationPermission(): Promise<ActivityWatchOnboardingPermissionStatus>;
   testConnection(
     input: ActivityWatchModelConnectionTestInput,
   ): Promise<ActivityWatchModelConnectionTestResult>;
@@ -101,6 +103,12 @@ export function createActivityWatchApi(
           invoke,
           ONBOARDING_IPC_CHANNELS.checkPermissions,
         );
+      },
+      requestNotificationPermission() {
+        return invokeOnboardingBridge<
+          undefined,
+          ActivityWatchOnboardingPermissionStatus
+        >(invoke, ONBOARDING_IPC_CHANNELS.requestNotificationPermission);
       },
       testConnection(input) {
         return invokeOnboardingBridge<

@@ -5,6 +5,7 @@ export const SETTINGS_IPC_CHANNELS = {
 
 export const ONBOARDING_IPC_CHANNELS = {
   checkPermissions: 'onboarding:check-permissions',
+  requestNotificationPermission: 'onboarding:request-notification-permission',
   testConnection: 'onboarding:test-connection',
   complete: 'onboarding:complete',
 } as const;

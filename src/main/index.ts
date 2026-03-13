@@ -134,8 +134,11 @@ export {
 } from './runtime-actions-ipc.js';
 export {
   createActivityWatchPermissionChecker,
+  createActivityWatchNotificationPermissionRequester,
   createActivityWatchPermissionReadinessEvaluator,
   getMissingRuntimePermissionsFromSnapshot,
+  type ActivityWatchNotificationPermissionRequester,
+  type ActivityWatchNotificationPermissionRequesterDependencies,
   type ActivityWatchPermissionChecker,
   type ActivityWatchPermissionCheckerDependencies,
   type ActivityWatchPermissionReadiness,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createActivityWatchPermissionChecker,
   createActivityWatchPermissionReadinessEvaluator,
+  createActivityWatchNotificationPermissionRequester,
 } from '../../../src/main/permissions.js';
 
 describe('activity watch permission checker', () => {
@@ -56,5 +57,17 @@ describe('activity watch permission checker', () => {
         notifications: 'granted',
       },
     });
+  });
+
+  it('requests notification permission and returns the updated normalized status', async () => {
+    let notificationStatus: 'not-determined' | 'granted' = 'not-determined';
+    const requester = createActivityWatchNotificationPermissionRequester({
+      requestNotificationPermission: async () => {
+        notificationStatus = 'granted';
+      },
+      getNotificationPermissionStatus: () => notificationStatus,
+    });
+
+    await expect(requester.request()).resolves.toBe('granted');
   });
 });
