@@ -126,6 +126,7 @@ export {
 } from './model-connection-service.js';
 export {
   ActivityWatchCapturePipelineError,
+  createSkippedCaptureResult,
   persistCaptureResult,
   runManualCapturePipeline,
   runScheduledCapturePipeline,
@@ -136,6 +137,8 @@ export {
   type ActivityWatchCaptureSource,
   type CaptureDecision,
   type CaptureSkipReason,
+  type CreateSkippedCaptureResultDependencies,
+  type CreateSkippedCaptureResultInput,
   type PersistedCaptureResult,
   type PersistedCapturedResult,
   type PersistedSkippedResult,

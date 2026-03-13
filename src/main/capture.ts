@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type {
   CreateCapturedSampleInput,
   CreateSkippedSampleInput,
@@ -5,7 +7,10 @@ import type {
 } from '../lib/storage/samples-repository.js';
 import { isExcludedApp } from './excluded-app-matcher.js';
 
-export type CaptureSkipReason = 'paused' | 'excluded-app';
+export type CaptureSkipReason =
+  | 'paused'
+  | 'excluded-app'
+  | 'needs-permission';
 export type ActivityWatchCaptureSource = 'manual' | 'scheduler';
 
 export type CaptureDecision =
@@ -40,6 +45,19 @@ export type ActivityWatchCapturePipelineInput = {
   captureSource: ActivityWatchCaptureSource;
   requestedAt: Date;
 };
+
+export type CreateSkippedCaptureResultInput = {
+  capturedAt: Date;
+  captureSource: ActivityWatchCaptureSource;
+  skipReason: CaptureSkipReason;
+  frontmostApp?: string | null;
+  windowTitle?: string | null;
+};
+
+export interface CreateSkippedCaptureResultDependencies {
+  createSampleId?: () => string;
+  now?: () => Date;
+}
 
 export type ActivityWatchCapturePipelineResult = PersistedCaptureResult;
 
@@ -100,6 +118,26 @@ export function persistCaptureResult(
   }
 
   repository.insertSkippedSample(result);
+}
+
+export function createSkippedCaptureResult(
+  input: CreateSkippedCaptureResultInput,
+  dependencies: CreateSkippedCaptureResultDependencies = {},
+): PersistedSkippedResult {
+  const createSampleId = dependencies.createSampleId ?? randomUUID;
+  const createdAt = (dependencies.now ?? (() => new Date()))().toISOString();
+
+  return {
+    status: 'skipped',
+    id: createSampleId(),
+    capturedAt: input.capturedAt.toISOString(),
+    frontmostApp: input.frontmostApp ?? null,
+    windowTitle: input.windowTitle ?? null,
+    captureSource: input.captureSource,
+    skipReason: input.skipReason,
+    createdAt,
+    updatedAt: createdAt,
+  };
 }
 
 export async function runScheduledCapturePipeline(

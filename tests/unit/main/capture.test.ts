@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   ActivityWatchCapturePipelineError,
+  createSkippedCaptureResult,
   runManualCapturePipeline,
   runScheduledCapturePipeline,
   shouldSkipCapture,
@@ -43,6 +44,34 @@ describe('capture guard', () => {
 });
 
 describe('capture pipeline contract', () => {
+  it('builds a persisted skipped result with generated metadata', () => {
+    expect(
+      createSkippedCaptureResult(
+        {
+          capturedAt: new Date('2026-03-13T04:15:00.000Z'),
+          captureSource: 'scheduler',
+          skipReason: 'needs-permission',
+          frontmostApp: 'System Settings',
+          windowTitle: 'Privacy & Security',
+        },
+        {
+          createSampleId: () => 'capture-skipped-1',
+          now: () => new Date('2026-03-13T04:15:05.000Z'),
+        },
+      ),
+    ).toEqual({
+      status: 'skipped',
+      id: 'capture-skipped-1',
+      capturedAt: '2026-03-13T04:15:00.000Z',
+      frontmostApp: 'System Settings',
+      windowTitle: 'Privacy & Security',
+      captureSource: 'scheduler',
+      skipReason: 'needs-permission',
+      createdAt: '2026-03-13T04:15:05.000Z',
+      updatedAt: '2026-03-13T04:15:05.000Z',
+    });
+  });
+
   it('runs scheduled capture through the shared pipeline contract', async () => {
     const result = {
       status: 'captured',
