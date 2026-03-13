@@ -1,18 +1,18 @@
 # Activity Watch
 
-Activity Watch 是一个 macOS menubar 应用原型：按固定间隔截图，调用云端多模态模型推断当前工作内容，把结构化结果落到本地 SQLite 和 Markdown summary。
+Activity Watch 当前以 macOS menubar 产品为主线：按固定间隔截图，调用 OpenAI-compatible 多模态模型推断当前工作内容，并把结构化结果写入本地 SQLite 与 Markdown summary。
 
-当前仓库已经具备 Electron + Vite + TypeScript + React 基础骨架、SQLite 存储层、分析与 summary 纯逻辑，以及 Ralph 迭代脚本；完整的应用组装仍在继续。
+仓库早期是 prototype，很多旧描述仍会提到 scaffold 或“正在组装中”的阶段；当前 README 以已经 productized workflow 为准，先告诉你如何构建、安装、首次启动和每天使用。更完整的操作说明见 [`docs/user-guide.md`](docs/user-guide.md)。
 
-## Local Setup
+## Current Product Workflow
 
 ### Requirements
 
-- macOS: 需要真实验证截图、通知、开机启动等能力时必须在 macOS 上运行
-- `npm` 10.x: 仓库当前声明为 `npm@10.5.0`
+- macOS：需要真实验证截图、通知、开机启动等能力时必须在 macOS 上运行
+- `npm` 10.x：仓库当前声明为 `npm@10.5.0`
 - 一个可用的 Node.js 运行时，能够执行当前 Electron / Vite 工具链
 
-### Install
+### Build And Install
 
 在仓库根目录执行：
 
@@ -20,22 +20,25 @@ Activity Watch 是一个 macOS menubar 应用原型：按固定间隔截图，�
 npm install
 ```
 
-如果这轮只是做静态检查、单元测试或文档故事，不需要 Electron 二进制，也可以用更快的安装方式：
+如果这轮只做静态检查、单元测试或文档 story，不需要 Electron 二进制，也可以用更快的安装方式：
 
 ```bash
 npm install --ignore-scripts
 ```
 
-### Development Commands
+本地开发启动：
 
 ```bash
 npm run dev
-npm run build
-npm run package:mac:unsigned
-npm run preview
-npm run typecheck
-npm test
 ```
+
+构建 unsigned macOS app：
+
+```bash
+npm run package:mac:unsigned
+```
+
+这个命令会先跑 `electron-vite build`，再调用 `electron-builder --dir --mac --publish never` 组装 `.app` 目录产物。默认输出目录是 `dist/`，实际 app bundle 会出现在 `dist/mac*/Activity Watch.app`。
 
 推荐本地最短验证路径：
 
@@ -44,33 +47,47 @@ npm run typecheck
 npm test
 ```
 
-## Packaging
-
-如果要生成本机可运行的 unsigned macOS app，在仓库根目录执行：
-
-```bash
-npm run package:mac:unsigned
-```
-
-这个命令会先跑 `electron-vite build`，再调用 `electron-builder --dir --mac --publish never` 组装 `.app` 目录产物。
-
-产物位置：
-
-- 默认输出目录是 `dist/`
-- 实际 app bundle 会出现在 `dist/mac*/Activity Watch.app`，具体子目录名取决于当前机器架构和 `electron-builder` 输出
-
 如果机器上缺少 Xcode Command Line Tools，`better-sqlite3` 的原生重建可能会让打包命令失败；先安装好命令行工具再重试。
 
-## Permissions
+## First Run
+
+第一次成功启动 `dist/mac*/Activity Watch.app` 或 `npm run dev` 后，应用会先进入 onboarding，而不是直接静默开始后台采集。
+
+首次启动建议按这个顺序完成：
+
+1. 打开应用，进入 Welcome / Permissions / Model Setup / Review 四步 onboarding。
+2. 在 macOS `System Settings` 里授权 `Screen Recording`，并按需确认 `Notifications` 与 `Accessibility`。
+3. 配置 OpenAI-compatible 模型服务，填写 `model_provider`、`model_base_url`、`vision_model`、`summary_model`。
+4. 输入 `model_api_key`。这个敏感字段不应写入仓库文件、SQLite 测试数据或 shell 历史，而应该保存在 macOS `Keychain`。
+5. 完成 review 并保存设置，让应用切换到正常后台运行状态。
 
 真实跑通 capture 流程时，需要关注这些 macOS 权限：
 
-- `Screen Recording`: 必需。没有这个权限，系统截图命令无法读取屏幕内容。
-- `Accessibility`: v1 不强依赖。窗口标题采集是 best-effort，拿不到标题不应阻塞截图主流程。
-- `Notifications`: 可选。仅影响本地通知提醒。
-- `Launch at Login`: 可选。仅影响开机自启行为。
+- `Screen Recording`：必需。没有这个权限，系统截图命令无法读取屏幕内容。
+- `Notifications`：建议开启。当前 onboarding readiness 和本地完成/失败提示都会用到。
+- `Accessibility`：v1 不强依赖。窗口标题采集是 best-effort，拿不到标题不应阻塞截图主流程。
+- `Launch at Login`：可选。仅影响开机自启行为。
 
-如果需要手动授权，进入系统设置的 `Privacy & Security`，给应用授予 `Screen Recording`；其它权限按需开启即可。
+## Daily Menubar Use
+
+完成 onboarding 后，应用会作为 menubar app 常驻。关闭 settings 或 onboarding 窗口不会退出应用；再次打开 app 应该复用现有实例，而不是启动第二个后台进程。
+
+tray 菜单当前围绕日常使用提供这些动作：
+
+- `Capture Now`
+- `Generate Summary Now`
+- `Delete Today's Data`
+- `Open Summaries Folder`
+- `Open Data Directory`
+- `Pause` -> `For 30 Minutes` / `For 1 Hour` / `Until End of Day`
+- `Resume`
+- `Quit Activity Watch`
+
+tray 同时会显示当前 runtime state、下次截图时间，以及今日 sample / analyzed 计数。日常排查时，优先用 `Open Summaries Folder` 和 `Open Data Directory` 查看本地输出，再决定是否执行 `Delete Today's Data`。
+
+## Permissions
+
+如果需要手动补授权，进入系统设置的 `Privacy & Security`，给应用授予 `Screen Recording`；其它权限按需开启即可。
 
 ## Local App Defaults
 
@@ -84,7 +101,7 @@ npm run package:mac:unsigned
 
 ## Model Configuration
 
-仓库里已经有 OpenAI-compatible vision provider，代码在 [`src/lib/analysis/provider.ts`](src/lib/analysis/provider.ts)。目前更适合把模型配置理解为“已确定的本地配置合同”，而不是“已经全部接通的 UI 配置页”。
+仓库里已经有 OpenAI-compatible vision provider，代码在 [`src/lib/analysis/provider.ts`](src/lib/analysis/provider.ts)。这里的配置键已经是当前产品工作流的一部分，而不是临时命名。
 
 设计里约定的配置键包括：
 
@@ -102,6 +119,16 @@ npm run package:mac:unsigned
 - `model_api_key` 不要写进仓库文件、SQLite 测试数据或 shell 历史，应该放在 macOS `Keychain`
 - provider 目前按 OpenAI-compatible `/chat/completions` 接口组织请求
 - 当你继续接主进程配置读取时，优先沿用上面的 key 名，不要再发明一套新命名
+
+## Prototype History
+
+这个仓库最早确实是 prototype，旧提交、旧设计文档和部分脚手架描述会保留那段历史。当前主线已经不是“只有壳子”的演示项目，而是围绕真实 productized workflow 持续补齐的 menubar app：
+
+- 优先走 `npm run package:mac:unsigned` -> `dist/mac*/Activity Watch.app` 的构建与安装路径
+- 首次启动以 onboarding、权限检查和模型配置为入口
+- 每天使用以 tray 状态、Capture / Summary / Pause / Cleanup / 打开数据目录这些操作为主
+
+如果你需要更细的操作说明、排障步骤和路径约定，请直接看 [`docs/user-guide.md`](docs/user-guide.md)，不要再把旧的 prototype 描述当成当前行为合同。
 
 ## Ralph Runner
 
