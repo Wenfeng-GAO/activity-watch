@@ -6,6 +6,9 @@ export type SettingsFormState = {
   summaryGenerateTime: string;
   excludedApps: string;
   modelProvider: string;
+  modelBaseUrl: string;
+  visionModel: string;
+  summaryModel: string;
   launchAtLogin: boolean;
 };
 

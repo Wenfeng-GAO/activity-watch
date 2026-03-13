@@ -31,6 +31,9 @@ export function toSettingsFormState(settings: AppSettings): SettingsFormState {
     summaryGenerateTime: settings.summaryGenerateTime,
     excludedApps: settings.excludedApps.join('\n'),
     modelProvider: settings.modelProvider,
+    modelBaseUrl: settings.modelBaseUrl,
+    visionModel: settings.visionModel,
+    summaryModel: settings.summaryModel,
     launchAtLogin: settings.launchAtLogin,
   };
 }
@@ -54,6 +57,9 @@ export function toAppSettings(formState: SettingsFormState): AppSettings {
       formState.modelProvider,
       defaults.modelProvider,
     ),
+    modelBaseUrl: formState.modelBaseUrl || defaults.modelBaseUrl,
+    visionModel: formState.visionModel || defaults.visionModel,
+    summaryModel: formState.summaryModel || defaults.summaryModel,
     launchAtLogin: formState.launchAtLogin,
   };
 }

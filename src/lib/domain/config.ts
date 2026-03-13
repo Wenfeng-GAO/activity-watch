@@ -8,6 +8,9 @@ export type AppSettings = {
   summaryGenerateTime: string;
   excludedApps: string[];
   modelProvider: AppModelProvider;
+  modelBaseUrl: string;
+  visionModel: string;
+  summaryModel: string;
   launchAtLogin: boolean;
 };
 
@@ -21,6 +24,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   summaryGenerateTime: '21:30',
   excludedApps: [],
   modelProvider: 'openai-compatible',
+  modelBaseUrl: 'https://api.openai.com/v1',
+  visionModel: 'gpt-4.1-mini',
+  summaryModel: 'gpt-4.1-mini',
   launchAtLogin: false,
 };
 
@@ -40,6 +46,9 @@ export function serializeAppSettings(
     summaryGenerateTime: settings.summaryGenerateTime,
     excludedApps: JSON.stringify(settings.excludedApps),
     modelProvider: settings.modelProvider,
+    modelBaseUrl: settings.modelBaseUrl,
+    visionModel: settings.visionModel,
+    summaryModel: settings.summaryModel,
     launchAtLogin: String(settings.launchAtLogin),
   };
 }
@@ -68,11 +77,27 @@ export function deserializeAppSettings(
       settings.modelProvider,
       defaults.modelProvider,
     ),
+    modelBaseUrl: parseStringSetting(
+      settings.modelBaseUrl,
+      defaults.modelBaseUrl,
+    ),
+    visionModel: parseStringSetting(
+      settings.visionModel,
+      defaults.visionModel,
+    ),
+    summaryModel: parseStringSetting(
+      settings.summaryModel,
+      defaults.summaryModel,
+    ),
     launchAtLogin: parseBooleanSetting(
       settings.launchAtLogin,
       defaults.launchAtLogin,
     ),
   };
+}
+
+function parseStringSetting(value: string | undefined, fallback: string): string {
+  return value ?? fallback;
 }
 
 function parseBooleanSetting(

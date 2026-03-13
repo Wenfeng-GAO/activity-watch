@@ -21,6 +21,9 @@ describe('settings page', () => {
       summaryGenerateTime: '20:45',
       excludedApps: 'Slack\n1Password',
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     };
     const html = renderToStaticMarkup(
@@ -54,6 +57,9 @@ describe('settings page', () => {
       summaryGenerateTime: '22:15',
       excludedApps: ['Slack', '1Password'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     };
     const savedSettings: AppSettings = {
@@ -62,6 +68,9 @@ describe('settings page', () => {
       summaryGenerateTime: '19:30',
       excludedApps: ['Calendar', 'Mail'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://openrouter.ai/api/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: false,
     };
     const settingsApi = {
@@ -75,6 +84,9 @@ describe('settings page', () => {
       summaryGenerateTime: '22:15',
       excludedApps: 'Slack\n1Password',
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     });
 
@@ -85,6 +97,9 @@ describe('settings page', () => {
         summaryGenerateTime: '19:30',
         excludedApps: 'Calendar\n\n Mail ',
         modelProvider: 'openai-compatible',
+        modelBaseUrl: 'https://openrouter.ai/api/v1',
+        visionModel: 'gpt-4.1',
+        summaryModel: 'gpt-4.1-mini',
         launchAtLogin: false,
       }),
     ).resolves.toEqual({
@@ -93,6 +108,9 @@ describe('settings page', () => {
       summaryGenerateTime: '19:30',
       excludedApps: 'Calendar\nMail',
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://openrouter.ai/api/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: false,
     });
 

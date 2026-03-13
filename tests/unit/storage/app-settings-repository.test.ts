@@ -34,6 +34,9 @@ describe('app settings repository', () => {
       summaryGenerateTime: '08:45',
       excludedApps: ['Slack', 'Calendar'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://openrouter.ai/api/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     });
 
@@ -43,6 +46,9 @@ describe('app settings repository', () => {
       summaryGenerateTime: '08:45',
       excludedApps: ['Slack', 'Calendar'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://openrouter.ai/api/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     });
 
@@ -54,9 +60,12 @@ describe('app settings repository', () => {
       { key: 'captureIntervalMinutes', value: '5' },
       { key: 'excludedApps', value: '["Slack","Calendar"]' },
       { key: 'launchAtLogin', value: 'true' },
+      { key: 'modelBaseUrl', value: 'https://openrouter.ai/api/v1' },
       { key: 'modelProvider', value: 'openai-compatible' },
       { key: 'screenshotRetentionDays', value: '30' },
       { key: 'summaryGenerateTime', value: '08:45' },
+      { key: 'summaryModel', value: 'gpt-4.1-mini' },
+      { key: 'visionModel', value: 'gpt-4.1' },
     ]);
   });
 
@@ -72,6 +81,9 @@ describe('app settings repository', () => {
       summaryGenerateTime: '21:30',
       excludedApps: [],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: false,
     });
     repository.set({
@@ -80,6 +92,9 @@ describe('app settings repository', () => {
       summaryGenerateTime: '19:15',
       excludedApps: ['Terminal'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://example.com/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'o4-mini',
       launchAtLogin: true,
     });
 
@@ -89,6 +104,9 @@ describe('app settings repository', () => {
       summaryGenerateTime: '19:15',
       excludedApps: ['Terminal'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://example.com/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'o4-mini',
       launchAtLogin: true,
     });
 
@@ -96,6 +114,6 @@ describe('app settings repository', () => {
       .prepare('SELECT COUNT(*) AS count FROM app_settings')
       .get() as { count: number };
 
-    expect(rowCount.count).toBe(6);
+    expect(rowCount.count).toBe(9);
   });
 });

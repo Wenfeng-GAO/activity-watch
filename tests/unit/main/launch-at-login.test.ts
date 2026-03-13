@@ -10,6 +10,9 @@ describe('launch at login wiring', () => {
       summaryGenerateTime: '21:30',
       excludedApps: [],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     };
     const settingsRepository = {
@@ -37,6 +40,9 @@ describe('launch at login wiring', () => {
       summaryGenerateTime: '21:30',
       excludedApps: ['Slack'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: false,
     };
     const settingsRepository = {

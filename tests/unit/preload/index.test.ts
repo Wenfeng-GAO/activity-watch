@@ -27,6 +27,9 @@ describe('preload settings bridge', () => {
       summaryGenerateTime: '20:15',
       excludedApps: ['Slack'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     };
     const invoke = vi.fn(async (channel: string, payload?: unknown) => {

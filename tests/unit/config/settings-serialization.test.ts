@@ -15,6 +15,9 @@ describe('app settings serialization helpers', () => {
         summaryGenerateTime: '08:45',
         excludedApps: ['Slack', 'Calendar'],
         modelProvider: 'openai-compatible',
+        modelBaseUrl: 'https://openrouter.ai/api/v1/',
+        visionModel: 'gpt-4.1',
+        summaryModel: 'gpt-4.1-mini',
         launchAtLogin: true,
       }),
     ).toEqual({
@@ -23,6 +26,9 @@ describe('app settings serialization helpers', () => {
       summaryGenerateTime: '08:45',
       excludedApps: '["Slack","Calendar"]',
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://openrouter.ai/api/v1/',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: 'true',
     });
   });
@@ -35,6 +41,9 @@ describe('app settings serialization helpers', () => {
         summaryGenerateTime: '20:05',
         excludedApps: '["Linear","Slack"]',
         modelProvider: 'openai-compatible',
+        modelBaseUrl: 'https://example.com/v1',
+        visionModel: 'gpt-4.1-nano',
+        summaryModel: 'gpt-4.1-mini',
         launchAtLogin: 'true',
       }),
     ).toEqual({
@@ -43,6 +52,9 @@ describe('app settings serialization helpers', () => {
       summaryGenerateTime: '20:05',
       excludedApps: ['Linear', 'Slack'],
       modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://example.com/v1',
+      visionModel: 'gpt-4.1-nano',
+      summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     });
   });
