@@ -260,6 +260,19 @@ export {
   type OpenDataDirectoryResult,
 } from './open-data-directory.js';
 export {
+  ACTIVITY_WATCH_E2E_FIXTURE_ENV_VAR,
+  createActivityWatchFixtureProvider,
+  loadActivityWatchE2eFixture,
+  seedActivityWatchE2eFixture,
+  type ActivityWatchE2eFixture,
+  type ActivityWatchE2eFixtureCapturedSample,
+  type ActivityWatchE2eFixtureProviderResponse,
+  type ActivityWatchE2eFixtureSample,
+  type ActivityWatchE2eFixtureSkippedSample,
+  type ActivityWatchE2eFixtureSummary,
+  type SeedActivityWatchE2eFixtureDependencies,
+} from './e2e-fixture.js';
+export {
   runScreenshotCleanup,
   shouldDeleteScreenshot,
   type DeleteScreenshotFile,

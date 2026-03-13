@@ -1,6 +1,7 @@
 # Ralph Progress Log
 Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
+- For future end-to-end stories, keep fixture mode in a dedicated main-process module that loads a JSON fixture file from env, seeds the real SQLite/filesystem workspace, and serves deterministic analysis responses by screenshot-path matching; this lets E2E reuse production repositories and file layouts without calling external model APIs.
 - For operator-facing manual acceptance stories, extend `docs/user-guide.md` with a dedicated checklist section and lock its required headings plus real commands, tray labels, and filesystem paths in a focused Vitest filesystem test instead of creating a separate free-form doc.
 - For repository-backed documentation stories, add a focused filesystem-based Vitest check that asserts the required headings plus real repo commands/paths instead of snapshotting prose; this keeps user-facing docs regressable without making wording changes brittle.
 - Keep top-level operator docs split between a concise `README.md` overview of the current product workflow and a deeper `docs/user-guide.md` runbook, then lock both with focused filesystem Vitest assertions against headings plus real repo commands and paths.
@@ -877,4 +878,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Manual acceptance content fits best as a dedicated section inside `docs/user-guide.md`, with one focused filesystem test that asserts the checklist headings and the real commands/actions/paths operators must follow.
   - Gotchas encountered: To satisfy the story contract, the checklist needs concrete product labels such as onboarding step names, tray actions, and settings field names; generic prose is not enough.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required because this story only updated documentation, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 17:18:00 CST] - US-081
+- What was implemented: Added a dedicated main-process `e2e-fixture` module that loads a JSON fixture file from `ACTIVITY_WATCH_E2E_FIXTURE`, seeds real settings/sample/activity/summary records plus screenshot/summary files into an app workspace, and exposes a deterministic fixture analysis provider keyed by screenshot path so future E2E runs can avoid real model API calls.
+- Files changed: `src/main/e2e-fixture.ts`, `src/main/index.ts`, `tests/unit/main/e2e-fixture.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/e2e-fixture.test.ts` (red: missing fixture exports/functions), `npx vitest run tests/unit/main/e2e-fixture.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 82 files / 253 tests)
+- Commit created: `feat: add e2e fixture mode`
+- Learnings for future iterations:
+  - Patterns discovered: The fixture-mode pattern has been promoted into `Codebase Patterns`; future E2E stories should reuse the env-loaded JSON fixture plus real repository/file seeding instead of inventing parallel in-memory app state.
+  - Gotchas encountered: Matching fixture provider responses by screenshot-path suffix keeps JSON fixtures portable across temp workspaces while still letting production code pass absolute screenshot paths at runtime.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI harness story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---
