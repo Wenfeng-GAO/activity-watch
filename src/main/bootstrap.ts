@@ -17,6 +17,11 @@ export type ActivityWatchSecondInstanceHandler = {
   unregister?: ActivityWatchLifecycleHook;
 };
 
+export type ActivityWatchWindowClosePolicy = {
+  register: ActivityWatchLifecycleHook;
+  unregister?: ActivityWatchLifecycleHook;
+};
+
 export type ActivityWatchExistingAppSurface = {
   reveal: ActivityWatchLifecycleHook;
 };
@@ -33,6 +38,7 @@ export type ActivityWatchAppDependencyContainer = {
   runtimeState: ActivityWatchRuntimeStateController;
   singleInstance?: ActivityWatchSingleInstanceLock;
   secondInstance?: ActivityWatchSecondInstanceHandler;
+  windowClosePolicy?: ActivityWatchWindowClosePolicy;
   appSurface?: ActivityWatchExistingAppSurface;
 };
 
@@ -85,6 +91,7 @@ export function createActivityWatchAppBootstrap(
 
         await container.appSurface?.reveal();
       });
+      await container.windowClosePolicy?.register();
 
       runtime = { appName: container.appName, started: true };
       return runtime;
@@ -94,6 +101,7 @@ export function createActivityWatchAppBootstrap(
         return;
       }
 
+      await container.windowClosePolicy?.unregister?.();
       await container.secondInstance?.unregister?.();
       await container.services.backgroundServices.stop?.();
       await container.services.tray.stop?.();

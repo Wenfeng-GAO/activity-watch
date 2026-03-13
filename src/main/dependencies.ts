@@ -4,6 +4,7 @@ import type {
   ActivityWatchExistingAppSurface,
   ActivityWatchSecondInstanceHandler,
   ActivityWatchSingleInstanceLock,
+  ActivityWatchWindowClosePolicy,
 } from './bootstrap.js';
 import type { ActivityWatchRuntimeStateController } from './runtime-state-controller.js';
 
@@ -13,6 +14,7 @@ export type CreateActivityWatchDependencyContainerOptions = {
   runtimeState: ActivityWatchRuntimeStateController;
   singleInstance?: ActivityWatchSingleInstanceLock;
   secondInstance?: ActivityWatchSecondInstanceHandler;
+  windowClosePolicy?: ActivityWatchWindowClosePolicy;
   appSurface?: ActivityWatchExistingAppSurface;
 };
 
@@ -27,6 +29,7 @@ export function createActivityWatchDependencyContainer(
     runtimeState: options.runtimeState,
     singleInstance: options.singleInstance,
     secondInstance: options.secondInstance,
+    windowClosePolicy: options.windowClosePolicy,
     appSurface: options.appSurface,
   };
 }

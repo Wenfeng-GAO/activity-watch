@@ -10,6 +10,7 @@ export {
   type ActivityWatchLifecycleHook,
   type ActivityWatchSecondInstanceHandler,
   type ActivityWatchSingleInstanceLock,
+  type ActivityWatchWindowClosePolicy,
 } from './bootstrap.js';
 export {
   createActivityWatchDependencyContainer,
@@ -23,6 +24,10 @@ export {
   createElectronSecondInstanceHandler,
   type ElectronSecondInstanceDependencies,
 } from './second-instance.js';
+export {
+  createElectronWindowClosePolicy,
+  type ElectronWindowClosePolicyDependencies,
+} from './window-close-policy.js';
 export {
   mapTrayMenuToElectronMenuTemplate,
 } from './electron-menu.js';
