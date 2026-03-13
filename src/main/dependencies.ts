@@ -1,5 +1,6 @@
 import type {
   ActivityWatchAppBootstrapDependencies,
+  ActivityWatchBootstrapScheduler,
   ActivityWatchAppDependencyContainer,
   ActivityWatchExistingAppSurface,
   ActivityWatchSecondInstanceHandler,
@@ -12,6 +13,7 @@ export type CreateActivityWatchDependencyContainerOptions = {
   appName?: string;
   services: ActivityWatchAppBootstrapDependencies;
   runtimeState: ActivityWatchRuntimeStateController;
+  scheduler?: ActivityWatchBootstrapScheduler;
   singleInstance?: ActivityWatchSingleInstanceLock;
   secondInstance?: ActivityWatchSecondInstanceHandler;
   windowClosePolicy?: ActivityWatchWindowClosePolicy;
@@ -27,6 +29,7 @@ export function createActivityWatchDependencyContainer(
     appName: options.appName ?? DEFAULT_APP_NAME,
     services: options.services,
     runtimeState: options.runtimeState,
+    scheduler: options.scheduler,
     singleInstance: options.singleInstance,
     secondInstance: options.secondInstance,
     windowClosePolicy: options.windowClosePolicy,

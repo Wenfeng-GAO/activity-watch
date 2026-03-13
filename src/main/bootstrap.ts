@@ -1,4 +1,6 @@
+import type { ActivityWatchSchedulerLifecycleController } from './scheduler.js';
 import type { ActivityWatchRuntimeStateController } from './runtime-state-controller.js';
+import type { ActivityWatchRuntimeState } from './runtime-state.js';
 
 export type ActivityWatchLifecycleHook = () => void | Promise<void>;
 
@@ -26,6 +28,11 @@ export type ActivityWatchExistingAppSurface = {
   reveal: ActivityWatchLifecycleHook;
 };
 
+export type ActivityWatchBootstrapScheduler = Pick<
+  ActivityWatchSchedulerLifecycleController,
+  'start' | 'stop'
+>;
+
 export type ActivityWatchAppBootstrapDependencies = {
   ipc: ActivityWatchBootstrapParticipant;
   windows: ActivityWatchBootstrapParticipant;
@@ -37,6 +44,7 @@ export type ActivityWatchAppDependencyContainer = {
   appName: string;
   services: ActivityWatchAppBootstrapDependencies;
   runtimeState: ActivityWatchRuntimeStateController;
+  scheduler?: ActivityWatchBootstrapScheduler;
   singleInstance?: ActivityWatchSingleInstanceLock;
   secondInstance?: ActivityWatchSecondInstanceHandler;
   windowClosePolicy?: ActivityWatchWindowClosePolicy;
@@ -86,6 +94,9 @@ export function createActivityWatchAppBootstrap(
       await container.services.windows.start();
       await container.services.tray.start();
       await container.services.backgroundServices.start();
+      if (allowsSchedulerStart(container.runtimeState.getState())) {
+        await container.scheduler?.start();
+      }
       await container.secondInstance?.register(async () => {
         if (!runtime) {
           return;
@@ -106,6 +117,7 @@ export function createActivityWatchAppBootstrap(
       await container.windowClosePolicy?.unregister?.();
       await container.secondInstance?.unregister?.();
       await container.services.backgroundServices.stop?.();
+      await container.scheduler?.stop();
       await container.services.tray.stop?.();
       await container.services.windows.stop?.();
       await container.services.ipc.stop?.();
@@ -113,4 +125,17 @@ export function createActivityWatchAppBootstrap(
       runtime = undefined;
     },
   };
+}
+
+function allowsSchedulerStart(runtimeState: ActivityWatchRuntimeState): boolean {
+  switch (runtimeState.kind) {
+    case 'running':
+    case 'degraded':
+      return true;
+    case 'onboarding':
+    case 'needs_permission':
+    case 'needs_model_config':
+    case 'paused':
+      return false;
+  }
 }

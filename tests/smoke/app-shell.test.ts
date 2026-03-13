@@ -15,6 +15,10 @@ import {
 type LifecycleHarness = {
   events: string[];
   services: ActivityWatchAppBootstrapDependencies;
+  scheduler: {
+    start(): Promise<void>;
+    stop(): Promise<void>;
+  };
   singleInstance: {
     acquire(): boolean;
     abort(): Promise<void>;
@@ -52,6 +56,14 @@ function createLifecycleHarness(lockGranted = true): LifecycleHarness {
       windows: createLifecycleService('windows'),
       tray: createLifecycleService('tray'),
       backgroundServices: createLifecycleService('background-services'),
+    },
+    scheduler: {
+      async start() {
+        events.push('scheduler:start');
+      },
+      async stop() {
+        events.push('scheduler:stop');
+      },
     },
     singleInstance: {
       acquire() {
@@ -93,9 +105,11 @@ function createLifecycleHarness(lockGranted = true): LifecycleHarness {
 }
 
 function createRuntimeState() {
-  return createActivityWatchRuntimeStateController({
-    kind: 'onboarding',
-  });
+  return createActivityWatchRuntimeStateController({ kind: 'onboarding' });
+}
+
+function createReadyRuntimeState() {
+  return createActivityWatchRuntimeStateController({ kind: 'running' });
 }
 
 describe('app bootstrap contract', () => {
@@ -120,6 +134,7 @@ describe('app bootstrap contract', () => {
     const {
       events,
       services,
+      scheduler,
       singleInstance,
       secondInstance,
       windowClosePolicy,
@@ -129,7 +144,8 @@ describe('app bootstrap contract', () => {
     const bootstrap = createActivityWatchAppBootstrap(
       createActivityWatchDependencyContainer({
         services,
-        runtimeState: createRuntimeState(),
+        runtimeState: createReadyRuntimeState(),
+        scheduler,
         singleInstance,
         secondInstance,
         windowClosePolicy,
@@ -149,6 +165,7 @@ describe('app bootstrap contract', () => {
       'start:windows',
       'start:tray',
       'start:background-services',
+      'scheduler:start',
       'second-instance:register',
       'window-close-policy:register',
     ]);
@@ -161,14 +178,63 @@ describe('app bootstrap contract', () => {
       'start:windows',
       'start:tray',
       'start:background-services',
+      'scheduler:start',
       'second-instance:register',
       'window-close-policy:register',
       'window-close-policy:unregister',
       'second-instance:unregister',
       'stop:background-services',
+      'scheduler:stop',
       'stop:tray',
       'stop:windows',
       'stop:ipc',
+    ]);
+  });
+
+  it('starts the scheduler after bootstrap participants when runtime state is ready', async () => {
+    const { events, services, scheduler, singleInstance } =
+      createLifecycleHarness();
+    const bootstrap = createActivityWatchAppBootstrap(
+      createActivityWatchDependencyContainer({
+        services,
+        runtimeState: createReadyRuntimeState(),
+        scheduler,
+        singleInstance,
+      }),
+    );
+
+    await bootstrap.ready();
+
+    expect(events).toEqual([
+      'lock:acquire',
+      'start:ipc',
+      'start:windows',
+      'start:tray',
+      'start:background-services',
+      'scheduler:start',
+    ]);
+  });
+
+  it('skips scheduler startup when runtime state is not ready for background work', async () => {
+    const { events, services, scheduler, singleInstance } =
+      createLifecycleHarness();
+    const bootstrap = createActivityWatchAppBootstrap(
+      createActivityWatchDependencyContainer({
+        services,
+        runtimeState: createRuntimeState(),
+        scheduler,
+        singleInstance,
+      }),
+    );
+
+    await bootstrap.ready();
+
+    expect(events).toEqual([
+      'lock:acquire',
+      'start:ipc',
+      'start:windows',
+      'start:tray',
+      'start:background-services',
     ]);
   });
 

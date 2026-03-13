@@ -44,6 +44,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Normalize native permission status reads into the shared three-state onboarding snapshot in one main-process module, then reuse that checker from onboarding IPC and runtime readiness helpers so renderer and runtime surfaces interpret macOS permissions consistently.
 - For one-off macOS permission prompts, keep the request helper alongside the status normalizer in `src/main/permissions.ts` and return the post-request shared status through onboarding IPC/preload, so renderer code never has to interpret native permission strings or manually recheck after prompting.
 - Gate scheduled capture work with a pure scheduler helper that reads the shared runtime state controller and returns an explicit `executed`/`skipped` result, so later timer/bootstrap wiring can treat blocked states as normal skips instead of scheduler failures.
+- When bootstrap owns an optional background controller like the scheduler, inject it separately from generic background services and gate only its `start()` with a pure runtime-state check while keeping teardown `stop()` unconditional; this lets blocked startup states skip work without complicating shutdown order.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -493,5 +494,15 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Learnings for future iterations:
   - Patterns discovered: Keep runtime-state gating next to scheduler contracts as a pure helper over `runtimeState.getState()` plus an injected capture callback, so later timer adapters can reuse one skip policy without importing unrelated capture or bootstrap details.
   - Gotchas encountered: `degraded` should stay runnable for scheduled capture even though other non-`running` states skip, otherwise analysis-backlog/failure recovery would incorrectly stop collecting new samples.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story. Unrelated archive changes in `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and the user's untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 13:56:29 CST] - US-046
+- What was implemented: Wired the optional scheduler lifecycle controller into bootstrap startup and teardown, added a bootstrap-local runtime-state readiness gate so scheduling starts only for `running` and `degraded` states, and extended smoke coverage to lock ready, blocked, and teardown behavior.
+- Files changed: `docs/plans/2026-03-13-us-046-start-scheduler-from-bootstrap.md`, `src/main/bootstrap.ts`, `src/main/dependencies.ts`, `src/main/index.ts`, `tests/smoke/app-shell.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/smoke/app-shell.test.ts` (red: bootstrap missing scheduler lifecycle wiring), `npx vitest run tests/smoke/app-shell.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 62 files / 184 tests)
+- Commit created: `feat: start scheduler from bootstrap`
+- Learnings for future iterations:
+  - Patterns discovered: Keep bootstrap-owned background controllers as explicit optional dependencies and start them after the generic bootstrap participants, so readiness-gated services can be composed without overloading `backgroundServices`.
+  - Gotchas encountered: Startup gating should only suppress `start()`; teardown should still call the controller's idempotent `stop()` so blocked startup states and repeated quit flows share one shutdown path.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story. Unrelated archive changes in `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and the user's untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---

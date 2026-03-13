@@ -2,6 +2,7 @@ export {
   createActivityWatchAppBootstrap,
   type ActivityWatchAppBootstrap,
   type ActivityWatchAppBootstrapDependencies,
+  type ActivityWatchBootstrapScheduler,
   type ActivityWatchAppDependencyContainer,
   type ActivityWatchAppRuntime,
   type ActivityWatchAppStartupAborted,
