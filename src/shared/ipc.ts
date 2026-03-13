@@ -3,6 +3,12 @@ export const SETTINGS_IPC_CHANNELS = {
   save: 'settings:save',
 } as const;
 
+export const ONBOARDING_IPC_CHANNELS = {
+  checkPermissions: 'onboarding:check-permissions',
+  testConnection: 'onboarding:test-connection',
+  complete: 'onboarding:complete',
+} as const;
+
 export const ACTIVITY_WATCH_PAUSE_ACTIONS = [
   '30-minutes',
   '1-hour',

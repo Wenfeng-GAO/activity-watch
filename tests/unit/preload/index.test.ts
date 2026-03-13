@@ -3,6 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppSettings } from '../../../src/lib/domain/config.js';
 import type { ActivityWatchPauseAction } from '../../../src/preload/index.js';
 import type {
+  ActivityWatchOnboardingPermissionStatus,
+  ActivityWatchPermissionSnapshot,
+} from '../../../src/shared/onboarding.js';
+import type {
+  ActivityWatchModelConnectionTestInput,
+  ActivityWatchModelConnectionTestResult,
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
 } from '../../../src/shared/settings.js';
@@ -16,7 +22,7 @@ vi.mock('electron', () => ({
   },
 }));
 
-describe('preload settings bridge', () => {
+describe('preload bridge', () => {
   beforeEach(() => {
     vi.resetModules();
   });
@@ -104,7 +110,81 @@ describe('preload settings bridge', () => {
     expect(invoke).toHaveBeenNthCalledWith(4, ACTION_IPC_CHANNELS.resume);
   });
 
-  it('exposes only the settings facade on the renderer global', async () => {
+  it('invokes typed onboarding channels without exposing Electron directly', async () => {
+    const { ONBOARDING_IPC_CHANNELS, createActivityWatchApi } = await import(
+      '../../../src/preload/index.js'
+    );
+    const settings: AppSettings = {
+      captureIntervalMinutes: 10,
+      screenshotRetentionDays: 7,
+      summaryGenerateTime: '21:00',
+      excludedApps: ['Slack'],
+      modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'gpt-4.1-mini',
+      launchAtLogin: false,
+    };
+    const permissionStatus: ActivityWatchOnboardingPermissionStatus = 'granted';
+    const permissions: ActivityWatchPermissionSnapshot = {
+      screenRecording: permissionStatus,
+      notifications: 'not-determined',
+    };
+    const testConnectionInput: ActivityWatchModelConnectionTestInput = {
+      settings,
+      modelApiKey: 'sk-test-123',
+    };
+    const connectionResult: ActivityWatchModelConnectionTestResult = {
+      status: 'connected',
+      provider: settings.modelProvider,
+      checkedModels: [settings.visionModel],
+      message: 'Connected to the provider.',
+    };
+    const completionInput: ActivityWatchSettingsSaveInput = {
+      settings,
+      modelApiKey: 'sk-test-123',
+    };
+    const invoke = vi.fn(async (channel: string, payload?: unknown) => {
+      if (channel === ONBOARDING_IPC_CHANNELS.checkPermissions) {
+        return permissions;
+      }
+
+      if (channel === ONBOARDING_IPC_CHANNELS.testConnection) {
+        return connectionResult;
+      }
+
+      if (channel === ONBOARDING_IPC_CHANNELS.complete) {
+        return { ok: true, payload };
+      }
+
+      throw new Error(`unexpected channel: ${channel}`);
+    });
+    const api = createActivityWatchApi({ invoke });
+
+    await expect(api.onboarding.checkPermissions()).resolves.toEqual(permissions);
+    await expect(api.onboarding.testConnection(testConnectionInput)).resolves.toEqual(
+      connectionResult,
+    );
+    await expect(api.onboarding.complete(completionInput)).resolves.toEqual(
+      undefined,
+    );
+    expect(invoke).toHaveBeenNthCalledWith(
+      1,
+      ONBOARDING_IPC_CHANNELS.checkPermissions,
+    );
+    expect(invoke).toHaveBeenNthCalledWith(
+      2,
+      ONBOARDING_IPC_CHANNELS.testConnection,
+      testConnectionInput,
+    );
+    expect(invoke).toHaveBeenNthCalledWith(
+      3,
+      ONBOARDING_IPC_CHANNELS.complete,
+      completionInput,
+    );
+  });
+
+  it('exposes only the typed renderer facades on the renderer global', async () => {
     const { installActivityWatchApi } = await import('../../../src/preload/index.js');
     const exposeInMainWorld = vi.fn();
     const target = {} as typeof globalThis;
@@ -114,13 +194,18 @@ describe('preload settings bridge', () => {
     });
 
     expect(target.activityWatch).toBe(api);
-    expect(Object.keys(api)).toEqual(['settings', 'actions']);
+    expect(Object.keys(api)).toEqual(['settings', 'actions', 'onboarding']);
     expect(Object.keys(api.settings)).toEqual(['load', 'save']);
     expect(Object.keys(api.actions)).toEqual([
       'captureNow',
       'generateSummary',
       'pause',
       'resume',
+    ]);
+    expect(Object.keys(api.onboarding)).toEqual([
+      'checkPermissions',
+      'testConnection',
+      'complete',
     ]);
     expect('invoke' in api).toBe(false);
     expect('ipcRenderer' in api).toBe(false);

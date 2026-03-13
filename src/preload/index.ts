@@ -2,10 +2,17 @@ import { contextBridge, ipcRenderer } from 'electron';
 
 import {
   ACTION_IPC_CHANNELS,
+  ONBOARDING_IPC_CHANNELS,
   SETTINGS_IPC_CHANNELS,
   type ActivityWatchPauseAction,
 } from '../shared/ipc.js';
 import type {
+  ActivityWatchOnboardingCompletionInput,
+  ActivityWatchPermissionSnapshot,
+} from '../shared/onboarding.js';
+import type {
+  ActivityWatchModelConnectionTestInput,
+  ActivityWatchModelConnectionTestResult,
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
 } from '../shared/settings.js';
@@ -22,12 +29,21 @@ export type ActivityWatchActionsApi = {
   resume(): Promise<void>;
 };
 
+export type ActivityWatchOnboardingApi = {
+  checkPermissions(): Promise<ActivityWatchPermissionSnapshot>;
+  testConnection(
+    input: ActivityWatchModelConnectionTestInput,
+  ): Promise<ActivityWatchModelConnectionTestResult>;
+  complete(input: ActivityWatchOnboardingCompletionInput): Promise<void>;
+};
+
 export type ActivityWatchApi = {
   settings: ActivityWatchSettingsApi;
   actions: ActivityWatchActionsApi;
+  onboarding: ActivityWatchOnboardingApi;
 };
 
-export { ACTION_IPC_CHANNELS, SETTINGS_IPC_CHANNELS };
+export { ACTION_IPC_CHANNELS, ONBOARDING_IPC_CHANNELS, SETTINGS_IPC_CHANNELS };
 
 type ExposeInMainWorld = (apiKey: 'activityWatch', api: ActivityWatchApi) => void;
 type InvokeBridge = (channel: string, payload?: unknown) => Promise<unknown>;
@@ -79,6 +95,27 @@ export function createActivityWatchApi(
         await invokeActionBridge(invoke, ACTION_IPC_CHANNELS.resume);
       },
     },
+    onboarding: {
+      checkPermissions() {
+        return invokeOnboardingBridge<undefined, ActivityWatchPermissionSnapshot>(
+          invoke,
+          ONBOARDING_IPC_CHANNELS.checkPermissions,
+        );
+      },
+      testConnection(input) {
+        return invokeOnboardingBridge<
+          ActivityWatchModelConnectionTestInput,
+          ActivityWatchModelConnectionTestResult
+        >(invoke, ONBOARDING_IPC_CHANNELS.testConnection, input);
+      },
+      async complete(input) {
+        await invokeOnboardingBridge<ActivityWatchOnboardingCompletionInput, unknown>(
+          invoke,
+          ONBOARDING_IPC_CHANNELS.complete,
+          input,
+        );
+      },
+    },
   };
 }
 
@@ -127,6 +164,22 @@ async function invokeActionBridge(
   }
 
   await invoke(channel, payload);
+}
+
+async function invokeOnboardingBridge<TInput, TResult>(
+  invoke: InvokeBridge | undefined,
+  channel: string,
+  payload?: TInput,
+): Promise<TResult> {
+  if (!invoke) {
+    throw new Error('ActivityWatch preload invoke bridge is unavailable');
+  }
+
+  if (payload === undefined) {
+    return (await invoke(channel)) as TResult;
+  }
+
+  return (await invoke(channel, payload)) as TResult;
 }
 
 installActivityWatchApi();
