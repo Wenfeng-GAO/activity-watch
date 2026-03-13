@@ -29,6 +29,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Expose renderer capabilities as domain facades under `globalThis.activityWatch.<area>`, and back each facade with shared IPC channel constants in `src/shared/ipc.ts` plus area-specific DTOs in `src/shared/*.ts`; this keeps preload typed while renderer code stays free of direct Electron imports.
 - For staged renderer flows like onboarding, keep the canonical ordered step list in a shared DTO module and derive renderer next/previous helpers from that array, so future pages and route state never duplicate string order by hand.
 - For renderer windows that share one bundle but different hash routes, resolve the surface with a tiny pure hash helper in `src/renderer/App.tsx` and hand off to surface-specific components, so route selection stays unit-testable without introducing a router before it is needed.
+- For incremental onboarding UI stories, keep each step prop-driven with typed snapshots/actions and page-local defaults, so static renderer structure can land before preload/main-process integrations exist.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -329,4 +330,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep each renderer surface in its own page component and let `App` only resolve the window surface plus state shell, so later onboarding steps can expand without tangling settings-specific effects into the onboarding window.
   - Gotchas encountered: The requested `dev-browser` skill is not available in this Codex environment, so UI stories must record that browser verification is still required manually even when renderer unit tests and typecheck pass.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification for this welcome page is still pending manual execution, and the existing unrelated changes in `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 12:51:03 CST] - US-031
+- What was implemented: Replaced the onboarding permissions placeholder with a real permissions step that renders Screen Recording and Notifications statuses plus a visible `Recheck permissions` action, while keeping the page driven by typed props for later IPC wiring.
+- Files changed: `src/renderer/pages/OnboardingPage.tsx`, `tests/unit/renderer/onboarding-page.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/renderer/onboarding-page.test.ts` (red: permissions step still rendered placeholder text), `npx vitest run tests/unit/renderer/onboarding-page.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 58 files / 144 tests)
+- Commit created: `feat: add onboarding permissions step`
+- Learnings for future iterations:
+  - Patterns discovered: Keep onboarding step UI components prop-driven with typed snapshot/callback seams and local defaults, so later stories can wire real preload/main-process behavior without reworking the static page structure.
+  - Gotchas encountered: `renderToStaticMarkup` does not preserve event handlers, so renderer page tests for buttons must assert visible labels and surrounding content rather than callback attachment.
+  - Useful context: There is still no nearby project `AGENTS.md`; no `dev-browser` skill or equivalent browser tooling was available in this environment, so manual browser verification is still required for this UI story. Unrelated archive changes, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---

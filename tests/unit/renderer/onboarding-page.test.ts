@@ -30,4 +30,22 @@ describe('onboarding welcome page', () => {
     expect(html).toContain('Only the model request payload is sent to your configured provider');
     expect(html).toContain('Next');
   });
+
+  it('renders permission statuses and a visible recheck action on the permissions step', () => {
+    const html = renderToStaticMarkup(
+      createElement(OnboardingPage, {
+        currentStep: 'permissions',
+        permissionSnapshot: {
+          screenRecording: 'granted',
+          notifications: 'denied',
+        },
+      }),
+    );
+
+    expect(html).toContain('Screen Recording');
+    expect(html).toContain('Granted');
+    expect(html).toContain('Notifications');
+    expect(html).toContain('Denied');
+    expect(html).toContain('Recheck permissions');
+  });
 });

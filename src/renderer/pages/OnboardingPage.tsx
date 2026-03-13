@@ -1,5 +1,6 @@
 import {
   ACTIVITY_WATCH_ONBOARDING_STEPS,
+  type ActivityWatchPermissionSnapshot,
   type ActivityWatchOnboardingStep,
 } from '../../shared/onboarding.js';
 
@@ -7,6 +8,8 @@ export type OnboardingPageProps = {
   appName?: string;
   currentStep: ActivityWatchOnboardingStep;
   onNextStep?: () => void;
+  onRecheckPermissions?: () => void;
+  permissionSnapshot?: ActivityWatchPermissionSnapshot;
 };
 
 const ONBOARDING_STEP_LABELS: Record<ActivityWatchOnboardingStep, string> = {
@@ -20,6 +23,8 @@ export function OnboardingPage({
   appName = 'Activity Watch',
   currentStep,
   onNextStep,
+  onRecheckPermissions,
+  permissionSnapshot = DEFAULT_PERMISSION_SNAPSHOT,
 }: OnboardingPageProps) {
   return (
     <main>
@@ -40,14 +45,35 @@ export function OnboardingPage({
           ))}
         </ol>
       </nav>
-      {renderOnboardingStep(currentStep, onNextStep)}
+      {renderOnboardingStep(
+        currentStep,
+        onNextStep,
+        onRecheckPermissions,
+        permissionSnapshot,
+      )}
     </main>
   );
 }
 
+const DEFAULT_PERMISSION_SNAPSHOT: ActivityWatchPermissionSnapshot = {
+  screenRecording: 'not-determined',
+  notifications: 'not-determined',
+};
+
+const PERMISSION_STATUS_LABELS: Record<
+  ActivityWatchPermissionSnapshot[keyof ActivityWatchPermissionSnapshot],
+  string
+> = {
+  'not-determined': 'Needs review',
+  granted: 'Granted',
+  denied: 'Denied',
+};
+
 function renderOnboardingStep(
   currentStep: ActivityWatchOnboardingStep,
   onNextStep?: () => void,
+  onRecheckPermissions?: () => void,
+  permissionSnapshot: ActivityWatchPermissionSnapshot = DEFAULT_PERMISSION_SNAPSHOT,
 ) {
   switch (currentStep) {
     case 'welcome':
@@ -90,6 +116,33 @@ function renderOnboardingStep(
         </section>
       );
     case 'permissions':
+      return (
+        <section aria-label="Permissions">
+          <h2>Permissions</h2>
+          <p>
+            Activity Watch needs macOS permissions before screenshots and
+            summaries can run normally.
+          </p>
+          <ul>
+            <li>
+              <strong>Screen Recording</strong>
+              <p>
+                Status:{' '}
+                {PERMISSION_STATUS_LABELS[permissionSnapshot.screenRecording]}
+              </p>
+            </li>
+            <li>
+              <strong>Notifications</strong>
+              <p>
+                Status: {PERMISSION_STATUS_LABELS[permissionSnapshot.notifications]}
+              </p>
+            </li>
+          </ul>
+          <button type="button" onClick={onRecheckPermissions}>
+            Recheck permissions
+          </button>
+        </section>
+      );
     case 'model':
     case 'review':
       return (
