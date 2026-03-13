@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../../../src/lib/domain/config.js';
 import type { ActivityWatchPauseAction } from '../../../src/preload/index.js';
+import type { ActivityWatchSettingsViewModel } from '../../../src/shared/settings.js';
 
 vi.mock('electron', () => ({
   contextBridge: {
@@ -32,21 +33,30 @@ describe('preload settings bridge', () => {
       summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     };
+    const settingsViewModel: ActivityWatchSettingsViewModel = {
+      settings: savedSettings,
+      hasModelApiKey: true,
+    };
     const invoke = vi.fn(async (channel: string, payload?: unknown) => {
       if (channel === SETTINGS_IPC_CHANNELS.load) {
-        return savedSettings;
+        return settingsViewModel;
       }
 
       if (channel === SETTINGS_IPC_CHANNELS.save) {
-        return payload;
+        return {
+          settings: payload,
+          hasModelApiKey: true,
+        };
       }
 
       throw new Error(`unexpected channel: ${channel}`);
     });
     const api = createActivityWatchApi({ invoke });
 
-    await expect(api.settings.load()).resolves.toEqual(savedSettings);
-    await expect(api.settings.save(savedSettings)).resolves.toEqual(savedSettings);
+    await expect(api.settings.load()).resolves.toEqual(settingsViewModel);
+    await expect(api.settings.save(savedSettings)).resolves.toEqual(
+      settingsViewModel,
+    );
     expect(invoke).toHaveBeenNthCalledWith(1, SETTINGS_IPC_CHANNELS.load);
     expect(invoke).toHaveBeenNthCalledWith(
       2,

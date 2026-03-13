@@ -9,6 +9,7 @@ export type SettingsFormState = {
   modelBaseUrl: string;
   visionModel: string;
   summaryModel: string;
+  hasModelApiKey: boolean;
   launchAtLogin: boolean;
 };
 

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { SETTINGS_IPC_CHANNELS } from '../../../src/shared/ipc.js';
+import type { ActivityWatchSettingsViewModel } from '../../../src/shared/settings.js';
 import { createSettingsIpcParticipant } from '../../../src/main/settings-ipc.js';
 
 describe('settings IPC wiring', () => {
-  it('registers load and save handlers that round-trip settings through the repository', async () => {
+  it('registers load and save handlers that round-trip settings through the repository without exposing secrets', async () => {
     const storedSettings = {
       captureIntervalMinutes: 10,
       screenshotRetentionDays: 7,
@@ -15,6 +16,10 @@ describe('settings IPC wiring', () => {
       visionModel: 'gpt-4.1-mini',
       summaryModel: 'gpt-4.1-mini',
       launchAtLogin: false,
+    };
+    const storedSettingsViewModel: ActivityWatchSettingsViewModel = {
+      settings: storedSettings,
+      hasModelApiKey: true,
     };
     const nextSettings = {
       ...storedSettings,
@@ -29,12 +34,14 @@ describe('settings IPC wiring', () => {
       get: vi.fn(() => storedSettings),
       set: vi.fn(),
     };
+    const loadModelApiKeyPresence = vi.fn(async () => true);
     const electronApp = {
       setLoginItemSettings: vi.fn(),
     };
     const settingsIpc = createSettingsIpcParticipant({
       ipcMain,
       settingsRepository,
+      loadModelApiKeyPresence,
       electronApp,
     });
 
@@ -59,10 +66,14 @@ describe('settings IPC wiring', () => {
       throw new Error('expected settings IPC handlers');
     }
 
-    expect(loadHandler()).toEqual(storedSettings);
-    expect(saveHandler(undefined, nextSettings)).toEqual(nextSettings);
+    await expect(loadHandler()).resolves.toEqual(storedSettingsViewModel);
+    await expect(saveHandler(undefined, nextSettings)).resolves.toEqual({
+      settings: nextSettings,
+      hasModelApiKey: true,
+    } satisfies ActivityWatchSettingsViewModel);
     expect(settingsRepository.get).toHaveBeenCalledTimes(1);
     expect(settingsRepository.set).toHaveBeenCalledWith(nextSettings);
+    expect(loadModelApiKeyPresence).toHaveBeenCalledTimes(2);
     expect(electronApp.setLoginItemSettings).toHaveBeenCalledWith({
       openAtLogin: true,
     });
@@ -79,6 +90,7 @@ describe('settings IPC wiring', () => {
         get: vi.fn(),
         set: vi.fn(),
       },
+      loadModelApiKeyPresence: vi.fn(async () => false),
       electronApp: {
         setLoginItemSettings: vi.fn(),
       },

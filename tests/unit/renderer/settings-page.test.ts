@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../../../src/lib/domain/config.js';
+import type { ActivityWatchSettingsViewModel } from '../../../src/shared/settings.js';
 
 import {
   loadSettingsFormState,
@@ -24,6 +25,7 @@ describe('settings page', () => {
       modelBaseUrl: 'https://api.openai.com/v1',
       visionModel: 'gpt-4.1-mini',
       summaryModel: 'gpt-4.1-mini',
+      hasModelApiKey: true,
       launchAtLogin: true,
     };
     const html = renderToStaticMarkup(
@@ -62,6 +64,10 @@ describe('settings page', () => {
       summaryModel: 'gpt-4.1-mini',
       launchAtLogin: true,
     };
+    const loadedSettingsViewModel: ActivityWatchSettingsViewModel = {
+      settings: loadedSettings,
+      hasModelApiKey: true,
+    };
     const savedSettings: AppSettings = {
       captureIntervalMinutes: 20,
       screenshotRetentionDays: 60,
@@ -73,9 +79,16 @@ describe('settings page', () => {
       summaryModel: 'gpt-4.1-mini',
       launchAtLogin: false,
     };
+    const savedSettingsViewModel: ActivityWatchSettingsViewModel = {
+      settings: savedSettings,
+      hasModelApiKey: true,
+    };
     const settingsApi = {
-      load: vi.fn(async () => loadedSettings),
-      save: vi.fn(async (settings: AppSettings) => settings),
+      load: vi.fn(async () => loadedSettingsViewModel),
+      save: vi.fn(async (settings: AppSettings) => ({
+        settings,
+        hasModelApiKey: savedSettingsViewModel.hasModelApiKey,
+      })),
     };
 
     await expect(loadSettingsFormState(settingsApi)).resolves.toEqual({
@@ -87,6 +100,7 @@ describe('settings page', () => {
       modelBaseUrl: 'https://api.openai.com/v1',
       visionModel: 'gpt-4.1-mini',
       summaryModel: 'gpt-4.1-mini',
+      hasModelApiKey: true,
       launchAtLogin: true,
     });
 
@@ -100,6 +114,7 @@ describe('settings page', () => {
         modelBaseUrl: 'https://openrouter.ai/api/v1',
         visionModel: 'gpt-4.1',
         summaryModel: 'gpt-4.1-mini',
+        hasModelApiKey: true,
         launchAtLogin: false,
       }),
     ).resolves.toEqual({
@@ -111,6 +126,7 @@ describe('settings page', () => {
       modelBaseUrl: 'https://openrouter.ai/api/v1',
       visionModel: 'gpt-4.1',
       summaryModel: 'gpt-4.1-mini',
+      hasModelApiKey: true,
       launchAtLogin: false,
     });
 

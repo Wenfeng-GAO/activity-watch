@@ -6,10 +6,11 @@ import {
   SETTINGS_IPC_CHANNELS,
   type ActivityWatchPauseAction,
 } from '../shared/ipc.js';
+import type { ActivityWatchSettingsViewModel } from '../shared/settings.js';
 
 export type ActivityWatchSettingsApi = {
-  load(): Promise<AppSettings>;
-  save(settings: AppSettings): Promise<AppSettings>;
+  load(): Promise<ActivityWatchSettingsViewModel>;
+  save(settings: AppSettings): Promise<ActivityWatchSettingsViewModel>;
 };
 
 export type ActivityWatchActionsApi = {
@@ -97,16 +98,16 @@ async function invokeSettingsBridge(
   invoke: InvokeBridge | undefined,
   channel: string,
   payload?: AppSettings,
-): Promise<AppSettings> {
+): Promise<ActivityWatchSettingsViewModel> {
   if (!invoke) {
     throw new Error('ActivityWatch preload invoke bridge is unavailable');
   }
 
   if (payload === undefined) {
-    return (await invoke(channel)) as AppSettings;
+    return (await invoke(channel)) as ActivityWatchSettingsViewModel;
   }
 
-  return (await invoke(channel, payload)) as AppSettings;
+  return (await invoke(channel, payload)) as ActivityWatchSettingsViewModel;
 }
 
 async function invokeActionBridge(

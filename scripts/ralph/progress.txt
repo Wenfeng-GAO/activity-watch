@@ -19,6 +19,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Model renderer-triggered runtime actions as a dedicated IPC participant that only delegates to injected shared callbacks and shared payload types, so preload and tray can reuse one action surface without coupling Electron `ipcMain.handle` wiring to the action implementations themselves.
 - Compose app-shell smoke coverage from `src/main/index.ts` exports plus injected fakes, so bootstrap, reusable windows, and tray refresh wiring can be verified together without importing module internals or launching Electron.
 - When extending `AppSettings`, update `src/lib/domain/config.ts`, repository serialization, and renderer `SettingsFormState` in the same change, even if no UI control exists yet; otherwise a settings load/save cycle can silently drop the new persisted field.
+- For settings that mix SQLite-backed config with future Keychain secrets, keep `AppSettings` secret-free and expose renderer/preload load results through a shared `{ settings, hasModelApiKey }` view model, so IPC contracts can indicate stored credentials without returning raw secrets.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -219,4 +220,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Model-configuration settings should keep their storage contract in `AppSettings` even before the renderer exposes editable controls, so preload/save round-trips do not silently discard persisted values.
   - Gotchas encountered: `app_settings` repository assertions depend on SQLite `ORDER BY key`, so expected rows for new fields must follow lexicographic key order instead of story-specific grouping.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this schema-only story, and branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes `npm test`.
+---
+## [2026-03-13 12:15:27 CST] - US-021
+- What was implemented: Added a shared secret-free settings view model `{ settings, hasModelApiKey }`, updated settings IPC and preload contracts to return it, and threaded the API key presence flag through renderer settings form state so the UI can know a key exists without ever loading raw key text.
+- Files changed: `src/main/settings-ipc.ts`, `src/preload/index.ts`, `src/renderer/App.tsx`, `src/renderer/pages/SettingsPage.tsx`, `src/shared/settings.ts`, `tests/unit/main/settings-ipc.test.ts`, `tests/unit/preload/index.test.ts`, `tests/unit/renderer/settings-page.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/settings-ipc.test.ts tests/unit/preload/index.test.ts tests/unit/renderer/settings-page.test.ts` (red: renderer/main still assumed `load()` returned bare `AppSettings`), `npx vitest run tests/unit/main/settings-ipc.test.ts tests/unit/preload/index.test.ts tests/unit/renderer/settings-page.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 52 files / 120 tests)
+- Commit created: `feat: add api key presence settings view model`
+- Learnings for future iterations:
+  - Patterns discovered: Secret-aware settings flows work best when the shared contract wraps persisted settings plus presence metadata, instead of polluting `AppSettings` with secret placeholders or returning raw secret values over IPC.
+  - Gotchas encountered: Even if the settings page does not render the key section yet, `SettingsFormState` still needs the presence flag once preload/main `load()` changes shape; otherwise renderer normalization breaks immediately.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this contract story, and branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes `npm test`.
 ---
