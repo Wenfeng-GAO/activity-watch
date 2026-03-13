@@ -246,6 +246,13 @@ export {
   type OpenSummariesFolderResult,
 } from './open-summaries-folder.js';
 export {
+  createOpenDataDirectoryAction,
+  type ActivityWatchOpenDataDirectoryAction,
+  type ActivityWatchOpenDataDirectoryActionDependencies,
+  type OpenDataDirectoryPathOpener,
+  type OpenDataDirectoryResult,
+} from './open-data-directory.js';
+export {
   runScreenshotCleanup,
   shouldDeleteScreenshot,
   type DeleteScreenshotFile,

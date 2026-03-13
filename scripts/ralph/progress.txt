@@ -791,3 +791,13 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Gotchas encountered: This workspace already contained the cleanup implementation from earlier pre-reshuffle stories, so the real gap for US-072 was contract visibility and Ralph state synchronization, not new cleanup logic.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI main-process story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---
+## [2026-03-13 16:37:33 CST] - US-073
+- What was implemented: Added a dedicated main-process `open-data-directory` action helper that reveals the app data root through an injected opener, exposed that action through shared runtime action IPC and preload bridges, and added a tray menu entry so renderer and tray can invoke the same app data directory contract.
+- Files changed: `src/main/open-data-directory.ts`, `src/main/index.ts`, `src/main/runtime-actions-ipc.ts`, `src/main/tray.ts`, `src/preload/index.ts`, `src/shared/ipc.ts`, `tests/unit/main/open-data-directory.test.ts`, `tests/unit/main/electron-menu.test.ts`, `tests/unit/main/runtime-actions-ipc.test.ts`, `tests/unit/main/tray.test.ts`, `tests/unit/preload/index.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/open-data-directory.test.ts tests/unit/main/tray.test.ts tests/unit/main/electron-menu.test.ts tests/unit/main/runtime-actions-ipc.test.ts tests/unit/preload/index.test.ts` (red: missing `createOpenDataDirectoryAction`, missing tray/preload/runtime-actions wiring), `npx vitest run tests/unit/main/open-data-directory.test.ts tests/unit/main/tray.test.ts tests/unit/main/electron-menu.test.ts tests/unit/main/runtime-actions-ipc.test.ts tests/unit/preload/index.test.ts` (green, 5 files / 11 tests), `npm run typecheck` (green), `npm test` (green, 76 files / 241 tests)
+- Commit created: `feat: add data directory action`
+- Learnings for future iterations:
+  - Patterns discovered: No new reusable pattern beyond the existing filesystem-reveal action pattern in `Codebase Patterns`.
+  - Gotchas encountered: Extending a shared tray/runtime action requires updating four aligned surfaces together: `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/runtime-actions-ipc.ts`, and the tray menu model/tests.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI main-process story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---

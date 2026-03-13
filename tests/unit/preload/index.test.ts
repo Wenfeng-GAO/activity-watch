@@ -134,6 +134,7 @@ describe('preload bridge', () => {
     await expect(api.actions.captureNow()).resolves.toEqual(undefined);
     await expect(api.actions.generateSummary()).resolves.toEqual(undefined);
     await expect(api.actions.openSummariesFolder()).resolves.toEqual(undefined);
+    await expect(api.actions.openDataDirectory()).resolves.toEqual(undefined);
     await expect(api.actions.pause(pauseMode)).resolves.toEqual(undefined);
     await expect(api.actions.resume()).resolves.toEqual(undefined);
 
@@ -151,10 +152,14 @@ describe('preload bridge', () => {
     );
     expect(invoke).toHaveBeenNthCalledWith(
       4,
+      ACTION_IPC_CHANNELS.openDataDirectory,
+    );
+    expect(invoke).toHaveBeenNthCalledWith(
+      5,
       ACTION_IPC_CHANNELS.pause,
       { mode: pauseMode },
     );
-    expect(invoke).toHaveBeenNthCalledWith(5, ACTION_IPC_CHANNELS.resume);
+    expect(invoke).toHaveBeenNthCalledWith(6, ACTION_IPC_CHANNELS.resume);
   });
 
   it('invokes typed onboarding channels without exposing Electron directly', async () => {
@@ -262,6 +267,7 @@ describe('preload bridge', () => {
       'captureNow',
       'generateSummary',
       'openSummariesFolder',
+      'openDataDirectory',
       'pause',
       'resume',
     ]);

@@ -11,7 +11,7 @@ describe('tray menu model', () => {
       todayAnalyzedCount: 2,
     });
 
-    expect(menu).toHaveLength(10);
+    expect(menu).toHaveLength(11);
 
     expect(menu[0]).toMatchObject({
       kind: 'label',
@@ -45,22 +45,27 @@ describe('tray menu model', () => {
       label: 'Open Summaries Folder',
     });
     expect(menu[7]).toMatchObject({
+      kind: 'action',
+      id: 'action.openDataDirectory',
+      label: 'Open Data Directory',
+    });
+    expect(menu[8]).toMatchObject({
       kind: 'submenu',
       id: 'action.pause',
       label: 'Pause',
     });
-    expect(menu[8]).toMatchObject({
+    expect(menu[9]).toMatchObject({
       kind: 'action',
       id: 'action.resume',
       label: 'Resume',
     });
-    expect(menu[9]).toMatchObject({
+    expect(menu[10]).toMatchObject({
       kind: 'action',
       id: 'action.quit',
       label: 'Quit Activity Watch',
     });
 
-    const pauseMenu = menu[7];
+    const pauseMenu = menu[8];
 
     if (pauseMenu.kind !== 'submenu') {
       throw new Error('expected pause submenu');
