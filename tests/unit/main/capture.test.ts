@@ -1,7 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ActivityWatchCapturePipelineError,
+  createCapturedCaptureResult,
   createSkippedCaptureResult,
   runManualCapturePipeline,
   runScheduledCapturePipeline,
@@ -44,6 +50,14 @@ describe('capture guard', () => {
 });
 
 describe('capture pipeline contract', () => {
+  const tempDirs: string[] = [];
+
+  afterEach(async () => {
+    await Promise.all(
+      tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+    );
+  });
+
   it('builds a persisted skipped result with generated metadata', () => {
     expect(
       createSkippedCaptureResult(
@@ -69,6 +83,41 @@ describe('capture pipeline contract', () => {
       skipReason: 'needs-permission',
       createdAt: '2026-03-13T04:15:05.000Z',
       updatedAt: '2026-03-13T04:15:05.000Z',
+    });
+  });
+
+  it('builds a persisted captured result that keeps the created image path', async () => {
+    const workspaceDir = await mkdtemp(path.join(tmpdir(), 'aw-capture-'));
+    tempDirs.push(workspaceDir);
+
+    const imagePath = path.join(workspaceDir, 'capture.png');
+    await writeFile(imagePath, 'captured-image-bytes');
+
+    await expect(
+      createCapturedCaptureResult(
+        {
+          capturedAt: new Date('2026-03-13T04:20:00.000Z'),
+          captureSource: 'scheduler',
+          imagePath,
+        },
+        {
+          createSampleId: () => 'capture-captured-1',
+          now: () => new Date('2026-03-13T04:20:05.000Z'),
+        },
+      ),
+    ).resolves.toEqual({
+      status: 'captured',
+      id: 'capture-captured-1',
+      capturedAt: '2026-03-13T04:20:00.000Z',
+      imagePath,
+      imageSha256: createHash('sha256')
+        .update('captured-image-bytes')
+        .digest('hex'),
+      frontmostApp: null,
+      windowTitle: null,
+      captureSource: 'scheduler',
+      createdAt: '2026-03-13T04:20:05.000Z',
+      updatedAt: '2026-03-13T04:20:05.000Z',
     });
   });
 

@@ -47,6 +47,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - When bootstrap owns an optional background controller like the scheduler, inject it separately from generic background services and gate only its `start()` with a pure runtime-state check while keeping teardown `stop()` unconditional; this lets blocked startup states skip work without complicating shutdown order.
 - Model manual and scheduled capture entrypoints as thin adapters over one shared `pipeline.run({ captureSource, requestedAt })` contract, and wrap thrown failures in a typed capture error so later timer, tray, and persistence stories can share one result/error surface.
 - For persisted main-process outcomes like skipped captures, add a small builder that owns generated IDs and timestamps before handing the result to repository persistence; this keeps manual, scheduled, and runtime-gated paths on one storage-ready contract instead of scattering record literals.
+- Keep screenshot disk writes in a dedicated helper that builds the timestamped day path from `src/lib/utils/paths.ts` and owns directory creation, then let captured-result builders consume the resulting `imagePath` to derive storage metadata like `imageSha256`; this keeps file I/O and persistence shaping independently testable before scheduler/manual wiring lands.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -526,5 +527,15 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - Learnings for future iterations:
   - Patterns discovered: Storage-facing capture outcomes should be built through one helper that fills `id`, `createdAt`, and `updatedAt`, so later scheduler/manual wiring can persist skips without duplicating bookkeeping fields.
   - Gotchas encountered: `CreateSkippedSampleInput` currently accepts any `skipReason` string, so the stricter skip-reason contract has to live in the capture-layer helper/type exports until storage stories decide whether SQLite-level validation is worth adding.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story. Branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes plain `npm test`.
+---
+## [2026-03-13 14:42:21 CST] - US-049
+- What was implemented: Added `writeTimestampedScreenshotFile()` in `src/main/screenshot.ts` to create the day-based screenshots directory and save captures at the shared timestamped path, plus `createCapturedCaptureResult()` in `src/main/capture.ts` so captured outcomes keep the created `imagePath` and default-compute `imageSha256` for persistence.
+- Files changed: `src/main/capture.ts`, `src/main/index.ts`, `src/main/screenshot.ts`, `tests/unit/main/capture.test.ts`, `tests/unit/main/screenshot.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/screenshot.test.ts tests/unit/main/capture.test.ts` (red: missing `writeTimestampedScreenshotFile`/`createCapturedCaptureResult` exports), `npx vitest run tests/unit/main/screenshot.test.ts tests/unit/main/capture.test.ts` (green), `npx vitest run tests/unit/main/screenshot.test.ts tests/unit/main/capture.test.ts tests/unit/main/capture-persistence.test.ts tests/unit/utils/screenshot-paths.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 62 files / 191 tests)
+- Commit created: `feat: write screenshot files to disk`
+- Learnings for future iterations:
+  - Patterns discovered: Keep capture file creation and captured-result shaping as two composable helpers, so later context-enrichment stories can add frontmost-app/window-title metadata without re-owning screenshot path creation.
+  - Gotchas encountered: Tests that simulate `screencapture` should write the fake image bytes through the injected command runner, otherwise a path-builder helper can look correct without proving the directory was actually created first.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story. Branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes plain `npm test`.
 ---

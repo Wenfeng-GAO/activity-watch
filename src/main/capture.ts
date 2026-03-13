@@ -6,6 +6,7 @@ import type {
   SamplesRepository,
 } from '../lib/storage/samples-repository.js';
 import { isExcludedApp } from './excluded-app-matcher.js';
+import { createScreenshotSha256 } from './screenshot.js';
 
 export type CaptureSkipReason =
   | 'paused'
@@ -54,9 +55,23 @@ export type CreateSkippedCaptureResultInput = {
   windowTitle?: string | null;
 };
 
+export type CreateCapturedCaptureResultInput = {
+  capturedAt: Date;
+  captureSource: ActivityWatchCaptureSource;
+  imagePath: string;
+  frontmostApp?: string | null;
+  windowTitle?: string | null;
+};
+
 export interface CreateSkippedCaptureResultDependencies {
   createSampleId?: () => string;
   now?: () => Date;
+}
+
+export interface CreateCapturedCaptureResultDependencies {
+  createSampleId?: () => string;
+  now?: () => Date;
+  createImageSha256?: (imagePath: string) => Promise<string>;
 }
 
 export type ActivityWatchCapturePipelineResult = PersistedCaptureResult;
@@ -135,6 +150,29 @@ export function createSkippedCaptureResult(
     windowTitle: input.windowTitle ?? null,
     captureSource: input.captureSource,
     skipReason: input.skipReason,
+    createdAt,
+    updatedAt: createdAt,
+  };
+}
+
+export async function createCapturedCaptureResult(
+  input: CreateCapturedCaptureResultInput,
+  dependencies: CreateCapturedCaptureResultDependencies = {},
+): Promise<PersistedCapturedResult> {
+  const createSampleId = dependencies.createSampleId ?? randomUUID;
+  const createdAt = (dependencies.now ?? (() => new Date()))().toISOString();
+  const createImageSha256 =
+    dependencies.createImageSha256 ?? createScreenshotSha256;
+
+  return {
+    status: 'captured',
+    id: createSampleId(),
+    capturedAt: input.capturedAt.toISOString(),
+    imagePath: input.imagePath,
+    imageSha256: await createImageSha256(input.imagePath),
+    frontmostApp: input.frontmostApp ?? null,
+    windowTitle: input.windowTitle ?? null,
+    captureSource: input.captureSource,
     createdAt,
     updatedAt: createdAt,
   };

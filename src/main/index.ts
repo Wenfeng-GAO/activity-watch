@@ -126,6 +126,7 @@ export {
 } from './model-connection-service.js';
 export {
   ActivityWatchCapturePipelineError,
+  createCapturedCaptureResult,
   createSkippedCaptureResult,
   persistCaptureResult,
   runManualCapturePipeline,
@@ -137,6 +138,8 @@ export {
   type ActivityWatchCaptureSource,
   type CaptureDecision,
   type CaptureSkipReason,
+  type CreateCapturedCaptureResultDependencies,
+  type CreateCapturedCaptureResultInput,
   type CreateSkippedCaptureResultDependencies,
   type CreateSkippedCaptureResultInput,
   type PersistedCaptureResult,
@@ -144,6 +147,16 @@ export {
   type PersistedSkippedResult,
   type RunCapturePipelineDependencies,
 } from './capture.js';
+export {
+  MACOS_SCREENSHOT_COMMAND,
+  MacOsScreenshotError,
+  captureMacOsScreenshot,
+  createScreenshotSha256,
+  writeTimestampedScreenshotFile,
+  type ScreenshotCommandRunner,
+  type ScreenshotFileSystem,
+  type WriteTimestampedScreenshotFileInput,
+} from './screenshot.js';
 export {
   isExcludedApp,
   type IsExcludedAppInput,
