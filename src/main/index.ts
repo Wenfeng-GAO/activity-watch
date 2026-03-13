@@ -132,3 +132,17 @@ export {
   type ActivityWatchRuntimeActions,
   type RuntimeActionsIpcDependencies,
 } from './runtime-actions-ipc.js';
+export {
+  createActivityWatchPermissionChecker,
+  createActivityWatchPermissionReadinessEvaluator,
+  getMissingRuntimePermissionsFromSnapshot,
+  type ActivityWatchPermissionChecker,
+  type ActivityWatchPermissionCheckerDependencies,
+  type ActivityWatchPermissionReadiness,
+  type ActivityWatchPermissionReadinessEvaluator,
+  type ActivityWatchPermissionReadinessEvaluatorDependencies,
+} from './permissions.js';
+export {
+  createOnboardingIpcParticipant,
+  type OnboardingIpcDependencies,
+} from './onboarding-ipc.js';

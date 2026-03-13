@@ -1,8 +1,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { resolveRendererSurfaceFromHash } from '../../../src/renderer/App';
+import {
+  loadOnboardingPermissionSnapshot,
+  resolveRendererSurfaceFromHash,
+} from '../../../src/renderer/App';
 import { OnboardingPage } from '../../../src/renderer/pages/OnboardingPage';
 
 describe('onboarding welcome page', () => {
@@ -47,5 +50,20 @@ describe('onboarding welcome page', () => {
     expect(html).toContain('Notifications');
     expect(html).toContain('Denied');
     expect(html).toContain('Recheck permissions');
+  });
+
+  it('loads onboarding permissions through the preload onboarding facade', async () => {
+    const permissionSnapshot = {
+      screenRecording: 'granted',
+      notifications: 'denied',
+    } as const;
+    const onboardingApi = {
+      checkPermissions: vi.fn(async () => permissionSnapshot),
+    };
+
+    await expect(loadOnboardingPermissionSnapshot(onboardingApi)).resolves.toEqual(
+      permissionSnapshot,
+    );
+    expect(onboardingApi.checkPermissions).toHaveBeenCalledTimes(1);
   });
 });

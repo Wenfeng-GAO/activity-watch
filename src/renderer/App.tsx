@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 
 import { createDefaultSettings, type AppSettings } from '../lib/domain/config';
+import type { ActivityWatchPermissionSnapshot } from '../shared/onboarding.js';
 import type {
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
@@ -23,9 +24,14 @@ type RendererSettingsApi = {
   save(input: ActivityWatchSettingsSaveInput): Promise<ActivityWatchSettingsViewModel>;
 };
 
+type RendererOnboardingApi = {
+  checkPermissions(): Promise<ActivityWatchPermissionSnapshot>;
+};
+
 type RendererGlobal = typeof globalThis & {
   activityWatch?: {
     settings?: RendererSettingsApi;
+    onboarding?: RendererOnboardingApi;
   };
 };
 
@@ -98,6 +104,12 @@ export async function saveSettingsFormState(
   );
 }
 
+export async function loadOnboardingPermissionSnapshot(
+  onboardingApi: RendererOnboardingApi,
+): Promise<ActivityWatchPermissionSnapshot> {
+  return onboardingApi.checkPermissions();
+}
+
 export function App() {
   const rendererSurface = resolveRendererSurfaceFromHash(
     globalThis.location?.hash ?? '',
@@ -120,11 +132,33 @@ function OnboardingApp() {
     undefined,
     createDefaultOnboardingStep,
   );
+  const [permissionSnapshot, setPermissionSnapshot] =
+    useState<ActivityWatchPermissionSnapshot>(DEFAULT_PERMISSION_SNAPSHOT);
+
+  useEffect(() => {
+    let isActive = true;
+
+    void refreshOnboardingPermissionSnapshot((snapshot) => {
+      if (!isActive) {
+        return;
+      }
+
+      setPermissionSnapshot(snapshot);
+    });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   return (
     <OnboardingPage
       currentStep={currentStep}
       onNextStep={() => dispatchStep({ type: 'next' })}
+      onRecheckPermissions={() => {
+        void refreshOnboardingPermissionSnapshot(setPermissionSnapshot);
+      }}
+      permissionSnapshot={permissionSnapshot}
     />
   );
 }
@@ -216,6 +250,10 @@ function getSettingsApi(): RendererSettingsApi | undefined {
   return (globalThis as RendererGlobal).activityWatch?.settings;
 }
 
+function getOnboardingApi(): RendererOnboardingApi | undefined {
+  return (globalThis as RendererGlobal).activityWatch?.onboarding;
+}
+
 function parseNumberField(value: string, fallback: number): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
@@ -234,3 +272,24 @@ function parseModelProviderField(
 ): AppSettings['modelProvider'] {
   return value === 'openai-compatible' ? value : fallback;
 }
+
+async function refreshOnboardingPermissionSnapshot(
+  setPermissionSnapshot: (snapshot: ActivityWatchPermissionSnapshot) => void,
+) {
+  const onboardingApi = getOnboardingApi();
+
+  if (!onboardingApi) {
+    return;
+  }
+
+  try {
+    setPermissionSnapshot(await loadOnboardingPermissionSnapshot(onboardingApi));
+  } catch {
+    setPermissionSnapshot(DEFAULT_PERMISSION_SNAPSHOT);
+  }
+}
+
+const DEFAULT_PERMISSION_SNAPSHOT: ActivityWatchPermissionSnapshot = {
+  screenRecording: 'not-determined',
+  notifications: 'not-determined',
+};
