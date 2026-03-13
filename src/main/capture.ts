@@ -3,6 +3,7 @@ import type {
   CreateSkippedSampleInput,
   SamplesRepository,
 } from '../lib/storage/samples-repository.js';
+import { isExcludedApp } from './excluded-app-matcher.js';
 
 export type CaptureSkipReason = 'paused' | 'excluded-app';
 
@@ -42,8 +43,10 @@ export function shouldSkipCapture(
   }
 
   if (
-    input.frontmostApp !== null &&
-    input.excludedApps.includes(input.frontmostApp)
+    isExcludedApp({
+      frontmostApp: input.frontmostApp,
+      excludedApps: input.excludedApps,
+    })
   ) {
     return { skip: true, reason: 'excluded-app' };
   }

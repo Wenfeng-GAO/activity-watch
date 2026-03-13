@@ -124,6 +124,10 @@ export {
   type ActivityWatchModelConnectionTestServiceDependencies,
 } from './model-connection-service.js';
 export {
+  isExcludedApp,
+  type IsExcludedAppInput,
+} from './excluded-app-matcher.js';
+export {
   createSettingsIpcParticipant,
   type SettingsIpcDependencies,
 } from './settings-ipc.js';

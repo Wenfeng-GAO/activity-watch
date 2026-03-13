@@ -18,7 +18,7 @@ describe('capture guard', () => {
     const result = shouldSkipCapture({
       now: new Date('2026-03-12T09:00:00.000Z'),
       pauseUntil: null,
-      frontmostApp: '1Password',
+      frontmostApp: 'system settings',
       excludedApps: ['1Password', 'System Settings'],
     });
 

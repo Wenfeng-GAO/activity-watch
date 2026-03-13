@@ -3,6 +3,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
 - Keep main-process public contracts in `src/main/index.ts`, and lock bootstrap-level behavior with `tests/smoke/*.test.ts` so early stories stay independent from real Electron runtime wiring.
 - When extracting main-process implementation into sibling modules, keep `src/main/index.ts` as the re-export surface and use explicit `.js` relative specifiers so NodeNext typecheck and Vitest imports both keep working.
+- Keep capture-decision predicates like excluded-app checks in dedicated pure main-process helpers that normalize their own inputs, then have `capture.ts` compose those helpers; this keeps later scheduler/pipeline stories from re-encoding app-name matching rules inline.
 - Wrap Electron `app` integrations in small adapter modules that depend on `Pick<App, ...>` and inject them through the bootstrap dependency container, so smoke tests stay Electron-free while unit tests cover the native wiring.
 - Model Electron app events as register/unregister adapters that are owned by bootstrap startup and teardown; this keeps one-time listeners explicit and prevents duplicate runtime wiring when the app is reopened.
 - For native main-process resources like `Tray`, expose them as idempotent bootstrap participants that cache the created instance and clear it on `stop()`, so later refresh/reuse stories can share one owner without duplicating Electron objects.
@@ -461,4 +462,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Put privacy-oriented product defaults in `src/lib/domain/config.ts` and let renderer default factories read from that shared source, so settings and onboarding stay aligned without duplicate literals.
   - Gotchas encountered: Renderer coverage for default values is easiest to keep stable by testing the derived helpers (`createDefaultSettingsFormState()`, `createDefaultOnboardingReviewSettings()`) instead of snapshotting whole pages for every config default.
   - Useful context: There is still no nearby project `AGENTS.md`; no `dev-browser` skill or browser automation tooling is available in this environment, so manual Electron/browser verification is still required for this UI-adjacent story. Unrelated archive changes in `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and the user's untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 13:44:49 CST] - US-043
+- What was implemented: Extracted excluded-app matching into a dedicated `isExcludedApp()` helper, made the capture guard delegate to that helper, and switched excluded-app matching to be case-insensitive for frontmost-app checks.
+- Files changed: `docs/plans/2026-03-13-us-043-excluded-app-matcher.md`, `src/main/excluded-app-matcher.ts`, `src/main/capture.ts`, `src/main/index.ts`, `tests/unit/main/excluded-app-matcher.test.ts`, `tests/unit/main/capture.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/excluded-app-matcher.test.ts` (red: matcher module missing), `npx vitest run tests/unit/main/excluded-app-matcher.test.ts tests/unit/main/capture.test.ts` (red: matcher missing and `capture.ts` still used a case-sensitive excluded-app check), `npx vitest run tests/unit/main/excluded-app-matcher.test.ts tests/unit/main/capture.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 61 files / 172 tests)
+- Commit created: `feat: add excluded app matcher`
+- Learnings for future iterations:
+  - Patterns discovered: Small capture-decision rules are easiest to reuse when extracted into dedicated pure helpers with focused tests, while `capture.ts` stays a thin orchestrator over pause and exclusion checks.
+  - Gotchas encountered: The existing capture guard used a direct `includes()` match on `excludedApps`, which silently failed when macOS app names arrived with different casing than the stored settings list.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process logic story. Unrelated archive changes in `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and the user's untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---
