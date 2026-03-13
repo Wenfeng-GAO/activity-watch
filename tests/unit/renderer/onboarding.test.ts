@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  createDefaultOnboardingReviewSettings,
   createDefaultOnboardingStep,
   getOnboardingCompletionReadiness,
   getNextOnboardingStep,
@@ -11,6 +12,17 @@ import {
 describe('renderer onboarding navigation', () => {
   it('starts from the first shared onboarding step', () => {
     expect(createDefaultOnboardingStep()).toBe('welcome');
+  });
+
+  it('seeds onboarding review defaults with the built-in excluded apps list', () => {
+    expect(createDefaultOnboardingReviewSettings()).toMatchObject({
+      excludedApps: [
+        '1Password',
+        'Messages',
+        'Keychain Access',
+        'System Settings',
+      ],
+    });
   });
 
   it('moves forward and backward using the shared step order', () => {

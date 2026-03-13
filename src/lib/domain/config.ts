@@ -22,7 +22,12 @@ const DEFAULT_SETTINGS: AppSettings = {
   captureIntervalMinutes: 10,
   screenshotRetentionDays: 7,
   summaryGenerateTime: '21:30',
-  excludedApps: [],
+  excludedApps: [
+    '1Password',
+    'Messages',
+    'Keychain Access',
+    'System Settings',
+  ],
   modelProvider: 'openai-compatible',
   modelBaseUrl: 'https://api.openai.com/v1',
   visionModel: 'gpt-4.1-mini',

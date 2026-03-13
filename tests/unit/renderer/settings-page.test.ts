@@ -10,6 +10,7 @@ import type {
 } from '../../../src/shared/settings.js';
 
 import {
+  createDefaultSettingsFormState,
   loadSettingsFormState,
   testSettingsConnection,
   persistSettingsFormState,
@@ -22,6 +23,12 @@ import {
 } from '../../../src/renderer/pages/SettingsPage';
 
 describe('settings page', () => {
+  it('seeds the settings form with the built-in excluded apps list', () => {
+    expect(createDefaultSettingsFormState()).toMatchObject({
+      excludedApps: '1Password\nMessages\nKeychain Access\nSystem Settings',
+    });
+  });
+
   it('renders editable settings fields and current values', () => {
     const formState = createSettingsFormState({
       captureIntervalMinutes: '15',
