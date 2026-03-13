@@ -161,8 +161,12 @@ export {
 export {
   computeNextCaptureAt,
   createSchedulerLifecycleController,
+  runScheduledCaptureWork,
+  type ActivityWatchScheduledCaptureResult,
+  type ActivityWatchScheduledCaptureWork,
   type ActivityWatchSchedulerHandle,
   type ActivityWatchSchedulerLifecycleController,
   type ActivityWatchSchedulerStarter,
+  type RunScheduledCaptureWorkDependencies,
   type SchedulerLifecycleControllerDependencies,
 } from './scheduler.js';

@@ -1,3 +1,6 @@
+import type { ActivityWatchRuntimeStateController } from './runtime-state-controller.js';
+import type { ActivityWatchRuntimeState } from './runtime-state.js';
+
 export type ActivityWatchSchedulerHandle = {
   stop: () => void | Promise<void>;
 };
@@ -15,6 +18,23 @@ export interface SchedulerLifecycleControllerDependencies {
 export interface ActivityWatchSchedulerLifecycleController {
   start: () => Promise<void>;
   stop: () => Promise<void>;
+}
+
+export type ActivityWatchScheduledCaptureWork = () => void | Promise<void>;
+
+export type ActivityWatchScheduledCaptureResult =
+  | {
+      status: 'executed';
+      runtimeState: ActivityWatchRuntimeState;
+    }
+  | {
+      status: 'skipped';
+      runtimeState: ActivityWatchRuntimeState;
+    };
+
+export interface RunScheduledCaptureWorkDependencies {
+  runtimeState: Pick<ActivityWatchRuntimeStateController, 'getState'>;
+  runCaptureWork: ActivityWatchScheduledCaptureWork;
 }
 
 export function computeNextCaptureAt(
@@ -53,4 +73,37 @@ export function createSchedulerLifecycleController(
       activeHandles = undefined;
     },
   };
+}
+
+export async function runScheduledCaptureWork(
+  dependencies: RunScheduledCaptureWorkDependencies,
+): Promise<ActivityWatchScheduledCaptureResult> {
+  const runtimeState = dependencies.runtimeState.getState();
+
+  if (!allowsScheduledCapture(runtimeState)) {
+    return {
+      status: 'skipped',
+      runtimeState,
+    };
+  }
+
+  await dependencies.runCaptureWork();
+
+  return {
+    status: 'executed',
+    runtimeState,
+  };
+}
+
+function allowsScheduledCapture(runtimeState: ActivityWatchRuntimeState): boolean {
+  switch (runtimeState.kind) {
+    case 'running':
+    case 'degraded':
+      return true;
+    case 'onboarding':
+    case 'needs_permission':
+    case 'needs_model_config':
+    case 'paused':
+      return false;
+  }
 }

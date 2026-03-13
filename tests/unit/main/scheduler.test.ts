@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   computeNextCaptureAt,
   createSchedulerLifecycleController,
+  runScheduledCaptureWork,
 } from '../../../src/main/scheduler';
 
 describe('scheduler timing helper', () => {
@@ -78,4 +79,77 @@ describe('scheduler lifecycle controller', () => {
     expect(startAnalysisSchedule).toHaveBeenCalledTimes(1);
     expect(startSummarySchedule).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('scheduler runtime-state gate', () => {
+  it('runs scheduled capture work when runtime state is running', async () => {
+    const runCaptureWork = vi.fn(async () => {});
+
+    await expect(
+      runScheduledCaptureWork({
+        runtimeState: {
+          getState: () => ({ kind: 'running' }),
+        },
+        runCaptureWork,
+      }),
+    ).resolves.toEqual({
+      status: 'executed',
+      runtimeState: { kind: 'running' },
+    });
+
+    expect(runCaptureWork).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs scheduled capture work when runtime state is degraded', async () => {
+    const runCaptureWork = vi.fn(async () => {});
+
+    await expect(
+      runScheduledCaptureWork({
+        runtimeState: {
+          getState: () => ({ kind: 'degraded', reason: 'analysis-backlog' }),
+        },
+        runCaptureWork,
+      }),
+    ).resolves.toEqual({
+      status: 'executed',
+      runtimeState: { kind: 'degraded', reason: 'analysis-backlog' },
+    });
+
+    expect(runCaptureWork).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { kind: 'onboarding' } as const,
+    {
+      kind: 'needs_permission',
+      missingPermissions: ['screen-recording'],
+    } as const,
+    {
+      kind: 'needs_model_config',
+      missingKeys: ['model_provider', 'model_api_key'],
+    } as const,
+    {
+      kind: 'paused',
+      resumeAt: new Date('2026-03-13T04:00:00.000Z'),
+    } as const,
+  ])(
+    'skips scheduled capture work when runtime state is $kind',
+    async (runtimeState) => {
+      const runCaptureWork = vi.fn(async () => {});
+
+      await expect(
+        runScheduledCaptureWork({
+          runtimeState: {
+            getState: () => runtimeState,
+          },
+          runCaptureWork,
+        }),
+      ).resolves.toEqual({
+        status: 'skipped',
+        runtimeState,
+      });
+
+      expect(runCaptureWork).not.toHaveBeenCalled();
+    },
+  );
 });
