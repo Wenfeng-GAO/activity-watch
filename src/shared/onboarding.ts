@@ -24,5 +24,22 @@ export type ActivityWatchPermissionSnapshot = {
   notifications: ActivityWatchOnboardingPermissionStatus;
 };
 
+export type ActivityWatchOnboardingModelConfig = Pick<
+  ActivityWatchSettingsSaveInput['settings'],
+  'modelBaseUrl' | 'visionModel' | 'summaryModel'
+> & {
+  modelApiKey: string;
+};
+
+export const ACTIVITY_WATCH_ONBOARDING_MODEL_FIELDS = [
+  'modelBaseUrl',
+  'visionModel',
+  'summaryModel',
+  'modelApiKey',
+] as const;
+
+export type ActivityWatchOnboardingModelField =
+  (typeof ACTIVITY_WATCH_ONBOARDING_MODEL_FIELDS)[number];
+
 export type ActivityWatchOnboardingCompletionInput =
   ActivityWatchSettingsSaveInput;

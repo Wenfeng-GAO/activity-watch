@@ -50,6 +50,32 @@ describe('onboarding welcome page', () => {
     expect(html).toContain('Notifications');
     expect(html).toContain('Denied');
     expect(html).toContain('Recheck permissions');
+    expect(html).toContain('Continue to model setup');
+  });
+
+  it('renders model configuration fields with visible validation states', () => {
+    const html = renderToStaticMarkup(
+      createElement(OnboardingPage, {
+        currentStep: 'model',
+        modelConfig: {
+          modelBaseUrl: '',
+          visionModel: 'gpt-4.1-mini',
+          summaryModel: '',
+          modelApiKey: '',
+        },
+      }),
+    );
+
+    expect(html).toContain('Model Setup');
+    expect(html).toContain('Base URL');
+    expect(html).toContain('Vision Model');
+    expect(html).toContain('Summary Model');
+    expect(html).toContain('API Key');
+    expect(html).toContain('Base URL is required.');
+    expect(html).toContain('Vision Model looks ready.');
+    expect(html).toContain('Summary Model is required.');
+    expect(html).toContain('API Key is required.');
+    expect(html).toContain('aria-invalid="true"');
   });
 
   it('loads onboarding permissions through the preload onboarding facade', async () => {

@@ -1,12 +1,16 @@
 import { useEffect, useReducer, useState } from 'react';
 
 import { createDefaultSettings, type AppSettings } from '../lib/domain/config';
-import type { ActivityWatchPermissionSnapshot } from '../shared/onboarding.js';
+import type {
+  ActivityWatchOnboardingModelConfig,
+  ActivityWatchPermissionSnapshot,
+} from '../shared/onboarding.js';
 import type {
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
 } from '../shared/settings.js';
 import {
+  createDefaultOnboardingModelConfig,
   createDefaultOnboardingStep,
   reduceOnboardingStep,
 } from './onboarding.js';
@@ -134,6 +138,9 @@ function OnboardingApp() {
   );
   const [permissionSnapshot, setPermissionSnapshot] =
     useState<ActivityWatchPermissionSnapshot>(DEFAULT_PERMISSION_SNAPSHOT);
+  const [modelConfig, setModelConfig] = useState<ActivityWatchOnboardingModelConfig>(
+    createDefaultOnboardingModelConfig,
+  );
 
   useEffect(() => {
     let isActive = true;
@@ -155,10 +162,18 @@ function OnboardingApp() {
     <OnboardingPage
       currentStep={currentStep}
       onNextStep={() => dispatchStep({ type: 'next' })}
+      onPreviousStep={() => dispatchStep({ type: 'previous' })}
       onRecheckPermissions={() => {
         void refreshOnboardingPermissionSnapshot(setPermissionSnapshot);
       }}
       permissionSnapshot={permissionSnapshot}
+      modelConfig={modelConfig}
+      onModelConfigChange={(field, value) => {
+        setModelConfig((currentModelConfig) => ({
+          ...currentModelConfig,
+          [field]: value,
+        }));
+      }}
     />
   );
 }

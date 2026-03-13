@@ -1,5 +1,8 @@
+import { createDefaultSettings } from '../lib/domain/config.js';
 import {
   ACTIVITY_WATCH_ONBOARDING_STEPS,
+  type ActivityWatchOnboardingModelConfig,
+  type ActivityWatchOnboardingModelField,
   type ActivityWatchOnboardingStep,
 } from '../shared/onboarding.js';
 
@@ -8,8 +11,35 @@ export type ActivityWatchOnboardingNavigationAction =
   | { type: 'previous' }
   | { type: 'go-to'; step: ActivityWatchOnboardingStep };
 
+export type ActivityWatchOnboardingModelValidation = Record<
+  ActivityWatchOnboardingModelField,
+  'ready' | 'required'
+>;
+
 export function createDefaultOnboardingStep(): ActivityWatchOnboardingStep {
   return ACTIVITY_WATCH_ONBOARDING_STEPS[0];
+}
+
+export function createDefaultOnboardingModelConfig(): ActivityWatchOnboardingModelConfig {
+  const defaults = createDefaultSettings();
+
+  return {
+    modelBaseUrl: defaults.modelBaseUrl,
+    visionModel: defaults.visionModel,
+    summaryModel: defaults.summaryModel,
+    modelApiKey: '',
+  };
+}
+
+export function getOnboardingModelValidation(
+  modelConfig: ActivityWatchOnboardingModelConfig,
+): ActivityWatchOnboardingModelValidation {
+  return {
+    modelBaseUrl: resolveFieldValidation(modelConfig.modelBaseUrl),
+    visionModel: resolveFieldValidation(modelConfig.visionModel),
+    summaryModel: resolveFieldValidation(modelConfig.summaryModel),
+    modelApiKey: resolveFieldValidation(modelConfig.modelApiKey),
+  };
 }
 
 export function getNextOnboardingStep(
@@ -49,4 +79,8 @@ function getStepAtOffset(
   );
 
   return ACTIVITY_WATCH_ONBOARDING_STEPS[nextIndex];
+}
+
+function resolveFieldValidation(value: string): 'ready' | 'required' {
+  return value.trim() ? 'ready' : 'required';
 }

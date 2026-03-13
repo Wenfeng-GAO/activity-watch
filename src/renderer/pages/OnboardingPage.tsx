@@ -1,15 +1,27 @@
 import {
   ACTIVITY_WATCH_ONBOARDING_STEPS,
+  type ActivityWatchOnboardingModelConfig,
+  type ActivityWatchOnboardingModelField,
   type ActivityWatchPermissionSnapshot,
   type ActivityWatchOnboardingStep,
 } from '../../shared/onboarding.js';
+import {
+  createDefaultOnboardingModelConfig,
+  getOnboardingModelValidation,
+} from '../onboarding.js';
 
 export type OnboardingPageProps = {
   appName?: string;
   currentStep: ActivityWatchOnboardingStep;
   onNextStep?: () => void;
+  onPreviousStep?: () => void;
   onRecheckPermissions?: () => void;
   permissionSnapshot?: ActivityWatchPermissionSnapshot;
+  modelConfig?: ActivityWatchOnboardingModelConfig;
+  onModelConfigChange?: (
+    field: ActivityWatchOnboardingModelField,
+    value: string,
+  ) => void;
 };
 
 const ONBOARDING_STEP_LABELS: Record<ActivityWatchOnboardingStep, string> = {
@@ -23,8 +35,11 @@ export function OnboardingPage({
   appName = 'Activity Watch',
   currentStep,
   onNextStep,
+  onPreviousStep,
   onRecheckPermissions,
   permissionSnapshot = DEFAULT_PERMISSION_SNAPSHOT,
+  modelConfig = createDefaultOnboardingModelConfig(),
+  onModelConfigChange,
 }: OnboardingPageProps) {
   return (
     <main>
@@ -48,8 +63,11 @@ export function OnboardingPage({
       {renderOnboardingStep(
         currentStep,
         onNextStep,
+        onPreviousStep,
         onRecheckPermissions,
         permissionSnapshot,
+        modelConfig,
+        onModelConfigChange,
       )}
     </main>
   );
@@ -72,8 +90,14 @@ const PERMISSION_STATUS_LABELS: Record<
 function renderOnboardingStep(
   currentStep: ActivityWatchOnboardingStep,
   onNextStep?: () => void,
+  onPreviousStep?: () => void,
   onRecheckPermissions?: () => void,
   permissionSnapshot: ActivityWatchPermissionSnapshot = DEFAULT_PERMISSION_SNAPSHOT,
+  modelConfig: ActivityWatchOnboardingModelConfig = createDefaultOnboardingModelConfig(),
+  onModelConfigChange?: (
+    field: ActivityWatchOnboardingModelField,
+    value: string,
+  ) => void,
 ) {
   switch (currentStep) {
     case 'welcome':
@@ -141,9 +165,87 @@ function renderOnboardingStep(
           <button type="button" onClick={onRecheckPermissions}>
             Recheck permissions
           </button>
+          <button type="button" onClick={onNextStep}>
+            Continue to model setup
+          </button>
         </section>
       );
-    case 'model':
+    case 'model': {
+      const validation = getOnboardingModelValidation(modelConfig);
+      const readOnly = onModelConfigChange === undefined;
+
+      return (
+        <section aria-label="Model Setup">
+          <h2>Model Setup</h2>
+          <p>
+            Add the OpenAI-compatible endpoint and models Activity Watch should
+            use when you request AI summaries.
+          </p>
+          <label>
+            <span>Base URL</span>
+            <input
+              type="url"
+              name="modelBaseUrl"
+              value={modelConfig.modelBaseUrl}
+              readOnly={readOnly}
+              aria-invalid={validation.modelBaseUrl === 'required' || undefined}
+              onChange={(event) =>
+                onModelConfigChange?.('modelBaseUrl', event.target.value)
+              }
+            />
+            <p>{getValidationMessage('Base URL', validation.modelBaseUrl)}</p>
+          </label>
+          <label>
+            <span>Vision Model</span>
+            <input
+              type="text"
+              name="visionModel"
+              value={modelConfig.visionModel}
+              readOnly={readOnly}
+              aria-invalid={validation.visionModel === 'required' || undefined}
+              onChange={(event) =>
+                onModelConfigChange?.('visionModel', event.target.value)
+              }
+            />
+            <p>{getValidationMessage('Vision Model', validation.visionModel)}</p>
+          </label>
+          <label>
+            <span>Summary Model</span>
+            <input
+              type="text"
+              name="summaryModel"
+              value={modelConfig.summaryModel}
+              readOnly={readOnly}
+              aria-invalid={validation.summaryModel === 'required' || undefined}
+              onChange={(event) =>
+                onModelConfigChange?.('summaryModel', event.target.value)
+              }
+            />
+            <p>{getValidationMessage('Summary Model', validation.summaryModel)}</p>
+          </label>
+          <label>
+            <span>API Key</span>
+            <input
+              type="password"
+              name="modelApiKey"
+              value={modelConfig.modelApiKey}
+              readOnly={readOnly}
+              aria-invalid={validation.modelApiKey === 'required' || undefined}
+              onChange={(event) =>
+                onModelConfigChange?.('modelApiKey', event.target.value)
+              }
+            />
+            <p>{getValidationMessage('API Key', validation.modelApiKey)}</p>
+          </label>
+          <button type="button" onClick={onPreviousStep}>
+            Back
+          </button>
+          <button type="button" onClick={onNextStep}>
+            Continue to review
+          </button>
+        </section>
+      );
+    }
     case 'review':
       return (
         <section aria-label={ONBOARDING_STEP_LABELS[currentStep]}>
@@ -152,4 +254,13 @@ function renderOnboardingStep(
         </section>
       );
   }
+}
+
+function getValidationMessage(
+  label: string,
+  validationState: 'ready' | 'required',
+) {
+  return validationState === 'required'
+    ? `${label} is required.`
+    : `${label} looks ready.`;
 }

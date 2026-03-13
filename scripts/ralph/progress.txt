@@ -30,6 +30,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - For staged renderer flows like onboarding, keep the canonical ordered step list in a shared DTO module and derive renderer next/previous helpers from that array, so future pages and route state never duplicate string order by hand.
 - For renderer windows that share one bundle but different hash routes, resolve the surface with a tiny pure hash helper in `src/renderer/App.tsx` and hand off to surface-specific components, so route selection stays unit-testable without introducing a router before it is needed.
 - For incremental onboarding UI stories, keep each step prop-driven with typed snapshots/actions and page-local defaults, so static renderer structure can land before preload/main-process integrations exist.
+- For onboarding steps that collect draft settings before persistence exists, keep the draft slice in `OnboardingApp` state and pass typed step-specific props plus pure validation helpers into `OnboardingPage`, so later review/completion stories can reuse the same draft model without coupling renderer layout to IPC timing.
 - Normalize native permission status reads into the shared three-state onboarding snapshot in one main-process module, then reuse that checker from onboarding IPC and runtime readiness helpers so renderer and runtime surfaces interpret macOS permissions consistently.
 - For one-off macOS permission prompts, keep the request helper alongside the status normalizer in `src/main/permissions.ts` and return the post-request shared status through onboarding IPC/preload, so renderer code never has to interpret native permission strings or manually recheck after prompting.
 
@@ -362,4 +363,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Permission request flows should reuse the same shared status normalizer as passive permission checks, so renderer and runtime code see one stable three-state contract before and after prompting.
   - Gotchas encountered: The onboarding IPC participant now owns two handlers; start/stop tests need to assert both registration and cleanup counts instead of assuming one permission channel.
   - Useful context: There is still no nearby project `AGENTS.md`; this was a non-UI story, so browser verification was not required. Unrelated archive changes, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 13:04:25 CST] - US-034
+- What was implemented: Replaced the onboarding model placeholder with a real renderer form step for base URL, vision model, summary model, and API key; added visible field-level required/ready validation text; and stored onboarding model draft state in `OnboardingApp` so the wizard can advance from permissions into model setup without introducing save/IPC wiring yet.
+- Files changed: `docs/plans/2026-03-13-us-034-onboarding-model-page.md`, `src/shared/onboarding.ts`, `src/renderer/onboarding.ts`, `src/renderer/App.tsx`, `src/renderer/pages/OnboardingPage.tsx`, `tests/unit/renderer/onboarding-page.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/renderer/onboarding-page.test.ts` (red: permissions step had no forward navigation and model step was still a placeholder), `npx vitest run tests/unit/renderer/onboarding-page.test.ts tests/unit/renderer/onboarding.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(printf '%s\n' tests/unit/renderer/onboarding-page.test.ts $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts') | sort -u | tr '\n' ' ')` (green, 60 files / 153 tests)
+- Commit created: `feat: add onboarding model setup page`
+- Learnings for future iterations:
+  - Patterns discovered: Keep onboarding draft config in renderer state with defaults derived from `createDefaultSettings()`, while the page itself stays prop-driven and consumes a pure validation helper for visible field status text.
+  - Gotchas encountered: Branch-level Vitest verification still needs the new test path appended explicitly before commit; otherwise `git ls-files` misses the untracked test and silently under-verifies the branch.
+  - Useful context: There is still no nearby project `AGENTS.md`; the requested `dev-browser` verification could not be executed because no `dev-browser` skill/tooling is available in this environment, so manual browser/Electron verification is still required for this UI story. Unrelated archive changes, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---
