@@ -1,17 +1,21 @@
 import { randomUUID } from 'node:crypto';
 
-import { normalizeAnalysisResult } from '../lib/analysis/normalize.js';
-import { buildScreenshotAnalysisPrompt } from '../lib/analysis/prompt.js';
-import { type ScreenshotAnalysisProvider } from '../lib/analysis/provider.js';
-import { analysisResultSchema } from '../lib/analysis/schema.js';
+import type { ScreenshotAnalysisProvider } from '../lib/analysis/provider.js';
 import { type ActivitiesRepository } from '../lib/storage/activities-repository.js';
 import { type SamplesRepository } from '../lib/storage/samples-repository.js';
+import {
+  executeSampleAnalysis,
+  type BuildScreenshotAnalysisProviderInput,
+} from './analysis-executor.js';
+
+export type { BuildScreenshotAnalysisProviderInput } from './analysis-executor.js';
 
 export interface AnalysisQueueDependencies {
   samplesRepository: SamplesRepository;
   activitiesRepository: ActivitiesRepository;
   provider: ScreenshotAnalysisProvider;
   createActivityId?: () => string;
+  buildProviderInput?: BuildScreenshotAnalysisProviderInput;
 }
 
 export interface ProcessPendingAnalysesResult {
@@ -25,59 +29,31 @@ export async function processPendingAnalyses(
   const processedSampleIds: string[] = [];
 
   for (const sample of dependencies.samplesRepository.listPendingAnalysisWork()) {
-    const nextAnalysisAttempt = sample.analysisAttempts + 1;
+    const execution = await executeSampleAnalysis(
+      {
+        samplesRepository: dependencies.samplesRepository,
+        provider: dependencies.provider,
+        buildProviderInput: dependencies.buildProviderInput,
+      },
+      sample,
+    );
 
-    try {
-      const rawModel = JSON.parse(
-        (
-          await dependencies.provider.analyzeScreenshot(
-            buildScreenshotAnalysisPrompt({
-              screenshotPath: sample.imagePath ?? '',
-              capturedAt: sample.capturedAt,
-              frontmostApp: sample.frontmostApp,
-              windowTitle: sample.windowTitle,
-            }),
-          )
-        ).rawText,
-      ) as unknown;
-      const normalized = normalizeAnalysisResult(
-        analysisResultSchema.parse(rawModel),
-      );
-
+    if (execution.status === 'success') {
       dependencies.activitiesRepository.create({
         id: createActivityId(),
         sampleId: sample.id,
-        primaryActivity: normalized.primaryActivity,
-        category: normalized.category,
-        secondaryActivity: normalized.secondaryActivity,
-        subject: normalized.subject,
-        summary: normalized.summary,
-        confidence: normalized.confidence,
-        evidence: normalized.evidence,
-        rawModel,
-      });
-      dependencies.samplesRepository.update(sample.id, {
-        analysisStatus: 'success',
-        analysisAttempts: nextAnalysisAttempt,
-        errorMessage: null,
+        primaryActivity: execution.normalized.primaryActivity,
+        category: execution.normalized.category,
+        secondaryActivity: execution.normalized.secondaryActivity,
+        subject: execution.normalized.subject,
+        summary: execution.normalized.summary,
+        confidence: execution.normalized.confidence,
+        evidence: execution.normalized.evidence,
+        rawModel: execution.rawModel,
       });
       processedSampleIds.push(sample.id);
-    } catch (error) {
-      dependencies.samplesRepository.update(sample.id, {
-        analysisStatus: 'failed',
-        analysisAttempts: nextAnalysisAttempt,
-        errorMessage: getErrorMessage(error),
-      });
     }
   }
 
   return { processedSampleIds };
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
 }

@@ -153,6 +153,14 @@ export {
   type WindowTitleCollector,
 } from './capture.js';
 export {
+  executeSampleAnalysis,
+  type ExecuteSampleAnalysisDependencies,
+  type ExecuteSampleAnalysisFailureResult,
+  type ExecuteSampleAnalysisResult,
+  type ExecuteSampleAnalysisSuccessResult,
+  type SampleAnalysisWorkItem,
+} from './analysis-executor.js';
+export {
   processPendingAnalyses,
   type AnalysisQueueDependencies,
   type BuildScreenshotAnalysisProviderInput,
