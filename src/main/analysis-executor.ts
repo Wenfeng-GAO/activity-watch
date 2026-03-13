@@ -7,6 +7,7 @@ import {
 import { type ScreenshotAnalysisPromptInput } from '../lib/analysis/prompt.js';
 import { analysisResultSchema } from '../lib/analysis/schema.js';
 import { type SamplesRepository } from '../lib/storage/samples-repository.js';
+import { evaluateAnalysisRetryPolicy } from './analysis-retry-policy.js';
 import { buildScreenshotAnalysisProviderInput } from './provider-input.js';
 
 export type BuildScreenshotAnalysisProviderInput = (
@@ -26,6 +27,7 @@ export interface ExecuteSampleAnalysisDependencies {
   samplesRepository: Pick<SamplesRepository, 'update'>;
   provider: ScreenshotAnalysisProvider;
   buildProviderInput?: BuildScreenshotAnalysisProviderInput;
+  now?: () => Date;
 }
 
 export interface ExecuteSampleAnalysisSuccessResult {
@@ -71,6 +73,8 @@ export async function executeSampleAnalysis(
     dependencies.samplesRepository.update(sample.id, {
       analysisStatus: 'success',
       analysisAttempts: nextAnalysisAttempt,
+      analysisLastFailedAt: null,
+      analysisNextRetryAt: null,
       errorMessage: null,
     });
 
@@ -83,10 +87,18 @@ export async function executeSampleAnalysis(
     };
   } catch (error) {
     const errorMessage = getErrorMessage(error);
+    const failedAt = (dependencies.now?.() ?? new Date()).toISOString();
+    const retryPolicy = evaluateAnalysisRetryPolicy({
+      attempts: nextAnalysisAttempt,
+      lastFailedAt: failedAt,
+      now: failedAt,
+    });
 
     dependencies.samplesRepository.update(sample.id, {
       analysisStatus: 'failed',
       analysisAttempts: nextAnalysisAttempt,
+      analysisLastFailedAt: failedAt,
+      analysisNextRetryAt: retryPolicy.nextEligibleAt,
       errorMessage,
     });
 

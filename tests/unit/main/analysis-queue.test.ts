@@ -203,6 +203,7 @@ describe('processPendingAnalyses', () => {
         },
       }),
     );
+    let currentTime = '2026-03-12T11:00:10.000Z';
 
     await expect(
       processPendingAnalyses({
@@ -210,36 +211,65 @@ describe('processPendingAnalyses', () => {
         activitiesRepository,
         provider,
         buildProviderInput,
+        now: () => new Date(currentTime),
       }),
     ).resolves.toEqual({
       processedSampleIds: [],
     });
+    expect(samplesRepository.getById('sample-retry-1')).toEqual(
+      expect.objectContaining({
+        analysisStatus: 'failed',
+        analysisAttempts: 1,
+        analysisLastFailedAt: '2026-03-12T11:00:10.000Z',
+        analysisNextRetryAt: '2026-03-12T11:01:10.000Z',
+        errorMessage: 'vision request timed out',
+      }),
+    );
+
+    currentTime = '2026-03-12T11:00:30.000Z';
     await expect(
       processPendingAnalyses({
         samplesRepository,
         activitiesRepository,
         provider,
         buildProviderInput,
+        now: () => new Date(currentTime),
       }),
     ).resolves.toEqual({
       processedSampleIds: [],
     });
+    expect(provider.analyzeScreenshot).toHaveBeenCalledTimes(1);
+
+    currentTime = '2026-03-12T11:01:10.000Z';
     await expect(
       processPendingAnalyses({
         samplesRepository,
         activitiesRepository,
         provider,
         buildProviderInput,
+        now: () => new Date(currentTime),
       }),
     ).resolves.toEqual({
       processedSampleIds: [],
     });
+    expect(samplesRepository.getById('sample-retry-1')).toEqual(
+      expect.objectContaining({
+        analysisStatus: 'failed',
+        analysisAttempts: 2,
+        analysisLastFailedAt: '2026-03-12T11:01:10.000Z',
+        analysisNextRetryAt: '2026-03-12T11:06:10.000Z',
+        errorMessage: 'vision request timed out',
+      }),
+    );
+
+    currentTime = '2026-03-12T11:06:10.000Z';
     await expect(
       processPendingAnalyses({
         samplesRepository,
         activitiesRepository,
         provider,
         buildProviderInput,
+        now: () => new Date(currentTime),
       }),
     ).resolves.toEqual({
       processedSampleIds: [],
@@ -251,9 +281,26 @@ describe('processPendingAnalyses', () => {
       expect.objectContaining({
         analysisStatus: 'failed',
         analysisAttempts: 3,
+        analysisLastFailedAt: '2026-03-12T11:06:10.000Z',
+        analysisNextRetryAt: null,
         errorMessage: 'vision request timed out',
       }),
     );
+
+    currentTime = '2026-03-12T11:20:00.000Z';
+    await expect(
+      processPendingAnalyses({
+        samplesRepository,
+        activitiesRepository,
+        provider,
+        buildProviderInput,
+        now: () => new Date(currentTime),
+      }),
+    ).resolves.toEqual({
+      processedSampleIds: [],
+    });
+
+    expect(provider.analyzeScreenshot).toHaveBeenCalledTimes(3);
   });
 });
 

@@ -17,6 +17,7 @@ export interface AnalysisQueueDependencies {
   provider: ScreenshotAnalysisProvider;
   createActivityId?: () => string;
   buildProviderInput?: BuildScreenshotAnalysisProviderInput;
+  now?: () => Date;
 }
 
 export type ActivityWatchAnalysisQueueHandle = {
@@ -50,13 +51,15 @@ export async function processPendingAnalyses(
 ): Promise<ProcessPendingAnalysesResult> {
   const createActivityId = dependencies.createActivityId ?? randomUUID;
   const processedSampleIds: string[] = [];
+  const now = dependencies.now?.() ?? new Date();
 
-  for (const sample of dependencies.samplesRepository.listPendingAnalysisWork()) {
+  for (const sample of dependencies.samplesRepository.listPendingAnalysisWork(now)) {
     const execution = await executeSampleAnalysis(
       {
         samplesRepository: dependencies.samplesRepository,
         provider: dependencies.provider,
         buildProviderInput: dependencies.buildProviderInput,
+        now: () => now,
       },
       sample,
     );

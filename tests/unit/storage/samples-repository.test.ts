@@ -42,6 +42,8 @@ describe('samples repository', () => {
       skipReason: null,
       analysisStatus: 'pending',
       analysisAttempts: 0,
+      analysisLastFailedAt: null,
+      analysisNextRetryAt: null,
       errorMessage: null,
       createdAt: '2026-03-12T08:00:05.000Z',
       updatedAt: '2026-03-12T08:00:05.000Z',
@@ -77,6 +79,8 @@ describe('samples repository', () => {
       skipReason: 'paused',
       analysisStatus: 'pending',
       analysisAttempts: 0,
+      analysisLastFailedAt: null,
+      analysisNextRetryAt: null,
       errorMessage: null,
       createdAt: '2026-03-12T09:00:10.000Z',
       updatedAt: '2026-03-12T09:00:10.000Z',
@@ -107,6 +111,8 @@ describe('samples repository', () => {
       imageSha256: 'updated-sha',
       analysisStatus: 'failed',
       analysisAttempts: 2,
+      analysisLastFailedAt: '2026-03-12T10:05:00.000Z',
+      analysisNextRetryAt: '2026-03-12T10:10:00.000Z',
       errorMessage: 'vision request timed out',
       updatedAt: '2026-03-12T10:05:00.000Z',
     });
@@ -123,6 +129,8 @@ describe('samples repository', () => {
       skipReason: null,
       analysisStatus: 'failed',
       analysisAttempts: 2,
+      analysisLastFailedAt: '2026-03-12T10:05:00.000Z',
+      analysisNextRetryAt: '2026-03-12T10:10:00.000Z',
       errorMessage: 'vision request timed out',
       createdAt: '2026-03-12T10:00:00.000Z',
       updatedAt: '2026-03-12T10:05:00.000Z',
@@ -162,6 +170,8 @@ describe('samples repository', () => {
     repository.update('sample-retry-eligible-1', {
       analysisStatus: 'failed',
       analysisAttempts: 2,
+      analysisLastFailedAt: '2026-03-12T08:10:30.000Z',
+      analysisNextRetryAt: '2026-03-12T08:15:30.000Z',
       errorMessage: 'temporary provider error',
       updatedAt: '2026-03-12T08:10:30.000Z',
     });
@@ -177,6 +187,8 @@ describe('samples repository', () => {
     repository.update('sample-retry-exhausted-1', {
       analysisStatus: 'failed',
       analysisAttempts: 3,
+      analysisLastFailedAt: '2026-03-12T08:20:30.000Z',
+      analysisNextRetryAt: null,
       errorMessage: 'permanent provider error',
       updatedAt: '2026-03-12T08:20:30.000Z',
     });
@@ -216,7 +228,14 @@ describe('samples repository', () => {
     });
 
     expect(
-      repository.listPendingAnalysisWork().map((sample) => sample.id),
+      repository
+        .listPendingAnalysisWork('2026-03-12T08:14:59.000Z')
+        .map((sample) => sample.id),
+    ).toEqual(['sample-pending-1']);
+    expect(
+      repository
+        .listPendingAnalysisWork('2026-03-12T08:15:30.000Z')
+        .map((sample) => sample.id),
     ).toEqual(['sample-pending-1', 'sample-retry-eligible-1']);
   });
 });

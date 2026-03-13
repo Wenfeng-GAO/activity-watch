@@ -82,6 +82,19 @@ const MIGRATIONS: readonly Migration[] = [
       `,
     ],
   },
+  {
+    id: '0005_sample_analysis_retry_bookkeeping',
+    statements: [
+      `
+        ALTER TABLE samples
+        ADD COLUMN analysis_last_failed_at TEXT
+      `,
+      `
+        ALTER TABLE samples
+        ADD COLUMN analysis_next_retry_at TEXT
+      `,
+    ],
+  },
 ];
 
 const CREATE_MIGRATIONS_TABLE_SQL = `

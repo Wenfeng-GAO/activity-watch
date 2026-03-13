@@ -63,6 +63,8 @@ describe('openDatabase', () => {
         expect.objectContaining({ name: 'skip_reason', notnull: 0 }),
         expect.objectContaining({ name: 'analysis_status', notnull: 1 }),
         expect.objectContaining({ name: 'analysis_attempts', notnull: 1 }),
+        expect.objectContaining({ name: 'analysis_last_failed_at', notnull: 0 }),
+        expect.objectContaining({ name: 'analysis_next_retry_at', notnull: 0 }),
         expect.objectContaining({ name: 'error_message', notnull: 0 }),
         expect.objectContaining({ name: 'created_at', notnull: 1 }),
         expect.objectContaining({ name: 'updated_at', notnull: 1 }),
@@ -148,6 +150,7 @@ describe('openDatabase', () => {
         { id: '0002_samples', count: 1 },
         { id: '0003_activities', count: 1 },
         { id: '0004_daily_summaries', count: 1 },
+        { id: '0005_sample_analysis_retry_bookkeeping', count: 1 },
       ]),
     );
 

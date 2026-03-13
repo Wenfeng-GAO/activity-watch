@@ -49,6 +49,7 @@ describe('executeSampleAnalysis', () => {
           samplesRepository,
           provider,
           buildProviderInput,
+          now: () => new Date('2026-03-13T09:00:15.000Z'),
         },
         {
           id: 'sample-analysis-1',
@@ -105,6 +106,8 @@ describe('executeSampleAnalysis', () => {
     expect(samplesRepository.update).toHaveBeenCalledWith('sample-analysis-1', {
       analysisStatus: 'success',
       analysisAttempts: 1,
+      analysisLastFailedAt: null,
+      analysisNextRetryAt: null,
       errorMessage: null,
     });
   });
@@ -137,6 +140,7 @@ describe('executeSampleAnalysis', () => {
           samplesRepository,
           provider,
           buildProviderInput,
+          now: () => new Date('2026-03-13T09:10:15.000Z'),
         },
         {
           id: 'sample-analysis-2',
@@ -156,7 +160,53 @@ describe('executeSampleAnalysis', () => {
     expect(samplesRepository.update).toHaveBeenCalledWith('sample-analysis-2', {
       analysisStatus: 'failed',
       analysisAttempts: 3,
+      analysisLastFailedAt: '2026-03-13T09:10:15.000Z',
+      analysisNextRetryAt: null,
       errorMessage: expect.stringContaining('summary'),
+    });
+  });
+
+  it('stores next retry eligibility bookkeeping for retryable analysis failures', async () => {
+    const samplesRepository = {
+      update: vi.fn(),
+    };
+    const providerInput = createProviderInput();
+    const buildProviderInput = vi.fn(async () => providerInput);
+    const provider = {
+      analyzeScreenshot: vi.fn(async () => {
+        throw new Error('provider unavailable');
+      }),
+    };
+
+    await expect(
+      executeSampleAnalysis(
+        {
+          samplesRepository,
+          provider,
+          buildProviderInput,
+          now: () => new Date('2026-03-13T09:30:00.000Z'),
+        },
+        {
+          id: 'sample-analysis-3',
+          capturedAt: '2026-03-13T09:29:00.000Z',
+          imagePath: '/tmp/screenshots/2026-03-13/sample-3.png',
+          frontmostApp: 'Code',
+          windowTitle: 'activity-watch - retry.ts',
+          analysisAttempts: 0,
+        },
+      ),
+    ).resolves.toEqual({
+      status: 'failed',
+      sampleId: 'sample-analysis-3',
+      errorMessage: 'provider unavailable',
+    });
+
+    expect(samplesRepository.update).toHaveBeenCalledWith('sample-analysis-3', {
+      analysisStatus: 'failed',
+      analysisAttempts: 1,
+      analysisLastFailedAt: '2026-03-13T09:30:00.000Z',
+      analysisNextRetryAt: '2026-03-13T09:31:00.000Z',
+      errorMessage: 'provider unavailable',
     });
   });
 });

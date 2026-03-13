@@ -15,6 +15,8 @@ export type SampleRecord = {
   skipReason: string | null;
   analysisStatus: SampleAnalysisStatus;
   analysisAttempts: number;
+  analysisLastFailedAt: string | null;
+  analysisNextRetryAt: string | null;
   errorMessage: string | null;
   createdAt: string;
   updatedAt: string;
@@ -56,6 +58,8 @@ export type UpdateSampleInput = Partial<
     | 'skipReason'
     | 'analysisStatus'
     | 'analysisAttempts'
+    | 'analysisLastFailedAt'
+    | 'analysisNextRetryAt'
     | 'errorMessage'
     | 'updatedAt'
   >
@@ -63,7 +67,7 @@ export type UpdateSampleInput = Partial<
 
 export type SamplesRepository = {
   getById(id: string): SampleRecord | null;
-  listPendingAnalysisWork(): SampleRecord[];
+  listPendingAnalysisWork(now?: Date | string): SampleRecord[];
   listCapturedWithScreenshots(): SampleRecord[];
   insertCapturedSample(sample: CreateCapturedSampleInput): void;
   insertSkippedSample(sample: CreateSkippedSampleInput): void;
@@ -82,6 +86,8 @@ type SampleRow = {
   skip_reason: string | null;
   analysis_status: SampleAnalysisStatus;
   analysis_attempts: number;
+  analysis_last_failed_at: string | null;
+  analysis_next_retry_at: string | null;
   error_message: string | null;
   created_at: string;
   updated_at: string;
@@ -100,6 +106,8 @@ const SELECT_BY_ID_SQL = `
     skip_reason,
     analysis_status,
     analysis_attempts,
+    analysis_last_failed_at,
+    analysis_next_retry_at,
     error_message,
     created_at,
     updated_at
@@ -120,6 +128,8 @@ const SELECT_PENDING_ANALYSIS_WORK_SQL = `
     skip_reason,
     analysis_status,
     analysis_attempts,
+    analysis_last_failed_at,
+    analysis_next_retry_at,
     error_message,
     created_at,
     updated_at
@@ -127,7 +137,11 @@ const SELECT_PENDING_ANALYSIS_WORK_SQL = `
   WHERE status = 'captured'
     AND (
       analysis_status = 'pending'
-      OR (analysis_status = 'failed' AND analysis_attempts < 3)
+      OR (
+        analysis_status = 'failed'
+        AND analysis_attempts < 3
+        AND (analysis_next_retry_at IS NULL OR analysis_next_retry_at <= ?)
+      )
     )
     AND image_path IS NOT NULL
   ORDER BY captured_at ASC, created_at ASC
@@ -146,6 +160,8 @@ const SELECT_CAPTURED_WITH_SCREENSHOTS_SQL = `
     skip_reason,
     analysis_status,
     analysis_attempts,
+    analysis_last_failed_at,
+    analysis_next_retry_at,
     error_message,
     created_at,
     updated_at
@@ -168,15 +184,17 @@ const INSERT_SAMPLE_SQL = `
     skip_reason,
     analysis_status,
     analysis_attempts,
+    analysis_last_failed_at,
+    analysis_next_retry_at,
     error_message,
     created_at,
     updated_at
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `;
 
 export function createSamplesRepository(db: AppDatabase): SamplesRepository {
   const selectByIdStatement = db.prepare<[string], SampleRow>(SELECT_BY_ID_SQL);
-  const selectPendingAnalysisWorkStatement = db.prepare<[], SampleRow>(
+  const selectPendingAnalysisWorkStatement = db.prepare<[string], SampleRow>(
     SELECT_PENDING_ANALYSIS_WORK_SQL,
   );
   const selectCapturedWithScreenshotsStatement = db.prepare<[], SampleRow>(
@@ -189,9 +207,9 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
       const row = selectByIdStatement.get(id);
       return row ? mapRowToSampleRecord(row) : null;
     },
-    listPendingAnalysisWork() {
+    listPendingAnalysisWork(now = new Date().toISOString()) {
       return selectPendingAnalysisWorkStatement
-        .all()
+        .all(toIsoString(now))
         .map(mapRowToSampleRecord);
     },
     listCapturedWithScreenshots() {
@@ -216,6 +234,8 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
         'pending',
         0,
         null,
+        null,
+        null,
         createdAt,
         updatedAt,
       );
@@ -236,6 +256,8 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
         sample.skipReason,
         'pending',
         0,
+        null,
+        null,
         null,
         createdAt,
         updatedAt,
@@ -265,6 +287,18 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
         'analysis_attempts',
         changes.analysisAttempts,
       );
+      assignUpdate(
+        statements,
+        values,
+        'analysis_last_failed_at',
+        changes.analysisLastFailedAt,
+      );
+      assignUpdate(
+        statements,
+        values,
+        'analysis_next_retry_at',
+        changes.analysisNextRetryAt,
+      );
       assignUpdate(statements, values, 'error_message', changes.errorMessage);
 
       statements.push('updated_at = ?');
@@ -291,6 +325,8 @@ function mapRowToSampleRecord(row: SampleRow): SampleRecord {
     skipReason: row.skip_reason,
     analysisStatus: row.analysis_status,
     analysisAttempts: row.analysis_attempts,
+    analysisLastFailedAt: row.analysis_last_failed_at,
+    analysisNextRetryAt: row.analysis_next_retry_at,
     errorMessage: row.error_message,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -309,4 +345,12 @@ function assignUpdate(
 
   statements.push(`${column} = ?`);
   values.push(value);
+}
+
+function toIsoString(value: Date | string): string {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  return value;
 }
