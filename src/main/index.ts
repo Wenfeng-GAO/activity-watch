@@ -119,6 +119,11 @@ export {
   type ActivityWatchSettingsServiceDependencies,
 } from './settings-service.js';
 export {
+  createActivityWatchModelConnectionTestService,
+  type ActivityWatchModelConnectionTestService,
+  type ActivityWatchModelConnectionTestServiceDependencies,
+} from './model-connection-service.js';
+export {
   createSettingsIpcParticipant,
   type SettingsIpcDependencies,
 } from './settings-ipc.js';
