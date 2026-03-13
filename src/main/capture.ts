@@ -5,7 +5,7 @@ import type {
   CreateSkippedSampleInput,
   SamplesRepository,
 } from '../lib/storage/samples-repository.js';
-import { collectFrontmostAppName } from './context.js';
+import { collectFrontmostAppName, collectWindowTitle } from './context.js';
 import { isExcludedApp } from './excluded-app-matcher.js';
 import {
   createScreenshotSha256,
@@ -102,6 +102,14 @@ export type FrontmostAppCollector = () =>
       frontmostApp: string | null;
     }>;
 
+export type WindowTitleCollector = () =>
+  | {
+      windowTitle: string | null;
+    }
+  | Promise<{
+      windowTitle: string | null;
+    }>;
+
 export type CaptureScreenshotWriter = (
   input: WriteTimestampedScreenshotFileInput,
 ) => Promise<string>;
@@ -111,6 +119,7 @@ export interface CreateMacOsCapturePipelineDependencies {
   excludedApps?: string[];
   getPauseUntil?: () => Date | null;
   collectFrontmostApp?: FrontmostAppCollector;
+  collectWindowTitle?: WindowTitleCollector;
   writeScreenshotFile?: CaptureScreenshotWriter;
   createSkippedResult?: typeof createSkippedCaptureResult;
   createCapturedResult?: typeof createCapturedCaptureResult;
@@ -222,6 +231,8 @@ export function createMacOsCapturePipeline(
 ): ActivityWatchCapturePipeline {
   const collectFrontmostApp =
     dependencies.collectFrontmostApp ?? collectFrontmostAppName;
+  const collectWindowTitleValue =
+    dependencies.collectWindowTitle ?? collectWindowTitle;
   const writeScreenshotFile =
     dependencies.writeScreenshotFile ?? writeTimestampedScreenshotFile;
   const createSkippedResult =
@@ -232,6 +243,7 @@ export function createMacOsCapturePipeline(
   return {
     async run(input) {
       const frontmostApp = await resolveFrontmostApp(collectFrontmostApp);
+      const windowTitle = await resolveWindowTitle(collectWindowTitleValue);
       const decision = shouldSkipCapture({
         now: input.requestedAt,
         pauseUntil: dependencies.getPauseUntil?.() ?? null,
@@ -245,6 +257,7 @@ export function createMacOsCapturePipeline(
           captureSource: input.captureSource,
           skipReason: decision.reason,
           frontmostApp,
+          windowTitle,
         });
       }
 
@@ -258,6 +271,7 @@ export function createMacOsCapturePipeline(
         captureSource: input.captureSource,
         imagePath,
         frontmostApp,
+        windowTitle,
       });
     },
   };
@@ -284,6 +298,16 @@ async function resolveFrontmostApp(
 ): Promise<string | null> {
   try {
     return (await collectFrontmostApp()).frontmostApp;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveWindowTitle(
+  collectWindowTitle: WindowTitleCollector,
+): Promise<string | null> {
+  try {
+    return (await collectWindowTitle()).windowTitle;
   } catch {
     return null;
   }

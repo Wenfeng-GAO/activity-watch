@@ -204,6 +204,9 @@ describe('capture pipeline contract', () => {
     const collectFrontmostApp = vi.fn(async () => ({
       frontmostApp: 'Visual Studio Code',
     }));
+    const collectWindowTitle = vi.fn(async () => ({
+      windowTitle: 'activity-watch',
+    }));
     const writeScreenshotFile = vi.fn(async () => '/tmp/capture-1.png');
     const createCapturedResult = vi.fn(async (input) => ({
       status: 'captured' as const,
@@ -222,6 +225,7 @@ describe('capture pipeline contract', () => {
       screenshotsDir: '/tmp/screenshots',
       excludedApps: [],
       collectFrontmostApp,
+      collectWindowTitle,
       writeScreenshotFile,
       createCapturedResult,
     });
@@ -238,13 +242,14 @@ describe('capture pipeline contract', () => {
       imagePath: '/tmp/capture-1.png',
       imageSha256: 'sha-capture-1',
       frontmostApp: 'Visual Studio Code',
-      windowTitle: null,
+      windowTitle: 'activity-watch',
       captureSource: 'scheduler',
       createdAt: '2026-03-13T05:00:01.000Z',
       updatedAt: '2026-03-13T05:00:01.000Z',
     });
 
     expect(collectFrontmostApp).toHaveBeenCalledTimes(1);
+    expect(collectWindowTitle).toHaveBeenCalledTimes(1);
     expect(writeScreenshotFile).toHaveBeenCalledWith({
       screenshotsDir: '/tmp/screenshots',
       capturedAt: new Date('2026-03-13T05:00:00.000Z'),
@@ -254,6 +259,7 @@ describe('capture pipeline contract', () => {
       captureSource: 'scheduler',
       imagePath: '/tmp/capture-1.png',
       frontmostApp: 'Visual Studio Code',
+      windowTitle: 'activity-watch',
     });
   });
 
@@ -277,6 +283,9 @@ describe('capture pipeline contract', () => {
     const pipeline = createMacOsCapturePipeline({
       screenshotsDir: '/tmp/screenshots',
       collectFrontmostApp,
+      collectWindowTitle: vi.fn(async () => ({
+        windowTitle: 'Preview',
+      })),
       writeScreenshotFile: vi.fn(async () => '/tmp/capture-2.png'),
       createCapturedResult,
     });
@@ -299,6 +308,58 @@ describe('capture pipeline contract', () => {
       captureSource: 'manual',
       imagePath: '/tmp/capture-2.png',
       frontmostApp: null,
+      windowTitle: 'Preview',
+    });
+  });
+
+  it('falls back to a null window title when title collection fails', async () => {
+    const collectWindowTitle = vi.fn(async () => {
+      throw new Error('window title unavailable');
+    });
+    const createCapturedResult = vi.fn(async (input) => ({
+      status: 'captured' as const,
+      id: 'capture-collected-app-3',
+      capturedAt: input.capturedAt.toISOString(),
+      imagePath: input.imagePath,
+      imageSha256: 'sha-capture-3',
+      frontmostApp: input.frontmostApp ?? null,
+      windowTitle: input.windowTitle ?? null,
+      captureSource: input.captureSource,
+      createdAt: '2026-03-13T05:10:01.000Z',
+      updatedAt: '2026-03-13T05:10:01.000Z',
+    }));
+
+    const pipeline = createMacOsCapturePipeline({
+      screenshotsDir: '/tmp/screenshots',
+      collectFrontmostApp: vi.fn(async () => ({
+        frontmostApp: 'Safari',
+      })),
+      collectWindowTitle,
+      writeScreenshotFile: vi.fn(async () => '/tmp/capture-3.png'),
+      createCapturedResult,
+    });
+
+    await expect(
+      pipeline.run({
+        captureSource: 'manual',
+        requestedAt: new Date('2026-03-13T05:10:00.000Z'),
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        status: 'captured',
+        frontmostApp: 'Safari',
+        windowTitle: null,
+        captureSource: 'manual',
+      }),
+    );
+
+    expect(collectWindowTitle).toHaveBeenCalledTimes(1);
+    expect(createCapturedResult).toHaveBeenCalledWith({
+      capturedAt: new Date('2026-03-13T05:10:00.000Z'),
+      captureSource: 'manual',
+      imagePath: '/tmp/capture-3.png',
+      frontmostApp: 'Safari',
+      windowTitle: null,
     });
   });
 });

@@ -150,6 +150,7 @@ export {
   type PersistedCapturedResult,
   type PersistedSkippedResult,
   type RunCapturePipelineDependencies,
+  type WindowTitleCollector,
 } from './capture.js';
 export {
   MACOS_SCREENSHOT_COMMAND,

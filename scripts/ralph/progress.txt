@@ -550,3 +550,13 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Gotchas encountered: Frontmost-app collection should never be on the fatal path for screenshot capture; if the `osascript` read fails, normalize that branch to `null` and keep the capture result flowing.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story. Branch-level verification should continue using the tracked-file Vitest list because the user's untracked `tests/integration/ralph-runner.test.ts` still pollutes plain `npm test`.
 ---
+## [2026-03-13 14:50:30 CST] - US-051
+- What was implemented: Extended `createMacOsCapturePipeline()` to collect the active window title through a best-effort injected seam, attach that title to both skipped and captured pipeline results when available, and normalize title-collection failures to `null` so screenshot capture still succeeds.
+- Files changed: `src/main/capture.ts`, `src/main/index.ts`, `tests/unit/main/capture.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/main/capture.test.ts` (red: window-title seam not wired into capture results), `npx vitest run tests/unit/main/capture.test.ts` (green), `npx vitest run tests/unit/main/capture.test.ts tests/unit/main/capture-persistence.test.ts tests/unit/main/context.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 63 files / 196 tests)
+- Commit created: `feat: attach window title to capture results`
+- Learnings for future iterations:
+  - Patterns discovered: Keep optional capture metadata like window titles behind their own injected collectors and resolve them independently inside the pipeline, so one context source failing does not suppress other metadata or the screenshot itself.
+  - Gotchas encountered: Once a new capture seam becomes part of `CreateMacOsCapturePipelineDependencies`, mirror that type through `src/main/index.ts` if it is part of the public main-process surface; otherwise later stories can compile against a stale export set.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story, and `npm test` now passes in this workspace including `tests/integration/ralph-runner.test.ts`.
+---
