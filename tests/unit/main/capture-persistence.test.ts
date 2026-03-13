@@ -126,6 +126,6 @@ describe('persistCaptureResult', () => {
       createdAt: '2026-03-12T11:20:05.000Z',
       updatedAt: '2026-03-12T11:20:05.000Z',
     });
-    expect(repository.listPendingCaptured()).toEqual([]);
+    expect(repository.listPendingAnalysisWork()).toEqual([]);
   });
 });

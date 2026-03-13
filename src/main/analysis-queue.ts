@@ -24,7 +24,7 @@ export async function processPendingAnalyses(
   const createActivityId = dependencies.createActivityId ?? randomUUID;
   const processedSampleIds: string[] = [];
 
-  for (const sample of dependencies.samplesRepository.listPendingCaptured()) {
+  for (const sample of dependencies.samplesRepository.listPendingAnalysisWork()) {
     const nextAnalysisAttempt = sample.analysisAttempts + 1;
 
     try {

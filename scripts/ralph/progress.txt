@@ -52,6 +52,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - For persisted main-process outcomes like skipped captures, add a small builder that owns generated IDs and timestamps before handing the result to repository persistence; this keeps manual, scheduled, and runtime-gated paths on one storage-ready contract instead of scattering record literals.
 - Keep screenshot disk writes in a dedicated helper that builds the timestamped day path from `src/lib/utils/paths.ts` and owns directory creation, then let captured-result builders consume the resulting `imagePath` to derive storage metadata like `imageSha256`; this keeps file I/O and persistence shaping independently testable before scheduler/manual wiring lands.
 - Keep optional macOS capture-context collectors as best-effort injected seams that normalize command failures to `null`, then thread those values through the shared capture-result builders; this lets frontmost-app and later window-title enrichment stay non-fatal to screenshot capture.
+- Keep pending-analysis sample selection in `SamplesRepository` as a dedicated ordered query consumed by queue workers, instead of letting queue code rebuild `status`/`analysis_status` filters inline; this keeps capture persistence, retry eligibility, and queue ordering semantics shared behind one storage contract.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -592,4 +593,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep operator-facing success/failure reporting in the action helper with injected notification/logger/runtime-state seams, and treat those reporting paths as best-effort so they never overwrite the underlying capture result.
   - Gotchas encountered: Adding a new degraded reason requires updating both the shared runtime-state constant list and the tray label formatter; otherwise tray status falls back to `undefined` text even when tests compile.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story, and `npm test` now passes in this workspace including `tests/integration/ralph-runner.test.ts`.
+---
+## [2026-03-13 15:12:37 CST] - US-055
+- What was implemented: Renamed the samples-repository queue selector to an explicit `listPendingAnalysisWork()` contract, kept the shared storage-side filtering for pending plus retry-eligible failed captured samples ordered by capture time, updated the analysis queue to consume that contract, and extended repository coverage to exclude successful, deleted, and skipped samples.
+- Files changed: `src/lib/storage/samples-repository.ts`, `src/main/analysis-queue.ts`, `tests/unit/main/capture-persistence.test.ts`, `tests/unit/storage/samples-repository.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/storage/samples-repository.test.ts` (red: missing `listPendingAnalysisWork()` contract), `npx vitest run tests/unit/storage/samples-repository.test.ts tests/unit/main/analysis-queue.test.ts tests/unit/main/capture-persistence.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 64 files / 201 tests)
+- Commit created: `feat: add pending analysis query`
+- Learnings for future iterations:
+  - Patterns discovered: Name repository selectors after the downstream workflow they serve, not the storage shape they happen to read; `listPendingAnalysisWork()` makes queue ownership clearer than `listPendingCaptured()`.
+  - Gotchas encountered: The analysis queue already relied on retry-eligible failed samples being part of “pending work”, so this story should tighten the query contract without collapsing that behavior back to pending-only samples.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure storage/query story, and unrelated user changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and `tests/integration/ralph-runner.test.ts` were left untouched.
 ---

@@ -63,7 +63,7 @@ export type UpdateSampleInput = Partial<
 
 export type SamplesRepository = {
   getById(id: string): SampleRecord | null;
-  listPendingCaptured(): SampleRecord[];
+  listPendingAnalysisWork(): SampleRecord[];
   listCapturedWithScreenshots(): SampleRecord[];
   insertCapturedSample(sample: CreateCapturedSampleInput): void;
   insertSkippedSample(sample: CreateSkippedSampleInput): void;
@@ -107,7 +107,7 @@ const SELECT_BY_ID_SQL = `
   WHERE id = ?
 `;
 
-const SELECT_PENDING_CAPTURED_SQL = `
+const SELECT_PENDING_ANALYSIS_WORK_SQL = `
   SELECT
     id,
     captured_at,
@@ -176,8 +176,8 @@ const INSERT_SAMPLE_SQL = `
 
 export function createSamplesRepository(db: AppDatabase): SamplesRepository {
   const selectByIdStatement = db.prepare<[string], SampleRow>(SELECT_BY_ID_SQL);
-  const selectPendingCapturedStatement = db.prepare<[], SampleRow>(
-    SELECT_PENDING_CAPTURED_SQL,
+  const selectPendingAnalysisWorkStatement = db.prepare<[], SampleRow>(
+    SELECT_PENDING_ANALYSIS_WORK_SQL,
   );
   const selectCapturedWithScreenshotsStatement = db.prepare<[], SampleRow>(
     SELECT_CAPTURED_WITH_SCREENSHOTS_SQL,
@@ -189,8 +189,10 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
       const row = selectByIdStatement.get(id);
       return row ? mapRowToSampleRecord(row) : null;
     },
-    listPendingCaptured() {
-      return selectPendingCapturedStatement.all().map(mapRowToSampleRecord);
+    listPendingAnalysisWork() {
+      return selectPendingAnalysisWorkStatement
+        .all()
+        .map(mapRowToSampleRecord);
     },
     listCapturedWithScreenshots() {
       return selectCapturedWithScreenshotsStatement

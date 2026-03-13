@@ -135,7 +135,7 @@ describe('samples repository', () => {
     expect(rowCount.count).toBe(1);
   });
 
-  it('lists pending and retry-eligible failed captured samples in capture order', () => {
+  it('lists pending analysis work in capture order while excluding completed and non-runnable samples', () => {
     const db = openDatabase(':memory:');
     openDatabases.push(db);
 
@@ -180,6 +180,32 @@ describe('samples repository', () => {
       errorMessage: 'permanent provider error',
       updatedAt: '2026-03-12T08:20:30.000Z',
     });
+    repository.insertCapturedSample({
+      id: 'sample-success-1',
+      capturedAt: '2026-03-12T08:25:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-success-1.png',
+      imageSha256: 'success-sha',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T08:25:01.000Z',
+      updatedAt: '2026-03-12T08:25:01.000Z',
+    });
+    repository.update('sample-success-1', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-12T08:25:30.000Z',
+    });
+    repository.insertCapturedSample({
+      id: 'sample-deleted-1',
+      capturedAt: '2026-03-12T08:27:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-12/sample-deleted-1.png',
+      imageSha256: 'deleted-sha',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-12T08:27:01.000Z',
+      updatedAt: '2026-03-12T08:27:01.000Z',
+    });
+    repository.update('sample-deleted-1', {
+      status: 'deleted',
+      updatedAt: '2026-03-12T08:27:30.000Z',
+    });
     repository.insertSkippedSample({
       id: 'sample-skipped-1',
       capturedAt: '2026-03-12T08:30:00.000Z',
@@ -189,9 +215,8 @@ describe('samples repository', () => {
       updatedAt: '2026-03-12T08:30:01.000Z',
     });
 
-    expect(repository.listPendingCaptured().map((sample) => sample.id)).toEqual([
-      'sample-pending-1',
-      'sample-retry-eligible-1',
-    ]);
+    expect(
+      repository.listPendingAnalysisWork().map((sample) => sample.id),
+    ).toEqual(['sample-pending-1', 'sample-retry-eligible-1']);
   });
 });
