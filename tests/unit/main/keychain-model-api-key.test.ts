@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   ACTIVITY_WATCH_KEYCHAIN_SERVICE,
   ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT,
+  createKeychainModelApiKeyWriter,
   createKeychainModelApiKeyReader,
 } from '../../../src/main/keychain-model-api-key.js';
 
@@ -37,5 +38,37 @@ describe('Keychain model API key reader', () => {
     await expect(emptyReader.read()).resolves.toEqual({ status: 'missing' });
     await expect(blankReader.read()).resolves.toEqual({ status: 'missing' });
     await expect(nullReader.read()).resolves.toEqual({ status: 'missing' });
+  });
+});
+
+describe('Keychain model API key writer', () => {
+  it('writes the model API key to the default Keychain entry', async () => {
+    const writePassword = vi.fn(async () => {});
+    const writer = createKeychainModelApiKeyWriter({
+      writePassword,
+    });
+
+    await expect(writer.write('sk-live-123')).resolves.toEqual({
+      status: 'saved',
+    });
+    expect(writePassword).toHaveBeenCalledWith(
+      ACTIVITY_WATCH_KEYCHAIN_SERVICE,
+      ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT,
+      'sk-live-123',
+    );
+  });
+
+  it('returns an actionable failure message when Keychain persistence fails', async () => {
+    const writer = createKeychainModelApiKeyWriter({
+      writePassword: vi.fn(async () => {
+        throw new Error('User interaction is not allowed.');
+      }),
+    });
+
+    await expect(writer.write('sk-live-123')).resolves.toEqual({
+      status: 'failed',
+      message:
+        'Unable to save the model API key to Keychain. Check macOS Keychain access and try again. Details: User interaction is not allowed.',
+    });
   });
 });

@@ -97,10 +97,15 @@ export {
   ACTIVITY_WATCH_KEYCHAIN_SERVICE,
   ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT,
   createKeychainModelApiKeyReader,
+  createKeychainModelApiKeyWriter,
   type ActivityWatchKeychainReadPassword,
+  type ActivityWatchKeychainWritePassword,
   type ActivityWatchModelApiKeyReadResult,
+  type ActivityWatchModelApiKeyWriteResult,
   type KeychainModelApiKeyReader,
   type KeychainModelApiKeyReaderDependencies,
+  type KeychainModelApiKeyWriter,
+  type KeychainModelApiKeyWriterDependencies,
 } from './keychain-model-api-key.js';
 export {
   createSettingsIpcParticipant,

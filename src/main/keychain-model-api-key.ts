@@ -15,12 +15,37 @@ export type ActivityWatchKeychainReadPassword = (
   account: string,
 ) => Promise<string | null | undefined>;
 
+export type ActivityWatchKeychainWritePassword = (
+  service: string,
+  account: string,
+  password: string,
+) => Promise<void>;
+
+export type ActivityWatchModelApiKeyWriteResult =
+  | {
+      status: 'saved';
+    }
+  | {
+      status: 'failed';
+      message: string;
+    };
+
 export interface KeychainModelApiKeyReader {
   read(): Promise<ActivityWatchModelApiKeyReadResult>;
 }
 
+export interface KeychainModelApiKeyWriter {
+  write(apiKey: string): Promise<ActivityWatchModelApiKeyWriteResult>;
+}
+
 export interface KeychainModelApiKeyReaderDependencies {
   readPassword: ActivityWatchKeychainReadPassword;
+  service?: string;
+  account?: string;
+}
+
+export interface KeychainModelApiKeyWriterDependencies {
+  writePassword: ActivityWatchKeychainWritePassword;
   service?: string;
   account?: string;
 }
@@ -47,4 +72,40 @@ export function createKeychainModelApiKeyReader(
       };
     },
   };
+}
+
+export function createKeychainModelApiKeyWriter(
+  dependencies: KeychainModelApiKeyWriterDependencies,
+): KeychainModelApiKeyWriter {
+  const service =
+    dependencies.service ?? ACTIVITY_WATCH_KEYCHAIN_SERVICE;
+  const account =
+    dependencies.account ?? ACTIVITY_WATCH_MODEL_API_KEY_ACCOUNT;
+
+  return {
+    async write(apiKey) {
+      try {
+        await dependencies.writePassword(service, account, apiKey);
+
+        return {
+          status: 'saved',
+        };
+      } catch (error) {
+        return {
+          status: 'failed',
+          message:
+            'Unable to save the model API key to Keychain. Check macOS Keychain access and try again. Details: ' +
+            getErrorMessage(error),
+        };
+      }
+    },
+  };
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return String(error);
 }
