@@ -6,6 +6,7 @@ import type {
 import { isExcludedApp } from './excluded-app-matcher.js';
 
 export type CaptureSkipReason = 'paused' | 'excluded-app';
+export type ActivityWatchCaptureSource = 'manual' | 'scheduler';
 
 export type CaptureDecision =
   | {
@@ -34,6 +35,41 @@ export type PersistedSkippedResult = CreateSkippedSampleInput & {
 export type PersistedCaptureResult =
   | PersistedCapturedResult
   | PersistedSkippedResult;
+
+export type ActivityWatchCapturePipelineInput = {
+  captureSource: ActivityWatchCaptureSource;
+  requestedAt: Date;
+};
+
+export type ActivityWatchCapturePipelineResult = PersistedCaptureResult;
+
+export interface ActivityWatchCapturePipeline {
+  run(
+    input: ActivityWatchCapturePipelineInput,
+  ):
+    | ActivityWatchCapturePipelineResult
+    | Promise<ActivityWatchCapturePipelineResult>;
+}
+
+export interface RunCapturePipelineDependencies {
+  pipeline: Pick<ActivityWatchCapturePipeline, 'run'>;
+  now?: () => Date;
+}
+
+export class ActivityWatchCapturePipelineError extends Error {
+  readonly code = 'capture-pipeline-failed';
+
+  constructor(
+    readonly input: ActivityWatchCapturePipelineInput,
+    options: { cause: unknown },
+  ) {
+    super(
+      `Capture pipeline failed for ${input.captureSource} capture at ${input.requestedAt.toISOString()}`,
+      options,
+    );
+    this.name = 'ActivityWatchCapturePipelineError';
+  }
+}
 
 export function shouldSkipCapture(
   input: ShouldSkipCaptureInput,
@@ -64,4 +100,32 @@ export function persistCaptureResult(
   }
 
   repository.insertSkippedSample(result);
+}
+
+export async function runScheduledCapturePipeline(
+  dependencies: RunCapturePipelineDependencies,
+): Promise<ActivityWatchCapturePipelineResult> {
+  return runCapturePipeline(dependencies, 'scheduler');
+}
+
+export async function runManualCapturePipeline(
+  dependencies: RunCapturePipelineDependencies,
+): Promise<ActivityWatchCapturePipelineResult> {
+  return runCapturePipeline(dependencies, 'manual');
+}
+
+async function runCapturePipeline(
+  dependencies: RunCapturePipelineDependencies,
+  captureSource: ActivityWatchCaptureSource,
+): Promise<ActivityWatchCapturePipelineResult> {
+  const input = {
+    captureSource,
+    requestedAt: (dependencies.now ?? (() => new Date()))(),
+  };
+
+  try {
+    return await dependencies.pipeline.run(input);
+  } catch (error) {
+    throw new ActivityWatchCapturePipelineError(input, { cause: error });
+  }
 }

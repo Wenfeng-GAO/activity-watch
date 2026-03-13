@@ -125,6 +125,23 @@ export {
   type ActivityWatchModelConnectionTestServiceDependencies,
 } from './model-connection-service.js';
 export {
+  ActivityWatchCapturePipelineError,
+  persistCaptureResult,
+  runManualCapturePipeline,
+  runScheduledCapturePipeline,
+  shouldSkipCapture,
+  type ActivityWatchCapturePipeline,
+  type ActivityWatchCapturePipelineInput,
+  type ActivityWatchCapturePipelineResult,
+  type ActivityWatchCaptureSource,
+  type CaptureDecision,
+  type CaptureSkipReason,
+  type PersistedCaptureResult,
+  type PersistedCapturedResult,
+  type PersistedSkippedResult,
+  type RunCapturePipelineDependencies,
+} from './capture.js';
+export {
   isExcludedApp,
   type IsExcludedAppInput,
 } from './excluded-app-matcher.js';

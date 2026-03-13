@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { shouldSkipCapture } from '../../../src/main/capture';
+import {
+  ActivityWatchCapturePipelineError,
+  runManualCapturePipeline,
+  runScheduledCapturePipeline,
+  shouldSkipCapture,
+} from '../../../src/main/capture';
 
 describe('capture guard', () => {
   it('returns a paused skip result when the current time is before pause expiration', () => {
@@ -34,5 +39,85 @@ describe('capture guard', () => {
     });
 
     expect(result).toEqual({ skip: false });
+  });
+});
+
+describe('capture pipeline contract', () => {
+  it('runs scheduled capture through the shared pipeline contract', async () => {
+    const result = {
+      status: 'captured',
+      id: 'capture-scheduled-1',
+      capturedAt: '2026-03-13T04:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-13/capture-scheduled-1.png',
+      imageSha256: 'sha-scheduled-1',
+      frontmostApp: 'Code',
+      windowTitle: 'activity-watch',
+      captureSource: 'scheduler',
+      createdAt: '2026-03-13T04:00:01.000Z',
+      updatedAt: '2026-03-13T04:00:01.000Z',
+    } as const;
+    const run = vi.fn(async () => result);
+
+    await expect(
+      runScheduledCapturePipeline({
+        pipeline: { run },
+        now: () => new Date('2026-03-13T04:00:00.000Z'),
+      }),
+    ).resolves.toEqual(result);
+
+    expect(run).toHaveBeenCalledWith({
+      captureSource: 'scheduler',
+      requestedAt: new Date('2026-03-13T04:00:00.000Z'),
+    });
+  });
+
+  it('runs manual capture through the same shared pipeline contract', async () => {
+    const result = {
+      status: 'skipped',
+      id: 'capture-manual-1',
+      capturedAt: '2026-03-13T04:05:00.000Z',
+      frontmostApp: '1Password',
+      windowTitle: 'Vault',
+      captureSource: 'manual',
+      skipReason: 'excluded-app',
+      createdAt: '2026-03-13T04:05:01.000Z',
+      updatedAt: '2026-03-13T04:05:01.000Z',
+    } as const;
+    const run = vi.fn(async () => result);
+
+    await expect(
+      runManualCapturePipeline({
+        pipeline: { run },
+        now: () => new Date('2026-03-13T04:05:00.000Z'),
+      }),
+    ).resolves.toEqual(result);
+
+    expect(run).toHaveBeenCalledWith({
+      captureSource: 'manual',
+      requestedAt: new Date('2026-03-13T04:05:00.000Z'),
+    });
+  });
+
+  it('wraps pipeline failures in an explicit capture pipeline error type', async () => {
+    const cause = new Error('screencapture failed');
+
+    await expect(
+      runManualCapturePipeline({
+        pipeline: {
+          run: vi.fn(async () => {
+            throw cause;
+          }),
+        },
+        now: () => new Date('2026-03-13T04:10:00.000Z'),
+      }),
+    ).rejects.toEqual(
+      new ActivityWatchCapturePipelineError(
+        {
+          captureSource: 'manual',
+          requestedAt: new Date('2026-03-13T04:10:00.000Z'),
+        },
+        { cause },
+      ),
+    );
   });
 });
