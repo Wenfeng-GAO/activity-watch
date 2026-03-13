@@ -1,6 +1,7 @@
 # Ralph Progress Log
 Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
+- When a workflow accepts a `YYYY-MM-DD` local calendar day (for example from schedulers or “today” actions), derive repository timestamp bounds from local midnight `new Date(year, month - 1, day)` rather than `${day}T00:00:00.000Z`; otherwise activity queries and summary/cleanup jobs drift across timezones.
 - For destructive privacy-oriented day cleanup, keep one main-process action that derives the local calendar day once, deletes filesystem artifacts with missing-file tolerance, delegates row removal to minimal repository delete contracts, and then expose that action through shared `ACTION_IPC_CHANNELS` plus preload/tray seams so destructive behavior stays controlled and testable.
 - Parse raw provider payloads permissively enough to retain recoverable fields (for example free-form `category` strings), then centralize strict domain fallback in `src/lib/analysis/normalize.ts`; this keeps bad-but-usable model output from being retried forever while still guaranteeing stored activity rows use approved categories.
 - Build vision-provider execution in two layers: a main-process input builder that composes prompt generation, screenshot byte loading, and MIME inference into one structured payload, then keep the provider adapter transport-only over that payload; this keeps analysis queues free of file I/O and makes provider tests pure request-mapping checks.
@@ -811,4 +812,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: The new per-day destructive action pattern has been promoted into `Codebase Patterns`; future privacy/reset workflows should reuse the same local-day + repository-contract + shared-action layering.
   - Gotchas encountered: "Today" must follow the local calendar day for both sample selection and `daily_summaries.day`; using raw UTC date slicing would delete the wrong records near timezone boundaries.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI main-process story, and the user's unrelated changes under `scripts/ralph/archive/...` and `scripts/ralph/ralph.sh` were left untouched. `npm test` now also passes with the user's `tests/integration/ralph-runner.test.ts` present in the workspace.
+---
+## [2026-03-13 16:50:21 CST] - US-075
+- What was implemented: Added a focused `summary-workflow` integration test that exercises the real summary writer against SQLite repositories and a temp summaries directory, locking local-calendar-day activity selection, markdown file writing, and existing `daily_summaries` row reuse/update. Fixed `activitiesRepository.listByDay()` to derive local-day bounds instead of UTC-midnight bounds so scheduled/manual summaries query the same local day they label.
+- Files changed: `src/lib/storage/activities-repository.ts`, `tests/integration/summary-workflow.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/integration/summary-workflow.test.ts` (red: `activitiesRepository.listByDay()` used UTC day bounds, skipped the target local-morning activity, and incorrectly included the next local-day activity), `npx vitest run tests/integration/summary-workflow.test.ts` (green), `npx vitest run tests/unit/storage/activities-repository.test.ts tests/integration/daily-workflow.test.ts tests/integration/summary-workflow.test.ts` (green, 3 files / 5 tests), `npm run typecheck` (green), `npm test` (green, 78 files / 247 tests)
+- Commit created: `test: add summary workflow integration`
+- Learnings for future iterations:
+  - Patterns discovered: Promote local-day semantics all the way down to repository range queries whenever callers pass a `YYYY-MM-DD` day string that originated from scheduler/UI local time.
+  - Gotchas encountered: A UTC-day query can still return the right number of rows while silently swapping a just-after-midnight local activity for a next-day local activity, so the integration assertion should check concrete subjects/timeline content instead of only counts.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-UI story, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---

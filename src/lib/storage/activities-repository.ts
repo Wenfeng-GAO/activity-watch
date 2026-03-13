@@ -127,7 +127,7 @@ export function createActivitiesRepository(
       );
     },
     listByDay(day) {
-      const [startOfDay, startOfNextDay] = getUtcDayRange(day);
+      const [startOfDay, startOfNextDay] = getLocalDayRange(day);
 
       return selectByDayStatement
         .all(startOfDay, startOfNextDay)
@@ -167,15 +167,24 @@ function mapRowToDailyActivityRecord(
   };
 }
 
-function getUtcDayRange(day: string): [string, string] {
-  const startOfDay = new Date(`${day}T00:00:00.000Z`);
+function getLocalDayRange(day: string): [string, string] {
+  const match = /^(?<year>\d{4})-(?<month>\d{2})-(?<date>\d{2})$/.exec(day);
+
+  if (!match?.groups) {
+    throw new Error(`Invalid day: ${day}`);
+  }
+
+  const year = Number(match.groups.year);
+  const month = Number(match.groups.month);
+  const date = Number(match.groups.date);
+
+  const startOfDay = new Date(year, month - 1, date);
 
   if (Number.isNaN(startOfDay.getTime())) {
     throw new Error(`Invalid day: ${day}`);
   }
 
-  const startOfNextDay = new Date(startOfDay);
-  startOfNextDay.setUTCDate(startOfNextDay.getUTCDate() + 1);
+  const startOfNextDay = new Date(year, month - 1, date + 1);
 
   return [startOfDay.toISOString(), startOfNextDay.toISOString()];
 }
