@@ -25,7 +25,7 @@ describe('electron-vite config', () => {
     expect(configText).toMatch(/main\s*:/);
     expect(configText).toMatch(/preload\s*:/);
     expect(configText).toMatch(/renderer\s*:/);
-    expect(configText).toMatch(/src\/main\/index\.ts/);
+    expect(configText).toMatch(/src\/main\/entry\.ts/);
     expect(configText).toMatch(/src\/preload\/index\.ts/);
     expect(configText).toMatch(/src\/renderer\/index\.html/);
   });

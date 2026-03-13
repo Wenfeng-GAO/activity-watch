@@ -1,5 +1,23 @@
 # Activity Watch
 
+Instructions to install Xcode Command Line Tools:
+
+1. Open Terminal and run:
+
+```bash
+xcode-select --install
+```
+
+2. Follow the GUI installer prompts.
+
+3. After install, verify with:
+
+```bash
+xcode-select -p
+```
+
+This fixes "No Xcode or CLT version detected" / "gyp" errors when building native modules.
+
 Activity Watch 当前以 macOS menubar 产品为主线：按固定间隔截图，调用 OpenAI-compatible 多模态模型推断当前工作内容，并把结构化结果写入本地 SQLite 与 Markdown summary。
 
 仓库早期是 prototype，很多旧描述仍会提到 scaffold 或“正在组装中”的阶段；当前 README 以已经 productized workflow 为准，先告诉你如何构建、安装、首次启动和每天使用。更完整的操作说明见 [`docs/user-guide.md`](docs/user-guide.md)。

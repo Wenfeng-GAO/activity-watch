@@ -11,7 +11,7 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: {
-          index: resolve(projectRoot, 'src/main/index.ts'),
+          index: resolve(projectRoot, 'src/main/entry.ts'),
         },
       },
     },
