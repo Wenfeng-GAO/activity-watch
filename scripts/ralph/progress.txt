@@ -28,6 +28,7 @@ Started: Thu Mar 12 22:55:59 CST 2026
 - For renderer-to-main settings saves, define the payload once in `src/shared/settings.ts` and thread that shared DTO unchanged through preload, IPC, and the settings service; wrapping it differently at each layer causes bridge drift and double-nesting bugs.
 - Expose renderer capabilities as domain facades under `globalThis.activityWatch.<area>`, and back each facade with shared IPC channel constants in `src/shared/ipc.ts` plus area-specific DTOs in `src/shared/*.ts`; this keeps preload typed while renderer code stays free of direct Electron imports.
 - For staged renderer flows like onboarding, keep the canonical ordered step list in a shared DTO module and derive renderer next/previous helpers from that array, so future pages and route state never duplicate string order by hand.
+- For renderer windows that share one bundle but different hash routes, resolve the surface with a tiny pure hash helper in `src/renderer/App.tsx` and hand off to surface-specific components, so route selection stays unit-testable without introducing a router before it is needed.
 
 ## [2026-03-12 22:59:48 CST] - US-001
 - What was implemented: Replaced the placeholder app shell config export with `createActivityWatchAppBootstrap`, a lifecycle contract exposing explicit `windows`, `tray`, and `backgroundServices` participants plus `ready()` and `beforeQuit()` hooks.
@@ -318,4 +319,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep onboarding flow order in `src/shared/onboarding.ts` and let renderer navigation helpers consume that array, so later page components can share one typed source of truth for step order and boundaries.
   - Gotchas encountered: New tests are invisible to the existing `git ls-files` branch-check command until they are tracked, so branch-level verification must append the new test paths explicitly during the same iteration.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this non-visual contract story, and the existing unrelated changes in `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 12:48:04 CST] - US-030
+- What was implemented: Added a dedicated renderer onboarding surface that switches from the shared Electron bundle via hash route, introduced an `OnboardingPage` welcome step explaining screenshots, cloud analysis, local retention, and excluded apps, and wired a visible next action into the shared onboarding step navigation.
+- Files changed: `src/renderer/App.tsx`, `src/renderer/pages/OnboardingPage.tsx`, `tests/unit/renderer/onboarding-page.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/renderer/onboarding-page.test.ts` (red: missing `OnboardingPage` module before implementation), `npx vitest run tests/unit/renderer/onboarding-page.test.ts` (green), `npx vitest run tests/unit/renderer/onboarding.test.ts tests/unit/renderer/settings-page.test.ts` (green), `npm run typecheck` (green), `npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')` (green, 57 files / 141 tests, did not include the new untracked test), `npx vitest run $(printf '%s\n' tests/unit/renderer/onboarding-page.test.ts $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts') | sort -u | tr '\n' ' ')` (green, 58 files / 143 tests)
+- Commit created: `feat: add onboarding welcome page`
+- Learnings for future iterations:
+  - Patterns discovered: Keep each renderer surface in its own page component and let `App` only resolve the window surface plus state shell, so later onboarding steps can expand without tangling settings-specific effects into the onboarding window.
+  - Gotchas encountered: The requested `dev-browser` skill is not available in this Codex environment, so UI stories must record that browser verification is still required manually even when renderer unit tests and typecheck pass.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification for this welcome page is still pending manual execution, and the existing unrelated changes in `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
 ---

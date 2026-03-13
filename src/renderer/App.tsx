@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 
 import { createDefaultSettings, type AppSettings } from '../lib/domain/config';
 import type {
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
 } from '../shared/settings.js';
+import {
+  createDefaultOnboardingStep,
+  reduceOnboardingStep,
+} from './onboarding.js';
+import { OnboardingPage } from './pages/OnboardingPage';
 import {
   SettingsPage,
   type SettingsFormField,
@@ -94,6 +99,37 @@ export async function saveSettingsFormState(
 }
 
 export function App() {
+  const rendererSurface = resolveRendererSurfaceFromHash(
+    globalThis.location?.hash ?? '',
+  );
+
+  if (rendererSurface === 'onboarding') {
+    return <OnboardingApp />;
+  }
+
+  return <SettingsApp />;
+}
+
+export function resolveRendererSurfaceFromHash(hash: string) {
+  return hash.startsWith('#/onboarding') ? 'onboarding' : 'settings';
+}
+
+function OnboardingApp() {
+  const [currentStep, dispatchStep] = useReducer(
+    reduceOnboardingStep,
+    undefined,
+    createDefaultOnboardingStep,
+  );
+
+  return (
+    <OnboardingPage
+      currentStep={currentStep}
+      onNextStep={() => dispatchStep({ type: 'next' })}
+    />
+  );
+}
+
+function SettingsApp() {
   const [formState, setFormState] = useState<SettingsFormState>(
     createDefaultSettingsFormState,
   );

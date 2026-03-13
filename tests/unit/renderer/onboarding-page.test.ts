@@ -1,0 +1,33 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { resolveRendererSurfaceFromHash } from '../../../src/renderer/App';
+import { OnboardingPage } from '../../../src/renderer/pages/OnboardingPage';
+
+describe('onboarding welcome page', () => {
+  it('routes onboarding hashes to the onboarding surface', () => {
+    expect(resolveRendererSurfaceFromHash('')).toBe('settings');
+    expect(resolveRendererSurfaceFromHash('#/onboarding')).toBe('onboarding');
+    expect(resolveRendererSurfaceFromHash('#/onboarding/welcome')).toBe(
+      'onboarding',
+    );
+  });
+
+  it('renders the welcome step guidance and visible next action', () => {
+    const html = renderToStaticMarkup(
+      createElement(OnboardingPage, {
+        currentStep: 'welcome',
+      }),
+    );
+
+    expect(html).toContain('Welcome to Activity Watch');
+    expect(html).toContain('Screenshots');
+    expect(html).toContain('Cloud Analysis');
+    expect(html).toContain('Local Retention');
+    expect(html).toContain('Excluded Apps');
+    expect(html).toContain('Screen captures stay on your Mac');
+    expect(html).toContain('Only the model request payload is sent to your configured provider');
+    expect(html).toContain('Next');
+  });
+});
