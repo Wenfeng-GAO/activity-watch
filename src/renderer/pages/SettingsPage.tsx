@@ -45,11 +45,67 @@ export function SettingsPage({
       <header>
         <h1>{appName} Settings</h1>
         <p>
-          Adjust capture cadence, retention, summary timing, exclusions, and
-          startup behavior.
+          Adjust model connectivity, capture cadence, retention, summary
+          timing, exclusions, and startup behavior.
         </p>
       </header>
       <form onSubmit={handleSubmit}>
+        <section aria-label="Model Configuration">
+          <h2>Model Configuration</h2>
+          <label>
+            <span>Provider</span>
+            <select
+              name="modelProvider"
+              value={formState.modelProvider}
+              disabled={readOnly}
+              onChange={(event) =>
+                onFieldChange?.('modelProvider', event.target.value)
+              }
+            >
+              <option value="openai-compatible">OpenAI-Compatible</option>
+            </select>
+          </label>
+          <label>
+            <span>Base URL</span>
+            <input
+              type="url"
+              name="modelBaseUrl"
+              value={formState.modelBaseUrl}
+              readOnly={readOnly}
+              onChange={(event) =>
+                onFieldChange?.('modelBaseUrl', event.target.value)
+              }
+            />
+          </label>
+          <label>
+            <span>Vision Model</span>
+            <input
+              type="text"
+              name="visionModel"
+              value={formState.visionModel}
+              readOnly={readOnly}
+              onChange={(event) =>
+                onFieldChange?.('visionModel', event.target.value)
+              }
+            />
+          </label>
+          <label>
+            <span>Summary Model</span>
+            <input
+              type="text"
+              name="summaryModel"
+              value={formState.summaryModel}
+              readOnly={readOnly}
+              onChange={(event) =>
+                onFieldChange?.('summaryModel', event.target.value)
+              }
+            />
+          </label>
+          <div>
+            <span>Model API Key</span>
+            <p>{getModelApiKeyStatusMessage(formState.hasModelApiKey)}</p>
+          </div>
+        </section>
         <label>
           <span>Capture Interval (minutes)</span>
           <input
@@ -117,4 +173,10 @@ export function SettingsPage({
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
     </main>
   );
+}
+
+function getModelApiKeyStatusMessage(hasModelApiKey: boolean) {
+  return hasModelApiKey
+    ? 'Stored securely in Keychain.'
+    : 'No API key stored.';
 }
