@@ -58,14 +58,10 @@ describe('settings IPC wiring', () => {
     const modelConnectionTestService = {
       testConnection: vi.fn(async () => testConnectionResult),
     };
-    const electronApp = {
-      setLoginItemSettings: vi.fn(),
-    };
     const settingsIpc = createSettingsIpcParticipant({
       ipcMain,
       settingsService,
       modelConnectionTestService,
-      electronApp,
     });
 
     await settingsIpc.start();
@@ -112,9 +108,6 @@ describe('settings IPC wiring', () => {
     expect(modelConnectionTestService.testConnection).toHaveBeenCalledWith(
       testConnectionInput,
     );
-    expect(electronApp.setLoginItemSettings).toHaveBeenCalledWith({
-      openAtLogin: true,
-    });
   });
 
   it('registers settings handlers only once and removes them on stop', async () => {
@@ -130,9 +123,6 @@ describe('settings IPC wiring', () => {
       },
       modelConnectionTestService: {
         testConnection: vi.fn(),
-      },
-      electronApp: {
-        setLoginItemSettings: vi.fn(),
       },
     });
 

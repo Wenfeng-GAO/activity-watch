@@ -1,4 +1,4 @@
-import type { App, IpcMainInvokeEvent } from 'electron';
+import type { IpcMainInvokeEvent } from 'electron';
 
 import { SETTINGS_IPC_CHANNELS } from '../shared/ipc.js';
 import type {
@@ -8,7 +8,6 @@ import type {
 import type { ActivityWatchBootstrapParticipant } from './bootstrap.js';
 import type { ActivityWatchModelConnectionTestService } from './model-connection-service.js';
 import type { ActivityWatchSettingsService } from './settings-service.js';
-import { syncLaunchAtLoginSetting } from './launch-at-login.js';
 
 type SettingsIpcMain = Pick<
   Electron.IpcMain,
@@ -22,7 +21,6 @@ export interface SettingsIpcDependencies {
     ActivityWatchModelConnectionTestService,
     'testConnection'
   >;
-  electronApp: Pick<App, 'setLoginItemSettings'>;
 }
 
 export function createSettingsIpcParticipant(
@@ -44,15 +42,7 @@ export function createSettingsIpcParticipant(
         async (
           _event: IpcMainInvokeEvent,
           input: ActivityWatchSettingsSaveInput,
-        ) => {
-          const viewModel = await dependencies.settingsService.save(input);
-          syncLaunchAtLoginSetting(
-            dependencies.electronApp,
-            input.settings.launchAtLogin,
-          );
-
-          return viewModel;
-        },
+        ) => dependencies.settingsService.save(input),
       );
       dependencies.ipcMain.handle(
         SETTINGS_IPC_CHANNELS.testConnection,

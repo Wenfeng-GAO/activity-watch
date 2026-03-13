@@ -4,7 +4,7 @@ import type { ActivityWatchSettingsViewModel } from '../../../src/shared/setting
 import { createActivityWatchSettingsService } from '../../../src/main/settings-service.js';
 
 describe('activity watch settings service', () => {
-  it('loads repository settings with model api key presence from Keychain', async () => {
+  it('loads repository settings with model api key presence and the real launch-at-login status', async () => {
     const storedSettings = {
       captureIntervalMinutes: 10,
       screenshotRetentionDays: 7,
@@ -16,11 +16,12 @@ describe('activity watch settings service', () => {
       summaryModel: 'gpt-4.1-mini',
       launchAtLogin: false,
     };
+    const settingsRepository = {
+      get: vi.fn(() => storedSettings),
+      set: vi.fn(),
+    };
     const service = createActivityWatchSettingsService({
-      settingsRepository: {
-        get: vi.fn(() => storedSettings),
-        set: vi.fn(),
-      },
+      settingsRepository,
       modelApiKeyReader: {
         read: vi.fn(async () => ({
           status: 'found',
@@ -33,15 +34,28 @@ describe('activity watch settings service', () => {
       modelApiKeyDeleter: {
         delete: vi.fn(async () => ({ status: 'deleted' })),
       },
+      electronApp: {
+        getLoginItemSettings: vi.fn(() => ({
+          openAtLogin: true,
+        })),
+        setLoginItemSettings: vi.fn(),
+      },
     });
 
     await expect(service.load()).resolves.toEqual({
-      settings: storedSettings,
+      settings: {
+        ...storedSettings,
+        launchAtLogin: true,
+      },
       hasModelApiKey: true,
     } satisfies ActivityWatchSettingsViewModel);
+    expect(settingsRepository.set).toHaveBeenCalledWith({
+      ...storedSettings,
+      launchAtLogin: true,
+    });
   });
 
-  it('saves plain settings to the repository while persisting the api key in Keychain only', async () => {
+  it('saves plain settings while syncing launch-at-login and persisting the api key in Keychain only', async () => {
     const nextSettings = {
       captureIntervalMinutes: 5,
       screenshotRetentionDays: 7,
@@ -60,6 +74,12 @@ describe('activity watch settings service', () => {
     const modelApiKeyWriter = {
       write: vi.fn(async () => ({ status: 'saved' as const })),
     };
+    const electronApp = {
+      getLoginItemSettings: vi.fn(() => ({
+        openAtLogin: false,
+      })),
+      setLoginItemSettings: vi.fn(),
+    };
     const service = createActivityWatchSettingsService({
       settingsRepository,
       modelApiKeyReader: {
@@ -72,6 +92,7 @@ describe('activity watch settings service', () => {
       modelApiKeyDeleter: {
         delete: vi.fn(async () => ({ status: 'deleted' as const })),
       },
+      electronApp,
     });
 
     await expect(
@@ -85,6 +106,9 @@ describe('activity watch settings service', () => {
     } satisfies ActivityWatchSettingsViewModel);
     expect(settingsRepository.set).toHaveBeenCalledWith(nextSettings);
     expect(modelApiKeyWriter.write).toHaveBeenCalledWith('sk-live-123');
+    expect(electronApp.setLoginItemSettings).toHaveBeenCalledWith({
+      openAtLogin: true,
+    });
   });
 
   it('preserves the existing Keychain api key when save input omits the secret field', async () => {
@@ -118,6 +142,12 @@ describe('activity watch settings service', () => {
       },
       modelApiKeyWriter,
       modelApiKeyDeleter,
+      electronApp: {
+        getLoginItemSettings: vi.fn(() => ({
+          openAtLogin: false,
+        })),
+        setLoginItemSettings: vi.fn(),
+      },
     });
 
     await expect(service.save({ settings })).resolves.toEqual({

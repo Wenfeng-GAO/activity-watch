@@ -5,7 +5,7 @@ import type { AppSettingsRepository } from '../lib/storage/app-settings-reposito
 
 export interface LaunchAtLoginDependencies {
   settingsRepository: Pick<AppSettingsRepository, 'get' | 'set'>;
-  electronApp: Pick<App, 'setLoginItemSettings'>;
+  electronApp: Pick<App, 'getLoginItemSettings' | 'setLoginItemSettings'>;
 }
 
 export function applyStoredLaunchAtLoginSetting(
@@ -39,4 +39,10 @@ export function syncLaunchAtLoginSetting(
   electronApp.setLoginItemSettings({
     openAtLogin: launchAtLogin,
   });
+}
+
+export function readLaunchAtLoginSetting(
+  electronApp: Pick<App, 'getLoginItemSettings'>,
+): boolean {
+  return electronApp.getLoginItemSettings().openAtLogin;
 }

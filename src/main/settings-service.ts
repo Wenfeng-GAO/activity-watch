@@ -1,9 +1,15 @@
+import type { App } from 'electron';
+
 import type { AppSettings } from '../lib/domain/config.js';
 import type { AppSettingsRepository } from '../lib/storage/app-settings-repository.js';
 import type {
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
 } from '../shared/settings.js';
+import {
+  readLaunchAtLoginSetting,
+  syncLaunchAtLoginSetting,
+} from './launch-at-login.js';
 import type {
   KeychainModelApiKeyDeleter,
   KeychainModelApiKeyReader,
@@ -23,6 +29,7 @@ export interface ActivityWatchSettingsServiceDependencies {
   modelApiKeyReader: Pick<KeychainModelApiKeyReader, 'read'>;
   modelApiKeyWriter: Pick<KeychainModelApiKeyWriter, 'write'>;
   modelApiKeyDeleter: Pick<KeychainModelApiKeyDeleter, 'delete'>;
+  electronApp: Pick<App, 'getLoginItemSettings' | 'setLoginItemSettings'>;
 }
 
 export function createActivityWatchSettingsService(
@@ -30,13 +37,22 @@ export function createActivityWatchSettingsService(
 ): ActivityWatchSettingsService {
   return {
     async load() {
+      const settings = loadSettingsWithRealLaunchAtLoginStatus(
+        dependencies.settingsRepository,
+        dependencies.electronApp,
+      );
+
       return createSettingsViewModel(
-        dependencies.settingsRepository.get(),
+        settings,
         await hasStoredModelApiKey(dependencies.modelApiKeyReader),
       );
     },
     async save(input) {
       dependencies.settingsRepository.set(input.settings);
+      syncLaunchAtLoginSetting(
+        dependencies.electronApp,
+        input.settings.launchAtLogin,
+      );
       await syncModelApiKey(input, dependencies);
 
       return createSettingsViewModel(
@@ -45,6 +61,26 @@ export function createActivityWatchSettingsService(
       );
     },
   };
+}
+
+function loadSettingsWithRealLaunchAtLoginStatus(
+  settingsRepository: Pick<AppSettingsRepository, 'get' | 'set'>,
+  electronApp: ActivityWatchSettingsServiceDependencies['electronApp'],
+): AppSettings {
+  const storedSettings = settingsRepository.get();
+  const launchAtLogin = readLaunchAtLoginSetting(electronApp);
+
+  if (storedSettings.launchAtLogin === launchAtLogin) {
+    return storedSettings;
+  }
+
+  const nextSettings = {
+    ...storedSettings,
+    launchAtLogin,
+  };
+  settingsRepository.set(nextSettings);
+
+  return nextSettings;
 }
 
 async function syncModelApiKey(

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { applyStoredLaunchAtLoginSetting, updateLaunchAtLoginSetting } from '../../../src/main/launch-at-login.js';
+import {
+  applyStoredLaunchAtLoginSetting,
+  readLaunchAtLoginSetting,
+  updateLaunchAtLoginSetting,
+} from '../../../src/main/launch-at-login.js';
 
 describe('launch at login wiring', () => {
   it('loads the stored setting and applies it to the Electron app login item', () => {
@@ -19,6 +23,9 @@ describe('launch at login wiring', () => {
       get: vi.fn(() => settings),
     };
     const electronApp = {
+      getLoginItemSettings: vi.fn(() => ({
+        openAtLogin: false,
+      })),
       setLoginItemSettings: vi.fn(),
     };
 
@@ -50,6 +57,9 @@ describe('launch at login wiring', () => {
       set: vi.fn(),
     };
     const electronApp = {
+      getLoginItemSettings: vi.fn(() => ({
+        openAtLogin: false,
+      })),
       setLoginItemSettings: vi.fn(),
     };
 
@@ -70,5 +80,16 @@ describe('launch at login wiring', () => {
     expect(electronApp.setLoginItemSettings).toHaveBeenCalledWith({
       openAtLogin: true,
     });
+  });
+
+  it('reads the real launch-at-login status from Electron login item settings', () => {
+    const electronApp = {
+      getLoginItemSettings: vi.fn(() => ({
+        openAtLogin: true,
+      })),
+    };
+
+    expect(readLaunchAtLoginSetting(electronApp)).toBe(true);
+    expect(electronApp.getLoginItemSettings).toHaveBeenCalledTimes(1);
   });
 });
