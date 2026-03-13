@@ -8,6 +8,8 @@ import type {
   ActivityWatchOnboardingReviewSettings,
 } from '../shared/onboarding.js';
 import type {
+  ActivityWatchModelConnectionTestInput,
+  ActivityWatchModelConnectionTestResult,
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
 } from '../shared/settings.js';
@@ -20,6 +22,7 @@ import {
 import { OnboardingPage } from './pages/OnboardingPage';
 import {
   SettingsPage,
+  type SettingsConnectionStatus,
   type SettingsFormField,
   type SettingsFormState,
   type SettingsSaveStatus,
@@ -30,6 +33,9 @@ const appName = 'Activity Watch';
 type RendererSettingsApi = {
   load(): Promise<ActivityWatchSettingsViewModel>;
   save(input: ActivityWatchSettingsSaveInput): Promise<ActivityWatchSettingsViewModel>;
+  testConnection(
+    input: ActivityWatchModelConnectionTestInput,
+  ): Promise<ActivityWatchModelConnectionTestResult>;
 };
 
 type RendererOnboardingApi = {
@@ -136,6 +142,38 @@ export async function persistSettingsFormState(
         'failure',
         'Failed to save settings.',
       ),
+    };
+  }
+}
+
+export async function testSettingsConnection(
+  settingsApi: Pick<RendererSettingsApi, 'testConnection'>,
+  formState: SettingsFormState,
+): Promise<SettingsConnectionStatus> {
+  try {
+    const result = await settingsApi.testConnection({
+      settings: toAppSettings(formState),
+    });
+
+    if (result.status === 'connected') {
+      return {
+        status: 'success',
+        message: result.message,
+        details: 'You can use this configuration for AI features.',
+      };
+    }
+
+    return {
+      status: 'failure',
+      message: result.message,
+      details:
+        result.details ?? 'Update the configuration before relying on AI features.',
+    };
+  } catch {
+    return {
+      status: 'failure',
+      message: 'Failed to test model connection.',
+      details: 'Try again after checking the provider settings and API key.',
     };
   }
 }
@@ -247,6 +285,9 @@ function SettingsApp() {
   const [saveStatus, setSaveStatus] = useState<SettingsSaveStatus>({
     status: 'idle',
   });
+  const [connectionStatus, setConnectionStatus] = useState<SettingsConnectionStatus>({
+    status: 'idle',
+  });
 
   useEffect(() => {
     const settingsApi = getSettingsApi();
@@ -289,6 +330,7 @@ function SettingsApp() {
       [field]: value,
     } as SettingsFormState));
     setSaveStatus({ status: 'idle' });
+    setConnectionStatus({ status: 'idle' });
   }
 
   async function handleSave() {
@@ -312,14 +354,34 @@ function SettingsApp() {
     setSaveStatus(result.saveStatus);
   }
 
+  async function handleTestConnection() {
+    const settingsApi = getSettingsApi();
+
+    if (!settingsApi) {
+      setConnectionStatus({
+        status: 'failure',
+        message: 'Settings API unavailable.',
+      });
+      return;
+    }
+
+    setConnectionStatus({
+      status: 'testing',
+      message: 'Testing model connection...',
+    });
+    setConnectionStatus(await testSettingsConnection(settingsApi, formState));
+  }
+
   return (
     <SettingsPage
       appName={appName}
       formState={formState}
       statusMessage={statusMessage}
       saveStatus={saveStatus}
+      connectionStatus={connectionStatus}
       onFieldChange={handleFieldChange}
       onSave={handleSave}
+      onTestConnection={handleTestConnection}
     />
   );
 }

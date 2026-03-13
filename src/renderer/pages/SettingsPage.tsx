@@ -10,6 +10,20 @@ export type SettingsSaveStatus =
       message: string;
     };
 
+export type SettingsConnectionStatus =
+  | {
+      status: 'idle';
+    }
+  | {
+      status: 'testing';
+      message: string;
+    }
+  | {
+      status: 'success' | 'failure';
+      message: string;
+      details?: string;
+    };
+
 export type SettingsFormState = {
   captureIntervalMinutes: string;
   screenshotRetentionDays: string;
@@ -31,8 +45,10 @@ export type SettingsPageProps = {
   formState: SettingsFormState;
   statusMessage?: string;
   saveStatus?: SettingsSaveStatus;
+  connectionStatus?: SettingsConnectionStatus;
   onFieldChange?: (field: SettingsFormField, value: SettingsFormValue) => void;
   onSave?: () => void | Promise<void>;
+  onTestConnection?: () => void | Promise<void>;
 };
 
 export function SettingsPage({
@@ -40,11 +56,14 @@ export function SettingsPage({
   formState,
   statusMessage,
   saveStatus = { status: 'idle' },
+  connectionStatus = { status: 'idle' },
   onFieldChange,
   onSave,
+  onTestConnection,
 }: SettingsPageProps) {
   const readOnly = onFieldChange === undefined;
   const isSaving = saveStatus.status === 'saving';
+  const isTesting = connectionStatus.status === 'testing';
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,6 +135,15 @@ export function SettingsPage({
             <span>Model API Key</span>
             <p>{getModelApiKeyStatusMessage(formState.hasModelApiKey)}</p>
           </div>
+          <button
+            type="button"
+            disabled={readOnly || isTesting}
+            onClick={() => {
+              void onTestConnection?.();
+            }}
+          >
+            {isTesting ? 'Testing...' : 'Test Connection'}
+          </button>
         </section>
         <label>
           <span>Capture Interval (minutes)</span>
@@ -182,6 +210,7 @@ export function SettingsPage({
         </button>
       </form>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
+      {renderConnectionStatus(connectionStatus)}
       {renderSaveStatus(saveStatus)}
     </main>
   );
@@ -203,4 +232,28 @@ function renderSaveStatus(saveStatus: SettingsSaveStatus) {
   }
 
   return <p role="status">{saveStatus.message}</p>;
+}
+
+function renderConnectionStatus(connectionStatus: SettingsConnectionStatus) {
+  if (connectionStatus.status === 'idle') {
+    return null;
+  }
+
+  if (connectionStatus.status === 'failure') {
+    return (
+      <div role="alert">
+        <p>{connectionStatus.message}</p>
+        {connectionStatus.details ? <p>{connectionStatus.details}</p> : null}
+      </div>
+    );
+  }
+
+  return (
+    <div role="status">
+      <p>{connectionStatus.message}</p>
+      {'details' in connectionStatus && connectionStatus.details ? (
+        <p>{connectionStatus.details}</p>
+      ) : null}
+    </div>
+  );
 }

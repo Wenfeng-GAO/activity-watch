@@ -78,6 +78,48 @@ describe('preload bridge', () => {
     );
   });
 
+  it('invokes the typed settings connection-test channel', async () => {
+    const { SETTINGS_IPC_CHANNELS, createActivityWatchApi } = await import(
+      '../../../src/preload/index.js'
+    );
+    const settings: AppSettings = {
+      captureIntervalMinutes: 10,
+      screenshotRetentionDays: 7,
+      summaryGenerateTime: '21:00',
+      excludedApps: ['Slack'],
+      modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://api.openai.com/v1',
+      visionModel: 'gpt-4.1-mini',
+      summaryModel: 'o4-mini',
+      launchAtLogin: false,
+    };
+    const connectionInput: ActivityWatchModelConnectionTestInput = {
+      settings,
+    };
+    const connectionResult: ActivityWatchModelConnectionTestResult = {
+      status: 'connected',
+      provider: settings.modelProvider,
+      checkedModels: [settings.visionModel, settings.summaryModel],
+      message: 'Connected to the provider.',
+    };
+    const invoke = vi.fn(async (channel: string, payload?: unknown) => {
+      if (channel === SETTINGS_IPC_CHANNELS.testConnection) {
+        return connectionResult;
+      }
+
+      throw new Error(`unexpected channel: ${channel}`);
+    });
+    const api = createActivityWatchApi({ invoke });
+
+    await expect(api.settings.testConnection(connectionInput)).resolves.toEqual(
+      connectionResult,
+    );
+    expect(invoke).toHaveBeenCalledWith(
+      SETTINGS_IPC_CHANNELS.testConnection,
+      connectionInput,
+    );
+  });
+
   it('invokes typed manual action channels', async () => {
     const { ACTION_IPC_CHANNELS, createActivityWatchApi } = await import(
       '../../../src/preload/index.js'
@@ -206,7 +248,11 @@ describe('preload bridge', () => {
 
     expect(target.activityWatch).toBe(api);
     expect(Object.keys(api)).toEqual(['settings', 'actions', 'onboarding']);
-    expect(Object.keys(api.settings)).toEqual(['load', 'save']);
+    expect(Object.keys(api.settings)).toEqual([
+      'load',
+      'save',
+      'testConnection',
+    ]);
     expect(Object.keys(api.actions)).toEqual([
       'captureNow',
       'generateSummary',

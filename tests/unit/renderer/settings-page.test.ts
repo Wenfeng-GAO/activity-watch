@@ -4,12 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../../../src/lib/domain/config.js';
 import type {
+  ActivityWatchModelConnectionTestResult,
   ActivityWatchSettingsSaveInput,
   ActivityWatchSettingsViewModel,
 } from '../../../src/shared/settings.js';
 
 import {
   loadSettingsFormState,
+  testSettingsConnection,
   persistSettingsFormState,
   saveSettingsFormState,
 } from '../../../src/renderer/App';
@@ -110,6 +112,24 @@ describe('settings page', () => {
     expect(html).toContain('Save Settings');
     expect(html).toContain('Failed to save settings.');
     expect(html).toContain('role="alert"');
+  });
+
+  it('renders explicit model connection feedback and the test action', () => {
+    const html = renderToStaticMarkup(
+      createElement(SettingsPage, {
+        formState: createSettingsFormState(),
+        connectionStatus: {
+          status: 'success',
+          message: 'Connected to the provider.',
+          details: 'You can use this configuration for AI features.',
+        },
+      }),
+    );
+
+    expect(html).toContain('Test Connection');
+    expect(html).toContain('Connected to the provider.');
+    expect(html).toContain('You can use this configuration for AI features.');
+    expect(html).toContain('role="status"');
   });
 
   it('loads and saves settings through the preload settings API', async () => {
@@ -248,6 +268,43 @@ describe('settings page', () => {
         'failure',
         'Failed to save settings.',
       ),
+    });
+  });
+
+  it('maps a successful connection test result to renderer feedback through the preload settings api', async () => {
+    const formState = createSettingsFormState({
+      modelBaseUrl: 'https://openrouter.ai/api/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'gpt-4.1-mini',
+    });
+    const settingsApi = {
+      load: vi.fn(),
+      save: vi.fn(),
+      testConnection: vi.fn(async () => ({
+        status: 'connected',
+        provider: 'openai-compatible',
+        checkedModels: ['gpt-4.1', 'gpt-4.1-mini'],
+        message: 'Connected to the provider.',
+      } satisfies ActivityWatchModelConnectionTestResult)),
+    };
+
+    await expect(testSettingsConnection(settingsApi, formState)).resolves.toEqual({
+      status: 'success',
+      message: 'Connected to the provider.',
+      details: 'You can use this configuration for AI features.',
+    });
+    expect(settingsApi.testConnection).toHaveBeenCalledWith({
+      settings: {
+        captureIntervalMinutes: 15,
+        screenshotRetentionDays: 30,
+        summaryGenerateTime: '20:45',
+        excludedApps: ['Slack', '1Password'],
+        modelProvider: 'openai-compatible',
+        modelBaseUrl: 'https://openrouter.ai/api/v1',
+        visionModel: 'gpt-4.1',
+        summaryModel: 'gpt-4.1-mini',
+        launchAtLogin: true,
+      },
     });
   });
 });

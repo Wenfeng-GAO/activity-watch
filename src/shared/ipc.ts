@@ -1,6 +1,7 @@
 export const SETTINGS_IPC_CHANNELS = {
   load: 'settings:load',
   save: 'settings:save',
+  testConnection: 'settings:test-connection',
 } as const;
 
 export const ONBOARDING_IPC_CHANNELS = {

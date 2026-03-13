@@ -21,6 +21,9 @@ import type {
 export type ActivityWatchSettingsApi = {
   load(): Promise<ActivityWatchSettingsViewModel>;
   save(input: ActivityWatchSettingsSaveInput): Promise<ActivityWatchSettingsViewModel>;
+  testConnection(
+    input: ActivityWatchModelConnectionTestInput,
+  ): Promise<ActivityWatchModelConnectionTestResult>;
 };
 
 export type ActivityWatchActionsApi = {
@@ -77,10 +80,21 @@ export function createActivityWatchApi(
   return {
     settings: {
       load() {
-        return invokeSettingsBridge(invoke, SETTINGS_IPC_CHANNELS.load);
+        return invokeSettingsViewModelBridge(invoke, SETTINGS_IPC_CHANNELS.load);
       },
       save(input) {
-        return invokeSettingsBridge(invoke, SETTINGS_IPC_CHANNELS.save, input);
+        return invokeSettingsViewModelBridge(
+          invoke,
+          SETTINGS_IPC_CHANNELS.save,
+          input,
+        );
+      },
+      testConnection(input) {
+        return invokeSettingsConnectionTestBridge(
+          invoke,
+          SETTINGS_IPC_CHANNELS.testConnection,
+          input,
+        );
       },
     },
     actions: {
@@ -141,7 +155,7 @@ export function installActivityWatchApi(
   return api;
 }
 
-async function invokeSettingsBridge(
+async function invokeSettingsViewModelBridge(
   invoke: InvokeBridge | undefined,
   channel: string,
   payload?: ActivityWatchSettingsSaveInput,
@@ -155,6 +169,18 @@ async function invokeSettingsBridge(
   }
 
   return (await invoke(channel, payload)) as ActivityWatchSettingsViewModel;
+}
+
+async function invokeSettingsConnectionTestBridge(
+  invoke: InvokeBridge | undefined,
+  channel: string,
+  payload: ActivityWatchModelConnectionTestInput,
+): Promise<ActivityWatchModelConnectionTestResult> {
+  if (!invoke) {
+    throw new Error('ActivityWatch preload invoke bridge is unavailable');
+  }
+
+  return (await invoke(channel, payload)) as ActivityWatchModelConnectionTestResult;
 }
 
 async function invokeActionBridge(
