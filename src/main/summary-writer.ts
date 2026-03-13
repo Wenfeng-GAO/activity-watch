@@ -11,6 +11,8 @@ import type {
   CriticalFailureNotificationInput,
   SummarySuccessNotificationInput,
 } from './notifications.js';
+import type { ActivityWatchRuntimeStateController } from './runtime-state-controller.js';
+import type { ActivityWatchRuntimeState } from './runtime-state.js';
 
 export type SummaryFileWriter = (
   input: WriteDailySummaryFileInput,
@@ -25,9 +27,14 @@ export interface ActivityWatchSummaryWriterService {
 export interface ActivityWatchSummaryWriterServiceDependencies {
   activitiesRepository: Pick<ActivitiesRepository, 'listByDay'>;
   dailySummariesRepository: DailySummariesRepository;
+  logger?: ActivityWatchSummaryWriterLogger;
   notifications?: Pick<
     ActivityWatchNotifications,
     'notifyCriticalFailure' | 'notifySummarySuccess'
+  >;
+  runtimeState?: Pick<
+    ActivityWatchRuntimeStateController,
+    'getState' | 'setState'
   >;
   summariesDir: string;
   writeSummaryFile?: SummaryFileWriter;
@@ -45,6 +52,10 @@ export interface WriteDailySummaryResult {
   markdownPath: string;
   inputSampleCount: number;
 }
+
+type ActivityWatchSummaryWriterLogger = {
+  log: (message: string) => void | Promise<void>;
+};
 
 export function createActivityWatchSummaryWriterService(
   dependencies: ActivityWatchSummaryWriterServiceDependencies,
@@ -98,6 +109,7 @@ export function createActivityWatchSummaryWriterService(
           inputSampleCount,
           rawModel: null,
         });
+        restoreSummaryRuntimeState(dependencies.runtimeState);
         await notifySummarySuccess(dependencies.notifications, {
           day: input.day,
           inputSampleCount,
@@ -118,6 +130,8 @@ export function createActivityWatchSummaryWriterService(
           inputSampleCount,
           rawModel: null,
         });
+        markSummaryFailureRuntimeState(dependencies.runtimeState);
+        await logSummaryFailure(dependencies.logger, input.day, error);
         await notifyCriticalFailure(dependencies.notifications, {
           title: 'Daily Summary Failed',
           context: `Summary generation failed for ${input.day}.`,
@@ -150,4 +164,64 @@ async function notifyCriticalFailure(
   try {
     await notifications?.notifyCriticalFailure(input);
   } catch {}
+}
+
+async function logSummaryFailure(
+  logger: ActivityWatchSummaryWriterLogger | undefined,
+  day: string,
+  error: unknown,
+): Promise<void> {
+  try {
+    await logger?.log(
+      `[summary-writer] Summary generation failed for ${day}: ${getErrorMessage(
+        error,
+      )}`,
+    );
+  } catch {}
+}
+
+function restoreSummaryRuntimeState(
+  runtimeState:
+    | Pick<ActivityWatchRuntimeStateController, 'getState' | 'setState'>
+    | undefined,
+): void {
+  if (shouldRestoreRunningState(runtimeState?.getState())) {
+    runtimeState?.setState({ kind: 'running' });
+  }
+}
+
+function markSummaryFailureRuntimeState(
+  runtimeState:
+    | Pick<ActivityWatchRuntimeStateController, 'getState' | 'setState'>
+    | undefined,
+): void {
+  if (shouldMarkSummaryFailure(runtimeState?.getState())) {
+    runtimeState?.setState({
+      kind: 'degraded',
+      reason: 'summary-failures',
+    });
+  }
+}
+
+function shouldRestoreRunningState(
+  runtimeState: ActivityWatchRuntimeState | undefined,
+): boolean {
+  return (
+    runtimeState?.kind === 'degraded' &&
+    runtimeState.reason === 'summary-failures'
+  );
+}
+
+function shouldMarkSummaryFailure(
+  runtimeState: ActivityWatchRuntimeState | undefined,
+): boolean {
+  return runtimeState === undefined || runtimeState.kind === 'running';
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return String(error);
 }

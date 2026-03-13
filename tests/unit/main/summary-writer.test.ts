@@ -4,7 +4,10 @@ import { createActivitiesRepository } from '../../../src/lib/storage/activities-
 import { createDailySummariesRepository } from '../../../src/lib/storage/daily-summaries-repository';
 import { openDatabase } from '../../../src/lib/storage/db';
 import { createSamplesRepository } from '../../../src/lib/storage/samples-repository';
-import { createActivityWatchSummaryWriterService } from '../../../src/main/summary-writer.js';
+import {
+  createActivityWatchRuntimeStateController,
+  createActivityWatchSummaryWriterService,
+} from '../../../src/main/index.js';
 
 describe('activity watch summary writer service', () => {
   const openDatabases: Array<ReturnType<typeof openDatabase>> = [];
@@ -269,6 +272,75 @@ describe('activity watch summary writer service', () => {
       markdownPath: '/tmp/summaries/2026-03-12.md',
       inputSampleCount: 1,
     });
+  });
+
+  it('logs summary failures, exposes them through runtime state, and restores that state after a later success', async () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const activitiesRepository = createActivitiesRepository(db);
+    const dailySummariesRepository = createDailySummariesRepository(db);
+
+    insertActivity({
+      samplesRepository,
+      activitiesRepository,
+      sampleId: 'sample-summary-runtime-state',
+      activityId: 'activity-summary-runtime-state',
+      capturedAt: '2026-03-12T13:00:00.000Z',
+      createdAt: '2026-03-12T13:00:05.000Z',
+      category: 'coding',
+      subject: 'summary-runtime-state',
+      summary: 'Making summary failures visible.',
+    });
+
+    const logger = {
+      log: vi.fn(async () => {}),
+    };
+    const runtimeState = createActivityWatchRuntimeStateController({
+      kind: 'running',
+    });
+    let shouldFail = true;
+    const service = createActivityWatchSummaryWriterService({
+      activitiesRepository,
+      dailySummariesRepository,
+      logger,
+      runtimeState,
+      summariesDir: '/tmp/summaries',
+      writeSummaryFile: vi.fn(async ({ summariesDir, day }) => {
+        if (shouldFail) {
+          throw new Error('disk full');
+        }
+
+        return `${summariesDir}/${day}.md`;
+      }),
+      now: () => new Date('2026-03-12T23:30:00.000Z'),
+    });
+
+    await expect(
+      service.writeDailySummary({ day: '2026-03-12' }),
+    ).rejects.toThrow('disk full');
+
+    expect(logger.log).toHaveBeenCalledWith(
+      '[summary-writer] Summary generation failed for 2026-03-12: disk full',
+    );
+    expect(runtimeState.getState()).toEqual({
+      kind: 'degraded',
+      reason: 'summary-failures',
+    });
+
+    shouldFail = false;
+
+    await expect(
+      service.writeDailySummary({ day: '2026-03-12' }),
+    ).resolves.toEqual({
+      day: '2026-03-12',
+      summaryId: 'summary-2026-03-12',
+      markdownPath: '/tmp/summaries/2026-03-12.md',
+      inputSampleCount: 1,
+    });
+
+    expect(runtimeState.getState()).toEqual({ kind: 'running' });
   });
 });
 
