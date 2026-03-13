@@ -49,7 +49,7 @@ describe('resolveAnalysisRuntimeState', () => {
     });
   });
 
-  it('prefers terminal analysis failures and preserves capture-failure degradation', () => {
+  it('prefers terminal analysis failures and preserves capture or summary failure degradation', () => {
     expect(
       resolveAnalysisRuntimeState({
         currentState: { kind: 'running' },
@@ -77,6 +77,22 @@ describe('resolveAnalysisRuntimeState', () => {
     ).toEqual({
       kind: 'degraded',
       reason: 'capture-failures',
+    });
+
+    expect(
+      resolveAnalysisRuntimeState({
+        currentState: {
+          kind: 'degraded',
+          reason: 'summary-failures',
+        },
+        unresolvedAnalysisCount:
+          ACTIVITY_WATCH_ANALYSIS_BACKLOG_DEGRADED_THRESHOLD + 2,
+        terminalFailureCount:
+          ACTIVITY_WATCH_ANALYSIS_FAILURE_DEGRADED_THRESHOLD,
+      }),
+    ).toEqual({
+      kind: 'degraded',
+      reason: 'summary-failures',
     });
   });
 });

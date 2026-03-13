@@ -39,7 +39,8 @@ export function resolveAnalysisRuntimeState(
 
   if (
     input.currentState.kind === 'degraded' &&
-    input.currentState.reason === 'capture-failures'
+    (input.currentState.reason === 'capture-failures' ||
+      input.currentState.reason === 'summary-failures')
   ) {
     return input.currentState;
   }

@@ -50,6 +50,12 @@ describe('tray runtime state presentation', () => {
         reason: 'capture-failures',
       }),
     ).toBe('Degraded: Capture failures');
+    expect(
+      formatActivityWatchTrayStateLabel({
+        kind: 'degraded',
+        reason: 'summary-failures',
+      }),
+    ).toBe('Degraded: Summary failures');
   });
 
   it('refreshes the tray immediately and on later runtime-state changes with live snapshot data', () => {

@@ -29,6 +29,7 @@ const DEGRADED_REASON_LABELS: Record<ActivityWatchRuntimeDegradedReason, string>
   'analysis-backlog': 'Analysis backlog',
   'analysis-failures': 'Analysis failures',
   'capture-failures': 'Capture failures',
+  'summary-failures': 'Summary failures',
 };
 
 export type ActivityWatchTrayLiveSnapshot = Omit<

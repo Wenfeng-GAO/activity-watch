@@ -78,6 +78,7 @@ describe('runtime state model', () => {
       'analysis-backlog',
       'analysis-failures',
       'capture-failures',
+      'summary-failures',
     ]);
   });
 
