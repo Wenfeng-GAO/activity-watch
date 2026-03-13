@@ -4,6 +4,7 @@ import { createActivitiesRepository } from '../../../src/lib/storage/activities-
 import { openDatabase } from '../../../src/lib/storage/db';
 import { createSamplesRepository } from '../../../src/lib/storage/samples-repository';
 import { processPendingAnalyses } from '../../../src/main/analysis-queue';
+import type { ScreenshotAnalysisProviderInput } from '../../../src/lib/analysis/provider';
 
 describe('processPendingAnalyses', () => {
   const openDatabases: Array<ReturnType<typeof openDatabase>> = [];
@@ -13,6 +14,26 @@ describe('processPendingAnalyses', () => {
       db.close();
     }
   });
+
+  function createProviderInput(
+    overrides: Partial<ScreenshotAnalysisProviderInput> = {},
+  ): ScreenshotAnalysisProviderInput {
+    return {
+      system: 'Return JSON only.',
+      user: 'Frontmost app: Code',
+      screenshot: {
+        path: '/tmp/screenshots/2026-03-12/sample-pending-1.png',
+        mediaType: 'image/png',
+        bytes: Buffer.from('sample-image'),
+      },
+      context: {
+        capturedAt: '2026-03-12T09:00:00.000Z',
+        frontmostApp: 'Code',
+        windowTitle: 'activity-watch - analysis-queue.ts',
+      },
+      ...overrides,
+    };
+  }
 
   it('processes pending captured samples through provider, validation, normalization, and persistence', async () => {
     const db = openDatabase(':memory:');
@@ -73,6 +94,8 @@ describe('processPendingAnalyses', () => {
         }),
       })),
     };
+    const providerInput = createProviderInput();
+    const buildProviderInput = vi.fn(async () => providerInput);
 
     await expect(
       processPendingAnalyses({
@@ -80,17 +103,20 @@ describe('processPendingAnalyses', () => {
         activitiesRepository,
         provider,
         createActivityId: () => 'activity-processed-1',
+        buildProviderInput,
       }),
     ).resolves.toEqual({
       processedSampleIds: ['sample-pending-1'],
     });
 
+    expect(buildProviderInput).toHaveBeenCalledWith({
+      screenshotPath: '/tmp/screenshots/2026-03-12/sample-pending-1.png',
+      capturedAt: '2026-03-12T09:00:00.000Z',
+      frontmostApp: 'Code',
+      windowTitle: 'activity-watch - analysis-queue.ts',
+    });
     expect(provider.analyzeScreenshot).toHaveBeenCalledTimes(1);
-    expect(provider.analyzeScreenshot).toHaveBeenCalledWith(
-      expect.objectContaining({
-        imagePath: '/tmp/screenshots/2026-03-12/sample-pending-1.png',
-      }),
-    );
+    expect(provider.analyzeScreenshot).toHaveBeenCalledWith(providerInput);
 
     expect(activitiesRepository.listByDay('2026-03-12')).toEqual([
       {
@@ -160,12 +186,27 @@ describe('processPendingAnalyses', () => {
         throw new Error('vision request timed out');
       }),
     };
+    const buildProviderInput = vi.fn(async (input) =>
+      createProviderInput({
+        screenshot: {
+          path: input.screenshotPath,
+          mediaType: 'image/png',
+          bytes: Buffer.from('retry-image'),
+        },
+        context: {
+          capturedAt: input.capturedAt,
+          frontmostApp: input.frontmostApp,
+          windowTitle: input.windowTitle,
+        },
+      }),
+    );
 
     await expect(
       processPendingAnalyses({
         samplesRepository,
         activitiesRepository,
         provider,
+        buildProviderInput,
       }),
     ).resolves.toEqual({
       processedSampleIds: [],
@@ -175,6 +216,7 @@ describe('processPendingAnalyses', () => {
         samplesRepository,
         activitiesRepository,
         provider,
+        buildProviderInput,
       }),
     ).resolves.toEqual({
       processedSampleIds: [],
@@ -184,6 +226,7 @@ describe('processPendingAnalyses', () => {
         samplesRepository,
         activitiesRepository,
         provider,
+        buildProviderInput,
       }),
     ).resolves.toEqual({
       processedSampleIds: [],
@@ -193,6 +236,7 @@ describe('processPendingAnalyses', () => {
         samplesRepository,
         activitiesRepository,
         provider,
+        buildProviderInput,
       }),
     ).resolves.toEqual({
       processedSampleIds: [],

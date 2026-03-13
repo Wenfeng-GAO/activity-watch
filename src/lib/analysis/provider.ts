@@ -1,17 +1,27 @@
-import { readFile as readFileFromFs } from 'node:fs/promises';
-import { extname } from 'node:path';
-
-import type { ScreenshotAnalysisPrompt } from './prompt.js';
-
 export interface ScreenshotAnalysisProviderResult {
   provider: string;
   model: string;
   rawText: string;
 }
 
+export interface ScreenshotAnalysisProviderInput {
+  system: string;
+  user: string;
+  screenshot: {
+    path: string;
+    mediaType: string;
+    bytes: Buffer<ArrayBufferLike> | Uint8Array<ArrayBufferLike>;
+  };
+  context: {
+    capturedAt: string;
+    frontmostApp: string | null;
+    windowTitle: string | null;
+  };
+}
+
 export interface ScreenshotAnalysisProvider {
   analyzeScreenshot(
-    prompt: ScreenshotAnalysisPrompt,
+    input: ScreenshotAnalysisProviderInput,
   ): Promise<ScreenshotAnalysisProviderResult>;
 }
 
@@ -29,7 +39,6 @@ export interface OpenAiCompatibleVisionProviderOptions {
   baseUrl: string;
   model: string;
   fetch?: OpenAiCompatibleFetch;
-  readFile?: ReadFileLike;
 }
 
 interface OpenAiCompatibleChatCompletionResponse {
@@ -59,12 +68,13 @@ export function createOpenAiCompatibleVisionProvider(
   options: OpenAiCompatibleVisionProviderOptions,
 ): ScreenshotAnalysisProvider {
   const fetchImpl = options.fetch ?? globalThis.fetch;
-  const readFile = options.readFile ?? readFileFromFs;
 
   return {
-    async analyzeScreenshot(prompt) {
-      const imageBytes = await readFile(prompt.imagePath);
-      const imageDataUrl = buildImageDataUrl(prompt.imagePath, imageBytes);
+    async analyzeScreenshot(input) {
+      const imageDataUrl = buildImageDataUrl(
+        input.screenshot.mediaType,
+        input.screenshot.bytes,
+      );
       const url = `${trimTrailingSlash(options.baseUrl)}/chat/completions`;
 
       const response = await fetchImpl(url, {
@@ -78,14 +88,14 @@ export function createOpenAiCompatibleVisionProvider(
           messages: [
             {
               role: 'system',
-              content: prompt.system,
+              content: input.system,
             },
             {
               role: 'user',
               content: [
                 {
                   type: 'text',
-                  text: prompt.user,
+                  text: input.user,
                 },
                 {
                   type: 'image_url',
@@ -147,28 +157,12 @@ function extractFirstAssistantText(
 }
 
 function buildImageDataUrl(
-  imagePath: string,
+  mediaType: string,
   imageBytes: Buffer<ArrayBufferLike> | Uint8Array<ArrayBufferLike>,
 ): string {
-  const mimeType = inferImageMimeType(imagePath);
   const base64 = Buffer.from(imageBytes).toString('base64');
 
-  return `data:${mimeType};base64,${base64}`;
-}
-
-function inferImageMimeType(imagePath: string): string {
-  switch (extname(imagePath).toLowerCase()) {
-    case '.jpg':
-    case '.jpeg':
-      return 'image/jpeg';
-    case '.webp':
-      return 'image/webp';
-    case '.gif':
-      return 'image/gif';
-    case '.png':
-    default:
-      return 'image/png';
-  }
+  return `data:${mediaType};base64,${base64}`;
 }
 
 function trimTrailingSlash(value: string): string {

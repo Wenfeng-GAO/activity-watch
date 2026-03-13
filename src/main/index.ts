@@ -153,10 +153,21 @@ export {
   type WindowTitleCollector,
 } from './capture.js';
 export {
+  processPendingAnalyses,
+  type AnalysisQueueDependencies,
+  type BuildScreenshotAnalysisProviderInput,
+  type ProcessPendingAnalysesResult,
+} from './analysis-queue.js';
+export {
   createActivityWatchManualCaptureAction,
   type ActivityWatchManualCaptureAction,
   type ActivityWatchManualCaptureActionDependencies,
 } from './manual-capture.js';
+export {
+  buildScreenshotAnalysisProviderInput,
+  type BuildScreenshotAnalysisProviderInputDependencies,
+  type ScreenshotAnalysisInputReadFile,
+} from './provider-input.js';
 export {
   MACOS_SCREENSHOT_COMMAND,
   MacOsScreenshotError,

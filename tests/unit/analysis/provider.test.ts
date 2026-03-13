@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildScreenshotAnalysisPrompt } from '../../../src/lib/analysis/prompt';
 import {
   createOpenAiCompatibleVisionProvider,
   type OpenAiCompatibleFetch,
@@ -28,24 +27,28 @@ describe('createOpenAiCompatibleVisionProvider', () => {
         },
       ),
     );
-    const readFile = vi.fn(async () => Buffer.from('png-bytes'));
     const provider = createOpenAiCompatibleVisionProvider({
       apiKey: 'test-key',
       baseUrl: 'https://example.com/v1',
       model: 'gpt-4.1-mini',
       fetch: fetchImpl,
-      readFile,
     });
-    const prompt = buildScreenshotAnalysisPrompt({
-      screenshotPath: '/tmp/activity-watch/capture.png',
-      capturedAt: '2026-03-12T10:00:00.000Z',
-      frontmostApp: 'Visual Studio Code',
-      windowTitle: 'activity-watch - provider.ts',
-    });
+    const input = {
+      system: 'Return JSON only.',
+      user: 'Frontmost app: Visual Studio Code',
+      screenshot: {
+        path: '/tmp/activity-watch/capture.png',
+        mediaType: 'image/png',
+        bytes: Buffer.from('png-bytes'),
+      },
+      context: {
+        capturedAt: '2026-03-12T10:00:00.000Z',
+        frontmostApp: 'Visual Studio Code',
+        windowTitle: 'activity-watch - provider.ts',
+      },
+    };
 
-    await provider.analyzeScreenshot(prompt);
-
-    expect(readFile).toHaveBeenCalledWith(prompt.imagePath);
+    await provider.analyzeScreenshot(input);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
 
     const [url, init] = vi.mocked(fetchImpl).mock.calls[0] ?? [];
@@ -67,14 +70,14 @@ describe('createOpenAiCompatibleVisionProvider', () => {
     expect(body.messages).toHaveLength(2);
     expect(body.messages[0]).toEqual({
       role: 'system',
-      content: prompt.system,
+      content: input.system,
     });
     expect(body.messages[1]).toEqual({
       role: 'user',
       content: [
         {
           type: 'text',
-          text: prompt.user,
+          text: input.user,
         },
         {
           type: 'image_url',
@@ -115,16 +118,23 @@ describe('createOpenAiCompatibleVisionProvider', () => {
           },
         ),
       ),
-      readFile: vi.fn(async () => Buffer.from('png-bytes')),
     });
-    const prompt = buildScreenshotAnalysisPrompt({
-      screenshotPath: '/tmp/activity-watch/capture.png',
-      capturedAt: '2026-03-12T10:00:00.000Z',
-      frontmostApp: 'Visual Studio Code',
-      windowTitle: null,
-    });
+    const input = {
+      system: 'Return JSON only.',
+      user: 'Frontmost app: Visual Studio Code',
+      screenshot: {
+        path: '/tmp/activity-watch/capture.png',
+        mediaType: 'image/png',
+        bytes: Buffer.from('png-bytes'),
+      },
+      context: {
+        capturedAt: '2026-03-12T10:00:00.000Z',
+        frontmostApp: 'Visual Studio Code',
+        windowTitle: null,
+      },
+    };
 
-    await expect(provider.analyzeScreenshot(prompt)).resolves.toEqual({
+    await expect(provider.analyzeScreenshot(input)).resolves.toEqual({
       model: 'gpt-4.1-mini',
       provider: 'openai-compatible',
       rawText: '{"category":"coding"}',
