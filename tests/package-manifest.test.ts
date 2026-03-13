@@ -1,7 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
-const REQUIRED_SCRIPTS = ['dev', 'build', 'preview', 'typecheck', 'test'];
+const REQUIRED_SCRIPTS = [
+  'dev',
+  'build',
+  'preview',
+  'typecheck',
+  'test',
+  'package:mac:unsigned',
+];
 const REQUIRED_DEPENDENCIES = ['better-sqlite3', 'react', 'react-dom', 'zod'];
 const REQUIRED_DEV_DEPENDENCIES = [
   'electron',
@@ -25,6 +32,9 @@ describe('package manifest', () => {
     }
 
     expect(manifest.scripts?.test).toBe('vitest run');
+    expect(manifest.scripts?.['package:mac:unsigned']).toBe(
+      'npm run build && electron-builder --config electron-builder.json --dir --mac --publish never',
+    );
 
     for (const dependency of REQUIRED_DEPENDENCIES) {
       expect(typeof manifest.dependencies?.[dependency]).toBe('string');

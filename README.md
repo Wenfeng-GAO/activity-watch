@@ -31,6 +31,7 @@ npm install --ignore-scripts
 ```bash
 npm run dev
 npm run build
+npm run package:mac:unsigned
 npm run preview
 npm run typecheck
 npm test
@@ -42,6 +43,23 @@ npm test
 npm run typecheck
 npm test
 ```
+
+## Packaging
+
+如果要生成本机可运行的 unsigned macOS app，在仓库根目录执行：
+
+```bash
+npm run package:mac:unsigned
+```
+
+这个命令会先跑 `electron-vite build`，再调用 `electron-builder --dir --mac --publish never` 组装 `.app` 目录产物。
+
+产物位置：
+
+- 默认输出目录是 `dist/`
+- 实际 app bundle 会出现在 `dist/mac*/Activity Watch.app`，具体子目录名取决于当前机器架构和 `electron-builder` 输出
+
+如果机器上缺少 Xcode Command Line Tools，`better-sqlite3` 的原生重建可能会让打包命令失败；先安装好命令行工具再重试。
 
 ## Permissions
 

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 describe('README', () => {
-  it('documents local setup, permissions, model config, and Ralph usage', async () => {
+  it('documents local setup, packaging, permissions, model config, and Ralph usage', async () => {
     const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
 
     expect(readme).toMatch(/^# Activity Watch/m);
@@ -10,6 +10,9 @@ describe('README', () => {
     expect(readme).toContain('npm run dev');
     expect(readme).toContain('npm test');
     expect(readme).toContain('npm run typecheck');
+    expect(readme).toContain('npm run package:mac:unsigned');
+    expect(readme).toContain('dist/');
+    expect(readme).toContain('Activity Watch.app');
 
     expect(readme).toContain('Screen Recording');
     expect(readme).toContain('Accessibility');
