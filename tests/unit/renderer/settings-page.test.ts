@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../../../src/lib/domain/config.js';
-import type { ActivityWatchSettingsViewModel } from '../../../src/shared/settings.js';
+import type {
+  ActivityWatchSettingsSaveInput,
+  ActivityWatchSettingsViewModel,
+} from '../../../src/shared/settings.js';
 
 import {
   loadSettingsFormState,
@@ -85,8 +88,8 @@ describe('settings page', () => {
     };
     const settingsApi = {
       load: vi.fn(async () => loadedSettingsViewModel),
-      save: vi.fn(async (settings: AppSettings) => ({
-        settings,
+      save: vi.fn(async (input: ActivityWatchSettingsSaveInput) => ({
+        settings: input.settings,
         hasModelApiKey: savedSettingsViewModel.hasModelApiKey,
       })),
     };
@@ -131,6 +134,8 @@ describe('settings page', () => {
     });
 
     expect(settingsApi.load).toHaveBeenCalledTimes(1);
-    expect(settingsApi.save).toHaveBeenCalledWith(savedSettings);
+    expect(settingsApi.save).toHaveBeenCalledWith({
+      settings: savedSettings,
+    } satisfies ActivityWatchSettingsSaveInput);
   });
 });

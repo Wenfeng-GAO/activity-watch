@@ -1,16 +1,15 @@
 import type { AppSettings } from '../lib/domain/config.js';
 import type { AppSettingsRepository } from '../lib/storage/app-settings-repository.js';
-import type { ActivityWatchSettingsViewModel } from '../shared/settings.js';
+import type {
+  ActivityWatchSettingsSaveInput,
+  ActivityWatchSettingsViewModel,
+} from '../shared/settings.js';
 import type {
   KeychainModelApiKeyDeleter,
   KeychainModelApiKeyReader,
   KeychainModelApiKeyWriter,
 } from './keychain-model-api-key.js';
-
-export type ActivityWatchSettingsSaveInput = {
-  settings: AppSettings;
-  modelApiKey?: string | null;
-};
+export type { ActivityWatchSettingsSaveInput } from '../shared/settings.js';
 
 export interface ActivityWatchSettingsService {
   load(): Promise<ActivityWatchSettingsViewModel>;

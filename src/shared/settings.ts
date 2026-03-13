@@ -5,6 +5,11 @@ export type ActivityWatchSettingsViewModel = {
   hasModelApiKey: boolean;
 };
 
+export type ActivityWatchSettingsSaveInput = {
+  settings: AppSettings;
+  modelApiKey?: string | null;
+};
+
 export type ActivityWatchModelConnectionTestInput = {
   settings: AppSettings;
   modelApiKey?: string | null;

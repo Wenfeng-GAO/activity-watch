@@ -1,7 +1,7 @@
 import type { App, IpcMainInvokeEvent } from 'electron';
 
-import type { AppSettings } from '../lib/domain/config.js';
 import { SETTINGS_IPC_CHANNELS } from '../shared/ipc.js';
+import type { ActivityWatchSettingsSaveInput } from '../shared/settings.js';
 import type { ActivityWatchBootstrapParticipant } from './bootstrap.js';
 import type { ActivityWatchSettingsService } from './settings-service.js';
 import { syncLaunchAtLoginSetting } from './launch-at-login.js';
@@ -33,13 +33,14 @@ export function createSettingsIpcParticipant(
       );
       dependencies.ipcMain.handle(
         SETTINGS_IPC_CHANNELS.save,
-        async (_event: IpcMainInvokeEvent, settings: AppSettings) => {
-          const viewModel = await dependencies.settingsService.save({
-            settings,
-          });
+        async (
+          _event: IpcMainInvokeEvent,
+          input: ActivityWatchSettingsSaveInput,
+        ) => {
+          const viewModel = await dependencies.settingsService.save(input);
           syncLaunchAtLoginSetting(
             dependencies.electronApp,
-            settings.launchAtLogin,
+            input.settings.launchAtLogin,
           );
 
           return viewModel;

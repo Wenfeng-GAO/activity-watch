@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 
 import { createDefaultSettings, type AppSettings } from '../lib/domain/config';
-import type { ActivityWatchSettingsViewModel } from '../shared/settings.js';
+import type {
+  ActivityWatchSettingsSaveInput,
+  ActivityWatchSettingsViewModel,
+} from '../shared/settings.js';
 import {
   SettingsPage,
   type SettingsFormField,
@@ -12,7 +15,7 @@ const appName = 'Activity Watch';
 
 type RendererSettingsApi = {
   load(): Promise<ActivityWatchSettingsViewModel>;
-  save(settings: AppSettings): Promise<ActivityWatchSettingsViewModel>;
+  save(input: ActivityWatchSettingsSaveInput): Promise<ActivityWatchSettingsViewModel>;
 };
 
 type RendererGlobal = typeof globalThis & {
@@ -83,7 +86,11 @@ export async function saveSettingsFormState(
   settingsApi: RendererSettingsApi,
   formState: SettingsFormState,
 ): Promise<SettingsFormState> {
-  return toSettingsFormState(await settingsApi.save(toAppSettings(formState)));
+  return toSettingsFormState(
+    await settingsApi.save({
+      settings: toAppSettings(formState),
+    }),
+  );
 }
 
 export function App() {

@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../../../src/lib/domain/config.js';
 import type { ActivityWatchPauseAction } from '../../../src/preload/index.js';
-import type { ActivityWatchSettingsViewModel } from '../../../src/shared/settings.js';
+import type {
+  ActivityWatchSettingsSaveInput,
+  ActivityWatchSettingsViewModel,
+} from '../../../src/shared/settings.js';
 
 vi.mock('electron', () => ({
   contextBridge: {
@@ -37,6 +40,10 @@ describe('preload settings bridge', () => {
       settings: savedSettings,
       hasModelApiKey: true,
     };
+    const saveInput: ActivityWatchSettingsSaveInput = {
+      settings: savedSettings,
+      modelApiKey: 'sk-live-123',
+    };
     const invoke = vi.fn(async (channel: string, payload?: unknown) => {
       if (channel === SETTINGS_IPC_CHANNELS.load) {
         return settingsViewModel;
@@ -44,7 +51,7 @@ describe('preload settings bridge', () => {
 
       if (channel === SETTINGS_IPC_CHANNELS.save) {
         return {
-          settings: payload,
+          settings: (payload as ActivityWatchSettingsSaveInput).settings,
           hasModelApiKey: true,
         };
       }
@@ -54,14 +61,14 @@ describe('preload settings bridge', () => {
     const api = createActivityWatchApi({ invoke });
 
     await expect(api.settings.load()).resolves.toEqual(settingsViewModel);
-    await expect(api.settings.save(savedSettings)).resolves.toEqual(
+    await expect(api.settings.save(saveInput)).resolves.toEqual(
       settingsViewModel,
     );
     expect(invoke).toHaveBeenNthCalledWith(1, SETTINGS_IPC_CHANNELS.load);
     expect(invoke).toHaveBeenNthCalledWith(
       2,
       SETTINGS_IPC_CHANNELS.save,
-      savedSettings,
+      saveInput,
     );
   });
 

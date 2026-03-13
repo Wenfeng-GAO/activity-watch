@@ -1,16 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-import type { AppSettings } from '../lib/domain/config.js';
 import {
   ACTION_IPC_CHANNELS,
   SETTINGS_IPC_CHANNELS,
   type ActivityWatchPauseAction,
 } from '../shared/ipc.js';
-import type { ActivityWatchSettingsViewModel } from '../shared/settings.js';
+import type {
+  ActivityWatchSettingsSaveInput,
+  ActivityWatchSettingsViewModel,
+} from '../shared/settings.js';
 
 export type ActivityWatchSettingsApi = {
   load(): Promise<ActivityWatchSettingsViewModel>;
-  save(settings: AppSettings): Promise<ActivityWatchSettingsViewModel>;
+  save(input: ActivityWatchSettingsSaveInput): Promise<ActivityWatchSettingsViewModel>;
 };
 
 export type ActivityWatchActionsApi = {
@@ -59,8 +61,8 @@ export function createActivityWatchApi(
       load() {
         return invokeSettingsBridge(invoke, SETTINGS_IPC_CHANNELS.load);
       },
-      save(settings) {
-        return invokeSettingsBridge(invoke, SETTINGS_IPC_CHANNELS.save, settings);
+      save(input) {
+        return invokeSettingsBridge(invoke, SETTINGS_IPC_CHANNELS.save, input);
       },
     },
     actions: {
@@ -97,7 +99,7 @@ export function installActivityWatchApi(
 async function invokeSettingsBridge(
   invoke: InvokeBridge | undefined,
   channel: string,
-  payload?: AppSettings,
+  payload?: ActivityWatchSettingsSaveInput,
 ): Promise<ActivityWatchSettingsViewModel> {
   if (!invoke) {
     throw new Error('ActivityWatch preload invoke bridge is unavailable');

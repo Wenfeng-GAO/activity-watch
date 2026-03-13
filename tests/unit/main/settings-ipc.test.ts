@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { SETTINGS_IPC_CHANNELS } from '../../../src/shared/ipc.js';
-import type { ActivityWatchSettingsViewModel } from '../../../src/shared/settings.js';
+import type {
+  ActivityWatchSettingsSaveInput,
+  ActivityWatchSettingsViewModel,
+} from '../../../src/shared/settings.js';
 import { createSettingsIpcParticipant } from '../../../src/main/settings-ipc.js';
 
 describe('settings IPC wiring', () => {
@@ -25,6 +28,10 @@ describe('settings IPC wiring', () => {
       ...storedSettings,
       captureIntervalMinutes: 5,
       launchAtLogin: true,
+    };
+    const saveInput: ActivityWatchSettingsSaveInput = {
+      settings: nextSettings,
+      modelApiKey: 'sk-new-123',
     };
     const ipcMain = {
       handle: vi.fn(),
@@ -68,14 +75,12 @@ describe('settings IPC wiring', () => {
     }
 
     await expect(loadHandler()).resolves.toEqual(storedSettingsViewModel);
-    await expect(saveHandler(undefined, nextSettings)).resolves.toEqual({
+    await expect(saveHandler(undefined, saveInput)).resolves.toEqual({
       settings: nextSettings,
       hasModelApiKey: true,
     } satisfies ActivityWatchSettingsViewModel);
     expect(settingsService.load).toHaveBeenCalledTimes(1);
-    expect(settingsService.save).toHaveBeenCalledWith({
-      settings: nextSettings,
-    });
+    expect(settingsService.save).toHaveBeenCalledWith(saveInput);
     expect(electronApp.setLoginItemSettings).toHaveBeenCalledWith({
       openAtLogin: true,
     });
