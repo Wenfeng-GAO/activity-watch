@@ -5,8 +5,13 @@ import type {
   CreateSkippedSampleInput,
   SamplesRepository,
 } from '../lib/storage/samples-repository.js';
+import { collectFrontmostAppName } from './context.js';
 import { isExcludedApp } from './excluded-app-matcher.js';
-import { createScreenshotSha256 } from './screenshot.js';
+import {
+  createScreenshotSha256,
+  writeTimestampedScreenshotFile,
+  type WriteTimestampedScreenshotFileInput,
+} from './screenshot.js';
 
 export type CaptureSkipReason =
   | 'paused'
@@ -87,6 +92,28 @@ export interface ActivityWatchCapturePipeline {
 export interface RunCapturePipelineDependencies {
   pipeline: Pick<ActivityWatchCapturePipeline, 'run'>;
   now?: () => Date;
+}
+
+export type FrontmostAppCollector = () =>
+  | {
+      frontmostApp: string | null;
+    }
+  | Promise<{
+      frontmostApp: string | null;
+    }>;
+
+export type CaptureScreenshotWriter = (
+  input: WriteTimestampedScreenshotFileInput,
+) => Promise<string>;
+
+export interface CreateMacOsCapturePipelineDependencies {
+  screenshotsDir: string;
+  excludedApps?: string[];
+  getPauseUntil?: () => Date | null;
+  collectFrontmostApp?: FrontmostAppCollector;
+  writeScreenshotFile?: CaptureScreenshotWriter;
+  createSkippedResult?: typeof createSkippedCaptureResult;
+  createCapturedResult?: typeof createCapturedCaptureResult;
 }
 
 export class ActivityWatchCapturePipelineError extends Error {
@@ -190,6 +217,52 @@ export async function runManualCapturePipeline(
   return runCapturePipeline(dependencies, 'manual');
 }
 
+export function createMacOsCapturePipeline(
+  dependencies: CreateMacOsCapturePipelineDependencies,
+): ActivityWatchCapturePipeline {
+  const collectFrontmostApp =
+    dependencies.collectFrontmostApp ?? collectFrontmostAppName;
+  const writeScreenshotFile =
+    dependencies.writeScreenshotFile ?? writeTimestampedScreenshotFile;
+  const createSkippedResult =
+    dependencies.createSkippedResult ?? createSkippedCaptureResult;
+  const createCapturedResult =
+    dependencies.createCapturedResult ?? createCapturedCaptureResult;
+
+  return {
+    async run(input) {
+      const frontmostApp = await resolveFrontmostApp(collectFrontmostApp);
+      const decision = shouldSkipCapture({
+        now: input.requestedAt,
+        pauseUntil: dependencies.getPauseUntil?.() ?? null,
+        frontmostApp,
+        excludedApps: dependencies.excludedApps ?? [],
+      });
+
+      if (decision.skip) {
+        return createSkippedResult({
+          capturedAt: input.requestedAt,
+          captureSource: input.captureSource,
+          skipReason: decision.reason,
+          frontmostApp,
+        });
+      }
+
+      const imagePath = await writeScreenshotFile({
+        screenshotsDir: dependencies.screenshotsDir,
+        capturedAt: input.requestedAt,
+      });
+
+      return createCapturedResult({
+        capturedAt: input.requestedAt,
+        captureSource: input.captureSource,
+        imagePath,
+        frontmostApp,
+      });
+    },
+  };
+}
+
 async function runCapturePipeline(
   dependencies: RunCapturePipelineDependencies,
   captureSource: ActivityWatchCaptureSource,
@@ -203,5 +276,15 @@ async function runCapturePipeline(
     return await dependencies.pipeline.run(input);
   } catch (error) {
     throw new ActivityWatchCapturePipelineError(input, { cause: error });
+  }
+}
+
+async function resolveFrontmostApp(
+  collectFrontmostApp: FrontmostAppCollector,
+): Promise<string | null> {
+  try {
+    return (await collectFrontmostApp()).frontmostApp;
+  } catch {
+    return null;
   }
 }

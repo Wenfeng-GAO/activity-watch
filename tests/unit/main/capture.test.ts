@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ActivityWatchCapturePipelineError,
+  createMacOsCapturePipeline,
   createCapturedCaptureResult,
   createSkippedCaptureResult,
   runManualCapturePipeline,
@@ -197,5 +198,107 @@ describe('capture pipeline contract', () => {
         { cause },
       ),
     );
+  });
+
+  it('collects the frontmost app and attaches it to captured results', async () => {
+    const collectFrontmostApp = vi.fn(async () => ({
+      frontmostApp: 'Visual Studio Code',
+    }));
+    const writeScreenshotFile = vi.fn(async () => '/tmp/capture-1.png');
+    const createCapturedResult = vi.fn(async (input) => ({
+      status: 'captured' as const,
+      id: 'capture-collected-app-1',
+      capturedAt: input.capturedAt.toISOString(),
+      imagePath: input.imagePath,
+      imageSha256: 'sha-capture-1',
+      frontmostApp: input.frontmostApp ?? null,
+      windowTitle: input.windowTitle ?? null,
+      captureSource: input.captureSource,
+      createdAt: '2026-03-13T05:00:01.000Z',
+      updatedAt: '2026-03-13T05:00:01.000Z',
+    }));
+
+    const pipeline = createMacOsCapturePipeline({
+      screenshotsDir: '/tmp/screenshots',
+      excludedApps: [],
+      collectFrontmostApp,
+      writeScreenshotFile,
+      createCapturedResult,
+    });
+
+    await expect(
+      pipeline.run({
+        captureSource: 'scheduler',
+        requestedAt: new Date('2026-03-13T05:00:00.000Z'),
+      }),
+    ).resolves.toEqual({
+      status: 'captured',
+      id: 'capture-collected-app-1',
+      capturedAt: '2026-03-13T05:00:00.000Z',
+      imagePath: '/tmp/capture-1.png',
+      imageSha256: 'sha-capture-1',
+      frontmostApp: 'Visual Studio Code',
+      windowTitle: null,
+      captureSource: 'scheduler',
+      createdAt: '2026-03-13T05:00:01.000Z',
+      updatedAt: '2026-03-13T05:00:01.000Z',
+    });
+
+    expect(collectFrontmostApp).toHaveBeenCalledTimes(1);
+    expect(writeScreenshotFile).toHaveBeenCalledWith({
+      screenshotsDir: '/tmp/screenshots',
+      capturedAt: new Date('2026-03-13T05:00:00.000Z'),
+    });
+    expect(createCapturedResult).toHaveBeenCalledWith({
+      capturedAt: new Date('2026-03-13T05:00:00.000Z'),
+      captureSource: 'scheduler',
+      imagePath: '/tmp/capture-1.png',
+      frontmostApp: 'Visual Studio Code',
+    });
+  });
+
+  it('falls back to a null frontmost app when app collection fails', async () => {
+    const collectFrontmostApp = vi.fn(async () => {
+      throw new Error('osascript failed');
+    });
+    const createCapturedResult = vi.fn(async (input) => ({
+      status: 'captured' as const,
+      id: 'capture-collected-app-2',
+      capturedAt: input.capturedAt.toISOString(),
+      imagePath: input.imagePath,
+      imageSha256: 'sha-capture-2',
+      frontmostApp: input.frontmostApp ?? null,
+      windowTitle: input.windowTitle ?? null,
+      captureSource: input.captureSource,
+      createdAt: '2026-03-13T05:05:01.000Z',
+      updatedAt: '2026-03-13T05:05:01.000Z',
+    }));
+
+    const pipeline = createMacOsCapturePipeline({
+      screenshotsDir: '/tmp/screenshots',
+      collectFrontmostApp,
+      writeScreenshotFile: vi.fn(async () => '/tmp/capture-2.png'),
+      createCapturedResult,
+    });
+
+    await expect(
+      pipeline.run({
+        captureSource: 'manual',
+        requestedAt: new Date('2026-03-13T05:05:00.000Z'),
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        status: 'captured',
+        frontmostApp: null,
+        captureSource: 'manual',
+      }),
+    );
+
+    expect(createCapturedResult).toHaveBeenCalledWith({
+      capturedAt: new Date('2026-03-13T05:05:00.000Z'),
+      captureSource: 'manual',
+      imagePath: '/tmp/capture-2.png',
+      frontmostApp: null,
+    });
   });
 });

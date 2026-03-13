@@ -126,6 +126,7 @@ export {
 } from './model-connection-service.js';
 export {
   ActivityWatchCapturePipelineError,
+  createMacOsCapturePipeline,
   createCapturedCaptureResult,
   createSkippedCaptureResult,
   persistCaptureResult,
@@ -136,12 +137,15 @@ export {
   type ActivityWatchCapturePipelineInput,
   type ActivityWatchCapturePipelineResult,
   type ActivityWatchCaptureSource,
+  type CaptureScreenshotWriter,
   type CaptureDecision,
   type CaptureSkipReason,
+  type CreateMacOsCapturePipelineDependencies,
   type CreateCapturedCaptureResultDependencies,
   type CreateCapturedCaptureResultInput,
   type CreateSkippedCaptureResultDependencies,
   type CreateSkippedCaptureResultInput,
+  type FrontmostAppCollector,
   type PersistedCaptureResult,
   type PersistedCapturedResult,
   type PersistedSkippedResult,
