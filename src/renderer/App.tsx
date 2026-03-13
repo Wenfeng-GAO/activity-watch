@@ -22,6 +22,7 @@ import {
   SettingsPage,
   type SettingsFormField,
   type SettingsFormState,
+  type SettingsSaveStatus,
 } from './pages/SettingsPage';
 
 const appName = 'Activity Watch';
@@ -110,6 +111,33 @@ export async function saveSettingsFormState(
       settings: toAppSettings(formState),
     }),
   );
+}
+
+export async function persistSettingsFormState(
+  settingsApi: RendererSettingsApi,
+  formState: SettingsFormState,
+): Promise<
+  | {
+      formState: SettingsFormState;
+      saveStatus: SettingsSaveStatus;
+    }
+  | {
+      saveStatus: SettingsSaveStatus;
+    }
+> {
+  try {
+    return {
+      formState: await saveSettingsFormState(settingsApi, formState),
+      saveStatus: createSettingsSaveStatus('success', 'Settings saved.'),
+    };
+  } catch {
+    return {
+      saveStatus: createSettingsSaveStatus(
+        'failure',
+        'Failed to save settings.',
+      ),
+    };
+  }
 }
 
 export async function loadOnboardingPermissionSnapshot(
@@ -216,7 +244,9 @@ function SettingsApp() {
     createDefaultSettingsFormState,
   );
   const [statusMessage, setStatusMessage] = useState<string>();
-  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SettingsSaveStatus>({
+    status: 'idle',
+  });
 
   useEffect(() => {
     const settingsApi = getSettingsApi();
@@ -258,36 +288,36 @@ function SettingsApp() {
       ...currentFormState,
       [field]: value,
     } as SettingsFormState));
-    setStatusMessage(undefined);
+    setSaveStatus({ status: 'idle' });
   }
 
   async function handleSave() {
     const settingsApi = getSettingsApi();
 
     if (!settingsApi) {
-      setStatusMessage('Settings API unavailable.');
+      setSaveStatus(
+        createSettingsSaveStatus('failure', 'Settings API unavailable.'),
+      );
       return;
     }
 
-    setIsSaving(true);
+    setSaveStatus(createSettingsSaveStatus('saving', 'Saving settings...'));
 
-    try {
-      const savedFormState = await saveSettingsFormState(settingsApi, formState);
-      setFormState(savedFormState);
-      setStatusMessage('Saved settings.');
-    } catch {
-      setStatusMessage('Failed to save settings.');
-    } finally {
-      setIsSaving(false);
+    const result = await persistSettingsFormState(settingsApi, formState);
+
+    if ('formState' in result) {
+      setFormState(result.formState);
     }
+
+    setSaveStatus(result.saveStatus);
   }
 
   return (
     <SettingsPage
       appName={appName}
       formState={formState}
-      isSaving={isSaving}
       statusMessage={statusMessage}
+      saveStatus={saveStatus}
       onFieldChange={handleFieldChange}
       onSave={handleSave}
     />
@@ -337,6 +367,16 @@ function parseModelProviderField(
   fallback: AppSettings['modelProvider'],
 ): AppSettings['modelProvider'] {
   return value === 'openai-compatible' ? value : fallback;
+}
+
+function createSettingsSaveStatus(
+  status: Exclude<SettingsSaveStatus['status'], 'idle'>,
+  message: string,
+): SettingsSaveStatus {
+  return {
+    status,
+    message,
+  };
 }
 
 async function refreshOnboardingPermissionSnapshot(

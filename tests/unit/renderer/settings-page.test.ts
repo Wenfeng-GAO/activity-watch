@@ -10,31 +10,28 @@ import type {
 
 import {
   loadSettingsFormState,
+  persistSettingsFormState,
   saveSettingsFormState,
 } from '../../../src/renderer/App';
 import {
   SettingsPage,
+  type SettingsSaveStatus,
   type SettingsFormState,
 } from '../../../src/renderer/pages/SettingsPage';
 
 describe('settings page', () => {
   it('renders editable settings fields and current values', () => {
-    const formState: SettingsFormState = {
+    const formState = createSettingsFormState({
       captureIntervalMinutes: '15',
       screenshotRetentionDays: '30',
       summaryGenerateTime: '20:45',
       excludedApps: 'Slack\n1Password',
-      modelProvider: 'openai-compatible',
-      modelBaseUrl: 'https://api.openai.com/v1',
-      visionModel: 'gpt-4.1-mini',
-      summaryModel: 'gpt-4.1-mini',
-      hasModelApiKey: true,
       launchAtLogin: true,
-    };
+    });
     const html = renderToStaticMarkup(
       createElement(SettingsPage, {
         formState,
-        statusMessage: 'Saved settings.',
+        saveStatus: createSettingsSaveStatus('success', 'Settings saved.'),
       }),
     );
 
@@ -62,24 +59,20 @@ describe('settings page', () => {
     expect(html).toContain('name="launchAtLogin"');
     expect(html).toContain('checked=""');
     expect(html).toContain('Save Settings');
-    expect(html).toContain('Saved settings.');
+    expect(html).toContain('Settings saved.');
   });
 
   it('renders a missing API key state without exposing any secret value', () => {
     const html = renderToStaticMarkup(
       createElement(SettingsPage, {
-        formState: {
+        formState: createSettingsFormState({
           captureIntervalMinutes: '10',
           screenshotRetentionDays: '7',
           summaryGenerateTime: '21:30',
-          excludedApps: '',
-          modelProvider: 'openai-compatible',
           modelBaseUrl: 'https://models.example.com/v1',
-          visionModel: 'gpt-4.1-mini',
           summaryModel: 'o4-mini',
           hasModelApiKey: false,
-          launchAtLogin: false,
-        },
+        }),
       }),
     );
 
@@ -87,6 +80,36 @@ describe('settings page', () => {
     expect(html).toContain('No API key stored.');
     expect(html).not.toContain('Stored securely in Keychain.');
     expect(html).not.toContain('sk-live-');
+  });
+
+  it('renders visible saving feedback while a save is in progress', () => {
+    const html = renderToStaticMarkup(
+      createElement(SettingsPage, {
+        formState: createSettingsFormState(),
+        saveStatus: createSettingsSaveStatus('saving', 'Saving settings...'),
+      }),
+    );
+
+    expect(html).toContain('Saving...');
+    expect(html).toContain('Saving settings...');
+    expect(html).toContain('role="status"');
+    expect(html).toContain('disabled=""');
+  });
+
+  it('renders failure feedback as an alert when persistence fails', () => {
+    const html = renderToStaticMarkup(
+      createElement(SettingsPage, {
+        formState: createSettingsFormState(),
+        saveStatus: createSettingsSaveStatus(
+          'failure',
+          'Failed to save settings.',
+        ),
+      }),
+    );
+
+    expect(html).toContain('Save Settings');
+    expect(html).toContain('Failed to save settings.');
+    expect(html).toContain('role="alert"');
   });
 
   it('loads and saves settings through the preload settings API', async () => {
@@ -172,4 +195,84 @@ describe('settings page', () => {
       settings: savedSettings,
     } satisfies ActivityWatchSettingsSaveInput);
   });
+
+  it('maps a successful save result to success feedback and the persisted form state', async () => {
+    const savedSettings: AppSettings = {
+      captureIntervalMinutes: 20,
+      screenshotRetentionDays: 60,
+      summaryGenerateTime: '19:30',
+      excludedApps: ['Calendar', 'Mail'],
+      modelProvider: 'openai-compatible',
+      modelBaseUrl: 'https://openrouter.ai/api/v1',
+      visionModel: 'gpt-4.1',
+      summaryModel: 'gpt-4.1-mini',
+      launchAtLogin: false,
+    };
+    const settingsApi = {
+      load: vi.fn(),
+      save: vi.fn(async () => ({
+        settings: savedSettings,
+        hasModelApiKey: true,
+      })),
+    };
+
+    await expect(
+      persistSettingsFormState(settingsApi, createSettingsFormState()),
+    ).resolves.toEqual({
+      formState: createSettingsFormState({
+        captureIntervalMinutes: '20',
+        screenshotRetentionDays: '60',
+        summaryGenerateTime: '19:30',
+        excludedApps: 'Calendar\nMail',
+        modelBaseUrl: 'https://openrouter.ai/api/v1',
+        visionModel: 'gpt-4.1',
+        summaryModel: 'gpt-4.1-mini',
+        launchAtLogin: false,
+      }),
+      saveStatus: createSettingsSaveStatus('success', 'Settings saved.'),
+    });
+  });
+
+  it('maps a failed save result to failure feedback from the real persistence error', async () => {
+    const settingsApi = {
+      load: vi.fn(),
+      save: vi.fn(async () => {
+        throw new Error('persistence failed');
+      }),
+    };
+
+    await expect(
+      persistSettingsFormState(settingsApi, createSettingsFormState()),
+    ).resolves.toEqual({
+      saveStatus: createSettingsSaveStatus(
+        'failure',
+        'Failed to save settings.',
+      ),
+    });
+  });
 });
+
+function createSettingsFormState(
+  overrides: Partial<SettingsFormState> = {},
+): SettingsFormState {
+  return {
+    captureIntervalMinutes: '15',
+    screenshotRetentionDays: '30',
+    summaryGenerateTime: '20:45',
+    excludedApps: 'Slack\n1Password',
+    modelProvider: 'openai-compatible',
+    modelBaseUrl: 'https://api.openai.com/v1',
+    visionModel: 'gpt-4.1-mini',
+    summaryModel: 'gpt-4.1-mini',
+    hasModelApiKey: true,
+    launchAtLogin: true,
+    ...overrides,
+  };
+}
+
+function createSettingsSaveStatus(
+  status: SettingsSaveStatus['status'],
+  message: string,
+): SettingsSaveStatus {
+  return { status, message };
+}

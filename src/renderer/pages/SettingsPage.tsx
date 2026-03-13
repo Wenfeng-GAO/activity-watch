@@ -1,5 +1,15 @@
 import type { FormEvent } from 'react';
 
+export type SettingsSaveStatus =
+  | {
+      status: 'idle';
+      message?: string;
+    }
+  | {
+      status: 'saving' | 'success' | 'failure';
+      message: string;
+    };
+
 export type SettingsFormState = {
   captureIntervalMinutes: string;
   screenshotRetentionDays: string;
@@ -19,8 +29,8 @@ export type SettingsFormValue = SettingsFormState[SettingsFormField];
 export type SettingsPageProps = {
   appName?: string;
   formState: SettingsFormState;
-  isSaving?: boolean;
   statusMessage?: string;
+  saveStatus?: SettingsSaveStatus;
   onFieldChange?: (field: SettingsFormField, value: SettingsFormValue) => void;
   onSave?: () => void | Promise<void>;
 };
@@ -28,12 +38,13 @@ export type SettingsPageProps = {
 export function SettingsPage({
   appName = 'Activity Watch',
   formState,
-  isSaving = false,
   statusMessage,
+  saveStatus = { status: 'idle' },
   onFieldChange,
   onSave,
 }: SettingsPageProps) {
   const readOnly = onFieldChange === undefined;
+  const isSaving = saveStatus.status === 'saving';
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -171,6 +182,7 @@ export function SettingsPage({
         </button>
       </form>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
+      {renderSaveStatus(saveStatus)}
     </main>
   );
 }
@@ -179,4 +191,16 @@ function getModelApiKeyStatusMessage(hasModelApiKey: boolean) {
   return hasModelApiKey
     ? 'Stored securely in Keychain.'
     : 'No API key stored.';
+}
+
+function renderSaveStatus(saveStatus: SettingsSaveStatus) {
+  if (saveStatus.status === 'idle') {
+    return null;
+  }
+
+  if (saveStatus.status === 'failure') {
+    return <p role="alert">{saveStatus.message}</p>;
+  }
+
+  return <p role="status">{saveStatus.message}</p>;
 }
