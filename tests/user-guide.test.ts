@@ -23,6 +23,7 @@ describe('end-user guide', () => {
     expect(guide).toContain('npm run package:mac:unsigned');
     expect(guide).toContain('npm run typecheck');
     expect(guide).toContain('npm test');
+    expect(guide).toContain('npm run verify:release-candidate');
     expect(guide).toContain('dist/mac*/Activity Watch.app');
 
     expect(guide).toContain('Screen Recording');
@@ -40,5 +41,6 @@ describe('end-user guide', () => {
     expect(guide).toContain('<appDataDir>/screenshots');
     expect(guide).toContain('<appDataDir>/summaries');
     expect(guide).toContain('<appDataDir>/logs');
+    expect(guide).toContain('release candidate');
   });
 });

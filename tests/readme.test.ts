@@ -15,6 +15,7 @@ describe('README', () => {
     expect(readme).toContain('npm run dev');
     expect(readme).toContain('npm test');
     expect(readme).toContain('npm run typecheck');
+    expect(readme).toContain('npm run verify:release-candidate');
     expect(readme).toContain('npm run package:mac:unsigned');
     expect(readme).toContain('dist/mac*/Activity Watch.app');
     expect(readme).toContain('docs/user-guide.md');
@@ -41,5 +42,6 @@ describe('README', () => {
     expect(readme).toContain('scripts/ralph/ralph.sh');
     expect(readme).toContain('--tool codex');
     expect(readme).toContain('max_iterations');
+    expect(readme).toContain('release candidate');
   });
 });

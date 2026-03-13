@@ -7,6 +7,7 @@ const REQUIRED_SCRIPTS = [
   'preview',
   'typecheck',
   'test',
+  'verify:release-candidate',
   'package:mac:unsigned',
 ];
 const REQUIRED_DEPENDENCIES = ['better-sqlite3', 'react', 'react-dom', 'zod'];
@@ -32,6 +33,9 @@ describe('package manifest', () => {
     }
 
     expect(manifest.scripts?.test).toBe('vitest run');
+    expect(manifest.scripts?.['verify:release-candidate']).toBe(
+      "npm run typecheck && npm run build && npx vitest run tests/integration/onboarding-workflow.test.ts tests/integration/settings-tray-workflow.test.ts tests/integration/full-workflow.test.ts && npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')",
+    );
     expect(manifest.scripts?.['package:mac:unsigned']).toBe(
       'npm run build && electron-builder --config electron-builder.json --dir --mac --publish never',
     );

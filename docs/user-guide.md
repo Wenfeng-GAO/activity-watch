@@ -40,6 +40,14 @@ npm run typecheck
 npm test
 ```
 
+For release candidate verification, prefer the single repo command:
+
+```bash
+npm run verify:release-candidate
+```
+
+This command runs typecheck, Electron build, the key automated end-to-end workflows, and then a tracked-file full Vitest pass so release checks are not polluted by unrelated untracked local WIP tests.
+
 ## First Run
 
 On the first successful launch, Activity Watch is expected to guide you through onboarding before normal background capture begins.
@@ -280,6 +288,12 @@ If outputs are still missing, run:
 ```bash
 npm run typecheck
 npm test
+```
+
+Before cutting a release candidate, run:
+
+```bash
+npm run verify:release-candidate
 ```
 
 Then re-run the app and verify the required permissions on macOS again.

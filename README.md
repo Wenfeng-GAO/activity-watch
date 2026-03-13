@@ -47,6 +47,14 @@ npm run typecheck
 npm test
 ```
 
+发布 release candidate 前，统一跑这条命令：
+
+```bash
+npm run verify:release-candidate
+```
+
+它会顺序执行 typecheck、Electron 构建、关键自动化 end-to-end workflow，以及基于 tracked test files 的全量 Vitest 校验。这里刻意不用裸 `npm test` 作为最终发布门禁，是为了避开当前工作区里可能存在的未跟踪本地 WIP 测试文件污染。
+
 如果机器上缺少 Xcode Command Line Tools，`better-sqlite3` 的原生重建可能会让打包命令失败；先安装好命令行工具再重试。
 
 ## First Run
@@ -165,6 +173,12 @@ SLEEP_SECONDS=1 ./scripts/ralph/ralph.sh --tool codex 10
 - 直接在本地默认分支 `main` 上完成 story
 - 完成后更新 `prd.json` 和 `progress.txt`
 - 不要在 Ralph 迭代里自动 `push origin`
+
+如果你要做发布前 release candidate 自检，优先执行：
+
+```bash
+npm run verify:release-candidate
+```
 
 ## Useful Files
 

@@ -1,6 +1,7 @@
 # Ralph Progress Log
 Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
+- For release-candidate verification in this workspace, compose one repo-level npm script that runs `typecheck`, production `build`, the key fixture-backed end-to-end workflows, and then a tracked-file Vitest sweep via `git ls-files`; this keeps the release gate reproducible even when untracked local WIP tests exist.
 - For plain-Vitest full-workflow E2E, drive exactly one user entry point through the real runtime-actions IPC plus preload bridge, then let a dedicated harness continue analysis and summary work against the same real SQLite workspace and fixture provider; this proves the primary product chain without Electron automation.
 - For future end-to-end stories, keep fixture mode in a dedicated main-process module that loads a JSON fixture file from env, seeds the real SQLite/filesystem workspace, and serves deterministic analysis responses by screenshot-path matching; this lets E2E reuse production repositories and file layouts without calling external model APIs.
 - For cross-layer onboarding/settings E2E in plain Vitest, wire the real main-process IPC participant into a fake `ipcMain` handler map, drive it through the real preload API with `electron` mocked, and assert visible renderer states from server-rendered page markup; this keeps main/preload/renderer contracts covered without launching Electron.
@@ -921,4 +922,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: The single-entry full-workflow E2E harness pattern has been promoted into `Codebase Patterns`; future primary-path stories should reuse one IPC-driven user entry plus shared fixture-backed background services instead of hand-seeding already-analyzed rows.
   - Gotchas encountered: Test-only manual-capture pipelines still need to create the screenshot directory before writing fixture image bytes, otherwise the real manual-capture action wraps the filesystem failure in `ActivityWatchCapturePipelineError`.
   - Useful context: There is still no nearby project `AGENTS.md`; browser tooling was not available here, so this workflow was verified through shared IPC/contracts plus real repository/filesystem state, and the user's unrelated changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched.
+---
+## [2026-03-13 17:38:42 CST] - US-085
+- What was implemented: Added a single `npm run verify:release-candidate` command that runs repo typecheck, production Electron build, the key fixture-backed onboarding/settings-tray/full-workflow end-to-end tests, and then a tracked-file full Vitest sweep; documented the release candidate verification flow in both `README.md` and `docs/user-guide.md`.
+- Files changed: `package.json`, `README.md`, `docs/user-guide.md`, `tests/package-manifest.test.ts`, `tests/readme.test.ts`, `tests/user-guide.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/package-manifest.test.ts tests/readme.test.ts tests/user-guide.test.ts` (red: missing release-candidate script/doc mentions), `npx vitest run tests/package-manifest.test.ts tests/readme.test.ts tests/user-guide.test.ts` (green), `npm run verify:release-candidate` (green: typecheck, build, onboarding/settings-tray/full-workflow E2E, tracked-file Vitest 84 files / 254 tests)
+- Commit created: `build: add release candidate verification command`
+- Learnings for future iterations:
+  - Patterns discovered: The release-candidate verification command pattern has been promoted into `Codebase Patterns`; future repo-wide quality gates should prefer one documented npm entrypoint over ad hoc command lists in docs.
+  - Gotchas encountered: Bare `npm test` is not a stable release gate in this workspace because untracked local tests can still be picked up; use `git ls-files` to define the tracked verification set inside the release command.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser tooling was not available here, and this story was verified entirely through CLI build/test automation on `main` while leaving the user's unrelated archive/WIP changes untouched.
 ---
