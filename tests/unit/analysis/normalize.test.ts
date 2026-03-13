@@ -47,4 +47,48 @@ describe('normalizeAnalysisResult', () => {
       evidence: null,
     });
   });
+
+  it('falls back to unknown classification when the confidence is too low', () => {
+    const parsed = analysisResultSchema.parse({
+      primary_activity: ' triaging notifications ',
+      category: 'chat',
+      secondary_activity: ' replying in threads ',
+      subject: 'team chat',
+      summary: 'Responding to several quick questions.',
+      confidence: 0.49,
+      evidence: ['Slack is visible'],
+    });
+
+    expect(normalizeAnalysisResult(parsed)).toEqual({
+      primaryActivity: 'unknown',
+      category: 'unknown',
+      secondaryActivity: null,
+      subject: 'team chat',
+      summary: 'Responding to several quick questions.',
+      confidence: 0.49,
+      evidence: ['Slack is visible'],
+    });
+  });
+
+  it('falls back to unknown classification when the category is outside the approved set', () => {
+    const parsed = analysisResultSchema.parse({
+      primary_activity: ' triaging notifications ',
+      category: 'email',
+      secondary_activity: ' sorting labels ',
+      subject: 'inbox',
+      summary: 'Reviewing recent message traffic.',
+      confidence: 0.88,
+      evidence: ['Mail is visible'],
+    });
+
+    expect(normalizeAnalysisResult(parsed)).toEqual({
+      primaryActivity: 'unknown',
+      category: 'unknown',
+      secondaryActivity: null,
+      subject: 'inbox',
+      summary: 'Reviewing recent message traffic.',
+      confidence: 0.88,
+      evidence: ['Mail is visible'],
+    });
+  });
 });

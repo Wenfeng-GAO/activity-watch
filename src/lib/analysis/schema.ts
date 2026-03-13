@@ -14,10 +14,11 @@ export const ANALYSIS_CATEGORIES = [
 ] as const;
 
 export const analysisCategorySchema = z.enum(ANALYSIS_CATEGORIES);
+const rawAnalysisCategorySchema = z.string().trim().min(1);
 
 export const analysisResultSchema = z.object({
   primary_activity: z.string().trim().min(1),
-  category: analysisCategorySchema,
+  category: rawAnalysisCategorySchema,
   secondary_activity: z.string().trim().min(1).nullable(),
   subject: z.string().trim().min(1),
   summary: z.string().trim().min(1),

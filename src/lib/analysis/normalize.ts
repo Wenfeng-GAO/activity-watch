@@ -1,4 +1,8 @@
-import type { AnalysisCategory, AnalysisResult } from './schema.js';
+import {
+  ANALYSIS_CATEGORIES,
+  type AnalysisCategory,
+  type AnalysisResult,
+} from './schema.js';
 
 export type NormalizedAnalysisResult = {
   primaryActivity: string;
@@ -10,16 +14,29 @@ export type NormalizedAnalysisResult = {
   evidence: string[] | null;
 };
 
+const LOW_CONFIDENCE_THRESHOLD = 0.5;
+const UNKNOWN_ACTIVITY = 'unknown';
+
 export function normalizeAnalysisResult(
   result: AnalysisResult,
 ): NormalizedAnalysisResult {
   const primaryActivity = normalizeText(result.primary_activity);
-  const secondaryActivity = normalizeOptionalText(result.secondary_activity);
+  const normalizedCategory = normalizeCategory(result.category);
+  const shouldUseFallbackClassification =
+    result.confidence < LOW_CONFIDENCE_THRESHOLD ||
+    normalizedCategory === UNKNOWN_ACTIVITY;
+  const secondaryActivity = shouldUseFallbackClassification
+    ? null
+    : normalizeOptionalText(result.secondary_activity);
   const evidence = normalizeEvidence(result.evidence);
 
   return {
-    primaryActivity,
-    category: result.category,
+    primaryActivity: shouldUseFallbackClassification
+      ? UNKNOWN_ACTIVITY
+      : primaryActivity,
+    category: shouldUseFallbackClassification
+      ? UNKNOWN_ACTIVITY
+      : normalizedCategory,
     secondaryActivity:
       secondaryActivity !== null &&
       secondaryActivity.toLowerCase() === primaryActivity.toLowerCase()
@@ -30,6 +47,12 @@ export function normalizeAnalysisResult(
     confidence: result.confidence,
     evidence,
   };
+}
+
+function normalizeCategory(value: string): AnalysisCategory {
+  return ANALYSIS_CATEGORIES.includes(value as AnalysisCategory)
+    ? (value as AnalysisCategory)
+    : UNKNOWN_ACTIVITY;
 }
 
 function normalizeOptionalText(value: string | null): string | null {

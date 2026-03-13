@@ -209,4 +209,88 @@ describe('executeSampleAnalysis', () => {
       errorMessage: 'provider unavailable',
     });
   });
+
+  it('normalizes invalid categories to unknown instead of failing the sample', async () => {
+    const samplesRepository = {
+      update: vi.fn(),
+    };
+    const providerInput = createProviderInput();
+    const buildProviderInput = vi.fn(async () => providerInput);
+    const provider = {
+      analyzeScreenshot: vi.fn(async () => ({
+        provider: 'openai-compatible',
+        model: 'gpt-4.1-mini',
+        rawText: JSON.stringify({
+          primary_activity: ' triaging notifications ',
+          category: 'email',
+          secondary_activity: ' sorting labels ',
+          subject: ' inbox ',
+          summary: ' Reviewing recent message traffic. ',
+          confidence: 0.88,
+          evidence: ['Mail', 'Notification Center'],
+        }),
+      })),
+    };
+
+    await expect(
+      executeSampleAnalysis(
+        {
+          samplesRepository,
+          provider,
+          buildProviderInput,
+          now: () => new Date('2026-03-13T10:00:15.000Z'),
+        },
+        {
+          id: 'sample-analysis-4',
+          capturedAt: '2026-03-13T10:00:00.000Z',
+          imagePath: '/tmp/screenshots/2026-03-13/sample-4.png',
+          frontmostApp: 'Mail',
+          windowTitle: 'Inbox',
+          analysisAttempts: 1,
+        },
+      ),
+    ).resolves.toEqual({
+      status: 'success',
+      sampleId: 'sample-analysis-4',
+      rawModel: {
+        primary_activity: ' triaging notifications ',
+        category: 'email',
+        secondary_activity: ' sorting labels ',
+        subject: ' inbox ',
+        summary: ' Reviewing recent message traffic. ',
+        confidence: 0.88,
+        evidence: ['Mail', 'Notification Center'],
+      },
+      normalized: {
+        primaryActivity: 'unknown',
+        category: 'unknown',
+        secondaryActivity: null,
+        subject: 'inbox',
+        summary: 'Reviewing recent message traffic.',
+        confidence: 0.88,
+        evidence: ['Mail', 'Notification Center'],
+      },
+      providerResult: {
+        provider: 'openai-compatible',
+        model: 'gpt-4.1-mini',
+        rawText: JSON.stringify({
+          primary_activity: ' triaging notifications ',
+          category: 'email',
+          secondary_activity: ' sorting labels ',
+          subject: ' inbox ',
+          summary: ' Reviewing recent message traffic. ',
+          confidence: 0.88,
+          evidence: ['Mail', 'Notification Center'],
+        }),
+      },
+    });
+
+    expect(samplesRepository.update).toHaveBeenCalledWith('sample-analysis-4', {
+      analysisStatus: 'success',
+      analysisAttempts: 2,
+      analysisLastFailedAt: null,
+      analysisNextRetryAt: null,
+      errorMessage: null,
+    });
+  });
 });

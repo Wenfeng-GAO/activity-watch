@@ -1,6 +1,7 @@
 # Ralph Progress Log
 Started: Thu Mar 12 22:55:59 CST 2026
 ## Codebase Patterns
+- Parse raw provider payloads permissively enough to retain recoverable fields (for example free-form `category` strings), then centralize strict domain fallback in `src/lib/analysis/normalize.ts`; this keeps bad-but-usable model output from being retried forever while still guaranteeing stored activity rows use approved categories.
 - Build vision-provider execution in two layers: a main-process input builder that composes prompt generation, screenshot byte loading, and MIME inference into one structured payload, then keep the provider adapter transport-only over that payload; this keeps analysis queues free of file I/O and makes provider tests pure request-mapping checks.
 - Split screenshot analysis into a single-sample executor that owns provider I/O, schema validation, normalization, and sample status updates, then keep queue-level modules responsible only for iterating pending work and composing downstream persistence; this keeps later queue-loop and activity-write stories from re-embedding provider error handling.
 - Persist successful analysis output through a dedicated main-process helper that maps the executor's typed success result into repository writes, then let queue/lifecycle modules compose that helper instead of constructing activity rows inline; this keeps downstream timeline and summary flows coupled to one persistence contract.
@@ -669,4 +670,14 @@ Started: Thu Mar 12 22:55:59 CST 2026
   - Patterns discovered: Keep retry timestamps on the sample row itself and pass an injectable clock through repository/queue seams, so backoff behavior stays deterministic in tests while queue orchestration remains thin.
   - Gotchas encountered: Once sample rows grow new persisted fields, repository-backed capture tests need exact-object updates too; otherwise unrelated persistence specs fail even though the analysis path is correct.
   - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure main-process story, and unrelated user changes under `scripts/ralph/archive/...`, `scripts/ralph/ralph.sh`, `tests/integration/daily-workflow.test.ts`, and untracked `tests/integration/ralph-runner.test.ts` were left untouched outside this focused change.
+---
+## [2026-03-13 15:46:18 CST] - US-062
+- What was implemented: Relaxed raw analysis payload parsing so recoverable free-form categories reach normalization, then added conservative fallback logic that maps invalid categories and confidence below `0.5` to `unknown` classification while preserving the rest of the normalized record shape for downstream persistence and summaries.
+- Files changed: `src/lib/analysis/schema.ts`, `src/lib/analysis/normalize.ts`, `tests/unit/analysis/schema.test.ts`, `tests/unit/analysis/normalize.test.ts`, `tests/unit/main/analysis-executor.test.ts`, `scripts/ralph/prd.json`, `scripts/ralph/progress.txt`
+- Quality checks run: `npx vitest run tests/unit/analysis/normalize.test.ts` (red: low-confidence and invalid-category fallback missing), `npx vitest run tests/unit/analysis/schema.test.ts` (red: schema still rejected recoverable categories), `npx vitest run tests/unit/main/analysis-executor.test.ts` (red: invalid category still failed the sample), `npx vitest run tests/unit/analysis/normalize.test.ts tests/unit/analysis/schema.test.ts tests/unit/main/analysis-executor.test.ts` (green), `npm run typecheck` (green), `npm test` (green, 68 files / 215 tests)
+- Commit created: `feat: normalize low confidence analysis results`
+- Learnings for future iterations:
+  - Patterns discovered: Keep model-output validation split into a permissive ingestion schema and a stricter normalization step when a bad field can safely degrade to a known fallback instead of requiring a retry.
+  - Gotchas encountered: If `analysisResultSchema` stays enum-strict for `category`, invalid-but-otherwise-usable provider output is treated as a hard failure and loops through retry/backoff instead of being downgraded to `unknown`.
+  - Useful context: There is still no nearby project `AGENTS.md`; browser verification was not required for this pure analysis-domain story, and `npm test` is currently green in this workspace including the user's untracked `tests/integration/ralph-runner.test.ts`.
 ---
