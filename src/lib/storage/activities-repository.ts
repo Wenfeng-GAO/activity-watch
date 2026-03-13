@@ -44,6 +44,7 @@ export type DailyActivityRecord = {
 export type ActivitiesRepository = {
   create(activity: CreateActivityInput): void;
   listByDay(day: string): DailyActivityRecord[];
+  deleteBySampleIds(sampleIds: string[]): number;
 };
 
 type DailyActivityRow = {
@@ -131,6 +132,18 @@ export function createActivitiesRepository(
       return selectByDayStatement
         .all(startOfDay, startOfNextDay)
         .map(mapRowToDailyActivityRecord);
+    },
+    deleteBySampleIds(sampleIds) {
+      if (sampleIds.length === 0) {
+        return 0;
+      }
+
+      const placeholders = sampleIds.map(() => '?').join(', ');
+      const result = db
+        .prepare(`DELETE FROM activities WHERE sample_id IN (${placeholders})`)
+        .run(...sampleIds);
+
+      return result.changes;
     },
   };
 }

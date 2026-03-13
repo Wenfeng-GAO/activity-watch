@@ -33,6 +33,7 @@ export type DailySummariesRepository = {
   create(summary: CreateDailySummaryInput): void;
   update(id: string, changes: UpdateDailySummaryInput): void;
   getByDay(day: string): DailySummaryRecord | null;
+  deleteByDay(day: string): void;
 };
 
 type DailySummaryRow = {
@@ -121,6 +122,9 @@ export function createDailySummariesRepository(
     getByDay(day) {
       const row = selectByDayStatement.get(day);
       return row ? mapRowToDailySummaryRecord(row) : null;
+    },
+    deleteByDay(day) {
+      db.prepare('DELETE FROM daily_summaries WHERE day = ?').run(day);
     },
   };
 }

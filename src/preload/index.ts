@@ -29,6 +29,7 @@ export type ActivityWatchSettingsApi = {
 export type ActivityWatchActionsApi = {
   captureNow(): Promise<void>;
   generateSummary(): Promise<void>;
+  deleteTodayData(): Promise<void>;
   openSummariesFolder(): Promise<void>;
   openDataDirectory(): Promise<void>;
   pause(mode: ActivityWatchPauseAction): Promise<void>;
@@ -105,6 +106,9 @@ export function createActivityWatchApi(
       },
       async generateSummary() {
         await invokeActionBridge(invoke, ACTION_IPC_CHANNELS.generateSummary);
+      },
+      async deleteTodayData() {
+        await invokeActionBridge(invoke, ACTION_IPC_CHANNELS.deleteTodayData);
       },
       async openSummariesFolder() {
         await invokeActionBridge(

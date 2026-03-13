@@ -257,4 +257,69 @@ describe('activities repository', () => {
       },
     ]);
   });
+
+  it('deletes activities by sample ids without touching other rows', () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const samplesRepository = createSamplesRepository(db);
+    const repository = createActivitiesRepository(db);
+
+    samplesRepository.insertCapturedSample({
+      id: 'sample-delete-1',
+      capturedAt: '2026-03-13T09:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-13/sample-delete-1.png',
+      imageSha256: 'delete-sha-1',
+      captureSource: 'manual',
+      createdAt: '2026-03-13T09:00:05.000Z',
+      updatedAt: '2026-03-13T09:00:05.000Z',
+    });
+    samplesRepository.insertCapturedSample({
+      id: 'sample-delete-2',
+      capturedAt: '2026-03-13T09:30:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-13/sample-delete-2.png',
+      imageSha256: 'delete-sha-2',
+      captureSource: 'manual',
+      createdAt: '2026-03-13T09:30:05.000Z',
+      updatedAt: '2026-03-13T09:30:05.000Z',
+    });
+    samplesRepository.update('sample-delete-1', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-13T09:00:10.000Z',
+    });
+    samplesRepository.update('sample-delete-2', {
+      analysisStatus: 'success',
+      updatedAt: '2026-03-13T09:30:10.000Z',
+    });
+
+    repository.create({
+      id: 'activity-delete-1',
+      sampleId: 'sample-delete-1',
+      primaryActivity: 'coding',
+      category: 'coding',
+      subject: 'delete-today',
+      summary: 'Delete me.',
+      confidence: 0.9,
+      rawModel: { category: 'coding' },
+      createdAt: '2026-03-13T09:00:15.000Z',
+    });
+    repository.create({
+      id: 'activity-delete-2',
+      sampleId: 'sample-delete-2',
+      primaryActivity: 'reading',
+      category: 'reading',
+      subject: 'keep',
+      summary: 'Keep me.',
+      confidence: 0.8,
+      rawModel: { category: 'reading' },
+      createdAt: '2026-03-13T09:30:15.000Z',
+    });
+
+    expect(repository.deleteBySampleIds(['sample-delete-1'])).toBe(1);
+    expect(repository.listByDay('2026-03-13')).toEqual([
+      expect.objectContaining({
+        id: 'activity-delete-2',
+      }),
+    ]);
+  });
 });

@@ -1,6 +1,7 @@
 export type TrayActionId =
   | 'action.captureNow'
   | 'action.generateSummary'
+  | 'action.deleteTodayData'
   | 'action.openSummariesFolder'
   | 'action.openDataDirectory'
   | 'pause.30Minutes'
@@ -43,6 +44,7 @@ export type TrayMenuItem =
 export type TrayActionHandlers = {
   captureNow: () => void;
   generateSummary: () => void;
+  deleteTodayData: () => void;
   openSummariesFolder: () => void;
   openDataDirectory: () => void;
   pause30Minutes: () => void;
@@ -68,6 +70,7 @@ export function createTrayActionHandlers(
   return {
     captureNow: overrides.captureNow ?? noop,
     generateSummary: overrides.generateSummary ?? noop,
+    deleteTodayData: overrides.deleteTodayData ?? noop,
     openSummariesFolder: overrides.openSummariesFolder ?? noop,
     openDataDirectory: overrides.openDataDirectory ?? noop,
     pause30Minutes: overrides.pause30Minutes ?? noop,
@@ -114,6 +117,12 @@ export function createTrayMenuModel(
       id: 'action.generateSummary',
       label: 'Generate Summary Now',
       onSelect: handlers.generateSummary,
+    },
+    {
+      kind: 'action',
+      id: 'action.deleteTodayData',
+      label: "Delete Today's Data",
+      onSelect: handlers.deleteTodayData,
     },
     {
       kind: 'action',

@@ -69,9 +69,14 @@ export type SamplesRepository = {
   getById(id: string): SampleRecord | null;
   listPendingAnalysisWork(now?: Date | string): SampleRecord[];
   listCapturedWithScreenshots(): SampleRecord[];
+  listByCapturedAtRange(
+    startInclusive: Date | string,
+    endExclusive: Date | string,
+  ): SampleRecord[];
   insertCapturedSample(sample: CreateCapturedSampleInput): void;
   insertSkippedSample(sample: CreateSkippedSampleInput): void;
   update(id: string, changes: UpdateSampleInput): void;
+  deleteByIds(ids: string[]): void;
 };
 
 type SampleRow = {
@@ -171,6 +176,30 @@ const SELECT_CAPTURED_WITH_SCREENSHOTS_SQL = `
   ORDER BY captured_at ASC, created_at ASC
 `;
 
+const SELECT_BY_CAPTURED_AT_RANGE_SQL = `
+  SELECT
+    id,
+    captured_at,
+    image_path,
+    image_sha256,
+    frontmost_app,
+    window_title,
+    capture_source,
+    status,
+    skip_reason,
+    analysis_status,
+    analysis_attempts,
+    analysis_last_failed_at,
+    analysis_next_retry_at,
+    error_message,
+    created_at,
+    updated_at
+  FROM samples
+  WHERE captured_at >= ?
+    AND captured_at < ?
+  ORDER BY captured_at ASC, created_at ASC
+`;
+
 const INSERT_SAMPLE_SQL = `
   INSERT INTO samples (
     id,
@@ -200,6 +229,10 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
   const selectCapturedWithScreenshotsStatement = db.prepare<[], SampleRow>(
     SELECT_CAPTURED_WITH_SCREENSHOTS_SQL,
   );
+  const selectByCapturedAtRangeStatement = db.prepare<
+    [string, string],
+    SampleRow
+  >(SELECT_BY_CAPTURED_AT_RANGE_SQL);
   const insertStatement = db.prepare(INSERT_SAMPLE_SQL);
 
   return {
@@ -215,6 +248,11 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
     listCapturedWithScreenshots() {
       return selectCapturedWithScreenshotsStatement
         .all()
+        .map(mapRowToSampleRecord);
+    },
+    listByCapturedAtRange(startInclusive, endExclusive) {
+      return selectByCapturedAtRangeStatement
+        .all(toIsoString(startInclusive), toIsoString(endExclusive))
         .map(mapRowToSampleRecord);
     },
     insertCapturedSample(sample) {
@@ -308,6 +346,14 @@ export function createSamplesRepository(db: AppDatabase): SamplesRepository {
       db.prepare(`UPDATE samples SET ${statements.join(', ')} WHERE id = ?`).run(
         ...values,
       );
+    },
+    deleteByIds(ids) {
+      if (ids.length === 0) {
+        return;
+      }
+
+      const placeholders = ids.map(() => '?').join(', ');
+      db.prepare(`DELETE FROM samples WHERE id IN (${placeholders})`).run(...ids);
     },
   };
 }

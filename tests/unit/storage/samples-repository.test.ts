@@ -238,4 +238,55 @@ describe('samples repository', () => {
         .map((sample) => sample.id),
     ).toEqual(['sample-pending-1', 'sample-retry-eligible-1']);
   });
+
+  it('lists and deletes samples within a captured-at range', () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const repository = createSamplesRepository(db);
+
+    repository.insertCapturedSample({
+      id: 'sample-range-1',
+      capturedAt: '2026-03-13T02:00:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-13/sample-range-1.png',
+      imageSha256: 'range-sha-1',
+      captureSource: 'manual',
+      createdAt: '2026-03-13T02:00:05.000Z',
+      updatedAt: '2026-03-13T02:00:05.000Z',
+    });
+    repository.insertSkippedSample({
+      id: 'sample-range-2',
+      capturedAt: '2026-03-13T04:00:00.000Z',
+      captureSource: 'scheduler',
+      skipReason: 'paused',
+      createdAt: '2026-03-13T04:00:05.000Z',
+      updatedAt: '2026-03-13T04:00:05.000Z',
+    });
+    repository.insertCapturedSample({
+      id: 'sample-range-3',
+      capturedAt: '2026-03-14T00:30:00.000Z',
+      imagePath: '/tmp/screenshots/2026-03-14/sample-range-3.png',
+      imageSha256: 'range-sha-3',
+      captureSource: 'manual',
+      createdAt: '2026-03-14T00:30:05.000Z',
+      updatedAt: '2026-03-14T00:30:05.000Z',
+    });
+
+    expect(
+      repository
+        .listByCapturedAtRange(
+          '2026-03-13T00:00:00.000Z',
+          '2026-03-14T00:00:00.000Z',
+        )
+        .map((sample) => sample.id),
+    ).toEqual(['sample-range-1', 'sample-range-2']);
+
+    repository.deleteByIds(['sample-range-1', 'sample-range-2']);
+
+    expect(repository.getById('sample-range-1')).toBeNull();
+    expect(repository.getById('sample-range-2')).toBeNull();
+    expect(repository.getById('sample-range-3')).toMatchObject({
+      id: 'sample-range-3',
+    });
+  });
 });

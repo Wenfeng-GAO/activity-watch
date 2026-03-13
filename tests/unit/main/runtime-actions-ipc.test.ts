@@ -6,7 +6,7 @@ import {
 } from '../../../src/main/runtime-actions-ipc.js';
 
 describe('runtime actions IPC wiring', () => {
-  it('registers capture, summary, folder, pause, and resume handlers that delegate to shared runtime actions', async () => {
+  it('registers capture, summary, delete, folder, pause, and resume handlers that delegate to shared runtime actions', async () => {
     const ipcMain = {
       handle: vi.fn(),
       removeHandler: vi.fn(),
@@ -14,6 +14,7 @@ describe('runtime actions IPC wiring', () => {
     const actions = {
       captureNow: vi.fn(async () => {}),
       generateSummary: vi.fn(async () => {}),
+      deleteTodayData: vi.fn(async () => {}),
       openSummariesFolder: vi.fn(async () => {}),
       openDataDirectory: vi.fn(async () => {}),
       pause: vi.fn(async () => {}),
@@ -26,7 +27,7 @@ describe('runtime actions IPC wiring', () => {
 
     await runtimeActionsIpc.start();
 
-    expect(ipcMain.handle).toHaveBeenCalledTimes(6);
+    expect(ipcMain.handle).toHaveBeenCalledTimes(7);
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       1,
       ACTION_IPC_CHANNELS.captureNow,
@@ -39,35 +40,42 @@ describe('runtime actions IPC wiring', () => {
     );
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       3,
-      ACTION_IPC_CHANNELS.openSummariesFolder,
+      ACTION_IPC_CHANNELS.deleteTodayData,
       expect.any(Function),
     );
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       4,
-      ACTION_IPC_CHANNELS.openDataDirectory,
+      ACTION_IPC_CHANNELS.openSummariesFolder,
       expect.any(Function),
     );
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       5,
-      ACTION_IPC_CHANNELS.pause,
+      ACTION_IPC_CHANNELS.openDataDirectory,
       expect.any(Function),
     );
     expect(ipcMain.handle).toHaveBeenNthCalledWith(
       6,
+      ACTION_IPC_CHANNELS.pause,
+      expect.any(Function),
+    );
+    expect(ipcMain.handle).toHaveBeenNthCalledWith(
+      7,
       ACTION_IPC_CHANNELS.resume,
       expect.any(Function),
     );
 
     const captureHandler = ipcMain.handle.mock.calls[0]?.[1];
     const generateSummaryHandler = ipcMain.handle.mock.calls[1]?.[1];
-    const openSummariesFolderHandler = ipcMain.handle.mock.calls[2]?.[1];
-    const openDataDirectoryHandler = ipcMain.handle.mock.calls[3]?.[1];
-    const pauseHandler = ipcMain.handle.mock.calls[4]?.[1];
-    const resumeHandler = ipcMain.handle.mock.calls[5]?.[1];
+    const deleteTodayDataHandler = ipcMain.handle.mock.calls[2]?.[1];
+    const openSummariesFolderHandler = ipcMain.handle.mock.calls[3]?.[1];
+    const openDataDirectoryHandler = ipcMain.handle.mock.calls[4]?.[1];
+    const pauseHandler = ipcMain.handle.mock.calls[5]?.[1];
+    const resumeHandler = ipcMain.handle.mock.calls[6]?.[1];
 
     if (
       typeof captureHandler !== 'function' ||
       typeof generateSummaryHandler !== 'function' ||
+      typeof deleteTodayDataHandler !== 'function' ||
       typeof openSummariesFolderHandler !== 'function' ||
       typeof openDataDirectoryHandler !== 'function' ||
       typeof pauseHandler !== 'function' ||
@@ -78,6 +86,7 @@ describe('runtime actions IPC wiring', () => {
 
     await expect(captureHandler()).resolves.toEqual(undefined);
     await expect(generateSummaryHandler()).resolves.toEqual(undefined);
+    await expect(deleteTodayDataHandler()).resolves.toEqual(undefined);
     await expect(openSummariesFolderHandler()).resolves.toEqual(undefined);
     await expect(openDataDirectoryHandler()).resolves.toEqual(undefined);
     await expect(
@@ -87,6 +96,7 @@ describe('runtime actions IPC wiring', () => {
 
     expect(actions.captureNow).toHaveBeenCalledTimes(1);
     expect(actions.generateSummary).toHaveBeenCalledTimes(1);
+    expect(actions.deleteTodayData).toHaveBeenCalledTimes(1);
     expect(actions.openSummariesFolder).toHaveBeenCalledTimes(1);
     expect(actions.openDataDirectory).toHaveBeenCalledTimes(1);
     expect(actions.pause).toHaveBeenCalledWith('until-end-of-day');
@@ -103,6 +113,7 @@ describe('runtime actions IPC wiring', () => {
       actions: {
         captureNow: vi.fn(),
         generateSummary: vi.fn(),
+        deleteTodayData: vi.fn(),
         openSummariesFolder: vi.fn(),
         openDataDirectory: vi.fn(),
         pause: vi.fn(),
@@ -114,8 +125,8 @@ describe('runtime actions IPC wiring', () => {
     await runtimeActionsIpc.start();
     await runtimeActionsIpc.stop();
 
-    expect(ipcMain.handle).toHaveBeenCalledTimes(6);
-    expect(ipcMain.removeHandler).toHaveBeenCalledTimes(6);
+    expect(ipcMain.handle).toHaveBeenCalledTimes(7);
+    expect(ipcMain.removeHandler).toHaveBeenCalledTimes(7);
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       1,
       ACTION_IPC_CHANNELS.captureNow,
@@ -126,18 +137,22 @@ describe('runtime actions IPC wiring', () => {
     );
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       3,
-      ACTION_IPC_CHANNELS.openSummariesFolder,
+      ACTION_IPC_CHANNELS.deleteTodayData,
     );
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       4,
-      ACTION_IPC_CHANNELS.openDataDirectory,
+      ACTION_IPC_CHANNELS.openSummariesFolder,
     );
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       5,
-      ACTION_IPC_CHANNELS.pause,
+      ACTION_IPC_CHANNELS.openDataDirectory,
     );
     expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
       6,
+      ACTION_IPC_CHANNELS.pause,
+    );
+    expect(ipcMain.removeHandler).toHaveBeenNthCalledWith(
+      7,
       ACTION_IPC_CHANNELS.resume,
     );
   });

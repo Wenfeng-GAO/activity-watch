@@ -239,6 +239,13 @@ export {
   type ActivityWatchManualSummaryActionDependencies,
 } from './manual-summary.js';
 export {
+  createDeleteTodayDataAction,
+  type ActivityWatchDeleteTodayDataAction,
+  type ActivityWatchDeleteTodayDataActionDependencies,
+  type DeleteTodayDataFileRemover,
+  type DeleteTodayDataResult,
+} from './delete-today-data.js';
+export {
   createOpenSummariesFolderAction,
   type ActivityWatchOpenSummariesFolderAction,
   type ActivityWatchOpenSummariesFolderActionDependencies,

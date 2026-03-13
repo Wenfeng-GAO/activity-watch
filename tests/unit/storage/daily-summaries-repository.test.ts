@@ -95,4 +95,33 @@ describe('daily summaries repository', () => {
 
     expect(rowCount.count).toBe(1);
   });
+
+  it('deletes the summary row for one day', () => {
+    const db = openDatabase(':memory:');
+    openDatabases.push(db);
+
+    const repository = createDailySummariesRepository(db);
+
+    repository.create({
+      id: 'summary-2026-03-13',
+      day: '2026-03-13',
+      markdownPath: '/tmp/summaries/2026-03-13.md',
+      status: 'success',
+    });
+    repository.create({
+      id: 'summary-2026-03-14',
+      day: '2026-03-14',
+      markdownPath: '/tmp/summaries/2026-03-14.md',
+      status: 'success',
+    });
+
+    repository.deleteByDay('2026-03-13');
+
+    expect(repository.getByDay('2026-03-13')).toBeNull();
+    expect(repository.getByDay('2026-03-14')).toEqual(
+      expect.objectContaining({
+        id: 'summary-2026-03-14',
+      }),
+    );
+  });
 });

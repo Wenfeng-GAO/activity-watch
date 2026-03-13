@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTrayMenuModel } from '../../../src/main/tray';
 
 describe('tray menu model', () => {
-  it('builds status, actions, pause options, and quit entries with safe default handlers', () => {
+  it("builds status, actions, delete workflow, pause options, and quit entries with safe default handlers", () => {
     const menu = createTrayMenuModel({
       stateLabel: 'Running',
       nextCaptureLabel: 'Next capture at 09:10',
@@ -11,7 +11,7 @@ describe('tray menu model', () => {
       todayAnalyzedCount: 2,
     });
 
-    expect(menu).toHaveLength(11);
+    expect(menu).toHaveLength(12);
 
     expect(menu[0]).toMatchObject({
       kind: 'label',
@@ -41,31 +41,36 @@ describe('tray menu model', () => {
     });
     expect(menu[6]).toMatchObject({
       kind: 'action',
+      id: 'action.deleteTodayData',
+      label: "Delete Today's Data",
+    });
+    expect(menu[7]).toMatchObject({
+      kind: 'action',
       id: 'action.openSummariesFolder',
       label: 'Open Summaries Folder',
     });
-    expect(menu[7]).toMatchObject({
+    expect(menu[8]).toMatchObject({
       kind: 'action',
       id: 'action.openDataDirectory',
       label: 'Open Data Directory',
     });
-    expect(menu[8]).toMatchObject({
+    expect(menu[9]).toMatchObject({
       kind: 'submenu',
       id: 'action.pause',
       label: 'Pause',
     });
-    expect(menu[9]).toMatchObject({
+    expect(menu[10]).toMatchObject({
       kind: 'action',
       id: 'action.resume',
       label: 'Resume',
     });
-    expect(menu[10]).toMatchObject({
+    expect(menu[11]).toMatchObject({
       kind: 'action',
       id: 'action.quit',
       label: 'Quit Activity Watch',
     });
 
-    const pauseMenu = menu[8];
+    const pauseMenu = menu[9];
 
     if (pauseMenu.kind !== 'submenu') {
       throw new Error('expected pause submenu');
