@@ -234,6 +234,13 @@ export {
   type WriteDailySummaryResult,
 } from './summary-writer.js';
 export {
+  computeNextSummaryAt,
+  createScheduledSummaryStarter,
+  type ActivityWatchScheduledSummaryWriter,
+  type ActivityWatchScheduleTimeoutStarter,
+  type ScheduledSummaryStarterDependencies,
+} from './summary-schedule.js';
+export {
   createActivityWatchPermissionChecker,
   createActivityWatchNotificationPermissionRequester,
   createActivityWatchPermissionReadinessEvaluator,
