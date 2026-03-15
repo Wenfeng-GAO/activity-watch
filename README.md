@@ -1,23 +1,5 @@
 # Activity Watch
 
-Instructions to install Xcode Command Line Tools:
-
-1. Open Terminal and run:
-
-```bash
-xcode-select --install
-```
-
-2. Follow the GUI installer prompts.
-
-3. After install, verify with:
-
-```bash
-xcode-select -p
-```
-
-This fixes "No Xcode or CLT version detected" / "gyp" errors when building native modules.
-
 Activity Watch 当前以 macOS menubar 产品为主线：按固定间隔截图，调用 OpenAI-compatible 多模态模型推断当前工作内容，并把结构化结果写入本地 SQLite 与 Markdown summary。
 
 仓库早期是 prototype，很多旧描述仍会提到 scaffold 或“正在组装中”的阶段；当前 README 以已经 productized workflow 为准，先告诉你如何构建、安装、首次启动和每天使用。更完整的操作说明见 [`docs/user-guide.md`](docs/user-guide.md)。
@@ -61,6 +43,7 @@ npm run package:mac:unsigned
 推荐本地最短验证路径：
 
 ```bash
+npm run verify:sqlite-runtime
 npm run typecheck
 npm test
 ```
@@ -73,7 +56,7 @@ npm run verify:release-candidate
 
 它会顺序执行 typecheck、Electron 构建、关键自动化 end-to-end workflow，以及基于 tracked test files 的全量 Vitest 校验。这里刻意不用裸 `npm test` 作为最终发布门禁，是为了避开当前工作区里可能存在的未跟踪本地 WIP 测试文件污染。
 
-如果机器上缺少 Xcode Command Line Tools，`better-sqlite3` 的原生重建可能会让打包命令失败；先安装好命令行工具再重试。
+如果 `npm run verify:sqlite-runtime` 失败，先不要继续排查应用逻辑；优先确认当前 Node 和 Electron runtime 都支持 `node:sqlite`。
 
 ## First Run
 

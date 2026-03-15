@@ -15,6 +15,47 @@ afterEach(async () => {
 });
 
 describe('openDatabase', () => {
+  it('commits wrapped transactions when the callback succeeds', () => {
+    const db = openDatabase(':memory:');
+
+    db.exec('CREATE TABLE transaction_test (value TEXT NOT NULL)');
+
+    const insertValue = db.transaction((value: string) => {
+      db.prepare('INSERT INTO transaction_test (value) VALUES (?)').run(value);
+    });
+
+    insertValue('committed');
+
+    const row = db
+      .prepare('SELECT value FROM transaction_test')
+      .get() as { value: string } | undefined;
+
+    expect(row).toEqual({ value: 'committed' });
+
+    db.close();
+  });
+
+  it('rolls back wrapped transactions when the callback throws', () => {
+    const db = openDatabase(':memory:');
+
+    db.exec('CREATE TABLE transaction_test (value TEXT NOT NULL)');
+
+    const insertValue = db.transaction((value: string) => {
+      db.prepare('INSERT INTO transaction_test (value) VALUES (?)').run(value);
+      throw new Error('rollback');
+    });
+
+    expect(() => insertValue('discarded')).toThrow('rollback');
+
+    const row = db
+      .prepare('SELECT COUNT(*) AS count FROM transaction_test')
+      .get() as { count: number } | undefined;
+
+    expect(row?.count).toBe(0);
+
+    db.close();
+  });
+
   it('supports in-memory databases for tests', () => {
     const db = openDatabase(':memory:');
 

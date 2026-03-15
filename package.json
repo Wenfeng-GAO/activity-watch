@@ -13,17 +13,16 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
-    "verify:release-candidate": "npm run typecheck && npm run build && npx vitest run tests/integration/onboarding-workflow.test.ts tests/integration/settings-tray-workflow.test.ts tests/integration/full-workflow.test.ts && npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')",
+    "verify:sqlite-runtime": "node -e \"const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync(':memory:'); db.prepare('SELECT 1 AS value').get(); db.close();\" && ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron -e \"const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync(':memory:'); console.log(db.prepare('SELECT 1 AS value').get().value); db.close(); process.exit(0);\"",
+    "verify:release-candidate": "npm run typecheck && npm run build && npm run verify:sqlite-runtime && npx vitest run tests/integration/onboarding-workflow.test.ts tests/integration/settings-tray-workflow.test.ts tests/integration/full-workflow.test.ts && npx vitest run $(git ls-files -- 'tests/**/*.test.ts' 'tests/*.test.ts')",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "better-sqlite3": "^12.6.2",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25.4.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

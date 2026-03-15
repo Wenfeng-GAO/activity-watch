@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { AppDatabase } from './db.js';
 
 export type Migration = {
   id: string;
@@ -104,7 +104,7 @@ const CREATE_MIGRATIONS_TABLE_SQL = `
   )
 `;
 
-export function runMigrations(db: Database.Database): void {
+export function runMigrations(db: AppDatabase): void {
   db.exec(CREATE_MIGRATIONS_TABLE_SQL);
 
   const appliedMigrationIds = new Set(

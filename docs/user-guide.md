@@ -251,7 +251,7 @@ Use this checklist when you need a human pass over the current product workflow 
 
 ### Packaging fails
 
-If `npm run package:mac:unsigned` fails while rebuilding native modules such as `better-sqlite3`, install Xcode Command Line Tools first and then retry the packaging command.
+Run `npm run verify:sqlite-runtime` first. If that fails, fix the Node/Electron runtime mismatch before debugging packaging. If the runtime check passes but `npm run package:mac:unsigned` still fails, inspect the `electron-builder` error output for the remaining macOS packaging issue.
 
 ### Onboarding cannot complete
 
